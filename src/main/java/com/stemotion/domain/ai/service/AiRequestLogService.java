@@ -46,6 +46,12 @@ public class AiRequestLogService {
     }
     @Transactional(propagation=Propagation.REQUIRES_NEW)
     public void complete(String id,Generation generation,long elapsed,String failureCode) {
+        complete(id,generation,elapsed,failureCode,null);
+    }
+
+    /** As above; providerCode is the AI service's own UPPER_SNAKE cause (e.g. OPENAI_BAD_REQUEST), if it sent one. */
+    @Transactional(propagation=Propagation.REQUIRES_NEW)
+    public void complete(String id,Generation generation,long elapsed,String failureCode,String providerCode) {
         var request=requests.findById(id).orElseThrow(()->ApiException.notFound("AiRequest",id));
         request.setLatencyMs((int)Math.min(Integer.MAX_VALUE,Math.max(0,elapsed)));
         request.setCallStatus(generation==null?AiRequest.CallStatus.FAILED:AiRequest.CallStatus.SUCCEEDED);
@@ -62,7 +68,10 @@ public class AiRequestLogService {
             request.setCostTokens(total);
         } else {
             // Only internal error codes, never provider exception messages/URLs/keys.
-            request.setResponseData("{\"error\":\""+failureCode.replaceAll("[^A-Z0-9_]", "")+"\"}");
+            String provider = providerCode == null ? "" : providerCode.replaceAll("[^A-Z0-9_]", "");
+            if (provider.length() > 64) provider = provider.substring(0, 64);
+            request.setResponseData("{\"error\":\""+failureCode.replaceAll("[^A-Z0-9_]", "")+"\""
+                + (provider.isEmpty() ? "" : ",\"providerCode\":\""+provider+"\"") + "}");
         }
         // Stamp the exact rates/version on this request; later config changes cannot reprice history.
         var estimate = generation == null ? null : costs.estimate(generation.model(), generation.inputTokens(), generation.outputTokens());

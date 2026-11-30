@@ -1,5 +1,6 @@
 package com.stemotion.domain.admin.dto;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,13 @@ public final class AdminDtos {
         LocalDateTime updatedAt
     ) {}
 
-    /** Nullable usage fields mean unavailable until real request aggregation is wired. */
+    /**
+     * AI usage measured from ai_requests. The "estimated" names are kept for the dashboard contract:
+     * calls, latency, tokens and cost cover the current budget month (since {@code budgetPeriodStart}),
+     * the same window the monthly budget is enforced on. Lifetime totals are in the allTime* fields.
+     * {@code modelName} lists the models that really answered in the last 30 days, not a configured default.
+     * A null number means unknown (for example no price configured), never zero.
+     */
     public record AiUsageStats(
         long totalProjects,
         long totalScriptVersions,
@@ -53,7 +60,24 @@ public final class AdminDtos {
         Double estimatedCostUsd,
         Double monthlyBudgetUsd,
         String modelName,
-        String ttsProvider
+        String ttsProvider,
+        LocalDate budgetPeriodStart,
+        Long failedAiCalls,
+        Long allTimeAiCalls,
+        Long allTimeTokensUsed,
+        Double allTimeCostUsd,
+        List<AiModelUsage> modelMix
+    ) {}
+
+    /** One model's successful calls in a window, with its share of the known cost. */
+    public record AiModelUsage(
+        String model,
+        String shortName,
+        String provider,
+        long calls,
+        Long tokens,
+        Double costUsd,
+        Double costSharePercent
     ) {}
 
     public record AdminDashboardOverview(

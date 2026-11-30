@@ -21,4 +21,12 @@ public class AiUsageController {
         @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
         return service.find(from, to, model, userId, page, size);
     }
+
+    /** Success rate, failures by reason and per-model cost for a range (default: last 30 days). */
+    @GetMapping("/summary")
+    public AiUsageService.UsageSummary summary(
+        @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to) {
+        return service.summary(from, to);
+    }
 }

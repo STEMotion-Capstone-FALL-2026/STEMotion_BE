@@ -137,4 +137,37 @@ class AiGatewayTest {
         assertThatThrownBy(() -> gateway.generateScript(request))
             .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("AI_SERVICE_UNAVAILABLE"));
     }
+
+    @Test void aiServiceProviderCodeIsKeptButItsMessageIsNot() throws Exception {
+        var failure = AiGateway.remoteFailure(502, "{\"detail\":{\"code\":\"OPENAI_BAD_REQUEST\",\"message\":\"prompt text\"}}");
+        assertThat(failure.getCode()).isEqualTo("AI_PROVIDER_FAILED");
+        assertThat(failure.getDetails()).containsExactly(Map.entry("providerCode", "OPENAI_BAD_REQUEST"));
+        assertThat(AiGateway.remoteFailure(429, "{\"code\":\"OPENAI_RATE_LIMIT\"}").getDetails())
+            .containsEntry("providerCode", "OPENAI_RATE_LIMIT");
+        assertThat(AiGateway.remoteFailure(502, "{\"detail\":{\"code\":\"bad code; drop\"}}").getDetails()).isNull();
+        assertThat(AiGateway.providerCode("not json")).isNull();
+        assertThat(AiGateway.providerCode(null)).isNull();
+
+        var properties = new IntegrationProperties();
+        properties.getAi().setMode("remote"); properties.getAi().setApiKey("test-key");
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/script/generate", exchange -> {
+            byte[] response = "{\"detail\":{\"code\":\"OPENAI_BAD_REQUEST\",\"message\":\"x\"}}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(502, response.length);
+            try (var output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.start();
+        var audit = mock(com.stemotion.domain.ai.service.AiRequestLogService.class);
+        when(audit.start(any(), anyString(), anyString())).thenReturn("request-id");
+        var request = new com.stemotion.domain.ai.dto.AiDtos.GenerateScriptRequest("Ohm",
+            com.stemotion.core.enums.StemEnums.StemSubject.Physics, "10", 0, null, null);
+        try {
+            properties.getAi().setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort());
+            var gateway = new AiGateway(mock(GeminiClient.class), properties, audit);
+            assertThatThrownBy(() -> gateway.generateScript(request))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("AI_PROVIDER_FAILED"));
+            verify(audit).complete(eq("request-id"), isNull(), anyLong(), eq("AI_PROVIDER_FAILED"), eq("OPENAI_BAD_REQUEST"));
+        } finally { server.stop(0); }
+    }
 }

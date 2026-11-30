@@ -3,7 +3,10 @@ package com.stemotion.domain.admin.service;
 import com.stemotion.core.enums.StemEnums.RenderStatus;
 import com.stemotion.domain.admin.dto.AdminDtos.AdminDashboardOverview;
 import com.stemotion.domain.admin.dto.AdminDtos.AdminRenderJobSummary;
+import com.stemotion.domain.admin.dto.AdminDtos.AiModelUsage;
 import com.stemotion.domain.admin.dto.AdminDtos.AiUsageStats;
+import com.stemotion.domain.ai.entity.AiRequest;
+import com.stemotion.domain.ai.repository.AiRequestRepository;
 import com.stemotion.domain.admin.dto.AdminDtos.SystemMetrics;
 import com.stemotion.domain.production.entity.RenderJob;
 import com.stemotion.domain.production.repository.RenderJobRepository;
@@ -13,12 +16,14 @@ import com.stemotion.domain.script.repository.SceneRepository;
 import com.stemotion.domain.script.repository.ScriptVersionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.lang.management.ManagementFactory;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,11 +44,12 @@ public class AdminMetricsService {
     private final ScriptVersionRepository scriptVersionRepository;
     private final SceneRepository sceneRepository;
     private final com.stemotion.domain.ai.repository.AiRequestRepository aiRequestRepository;
-    private final com.stemotion.integration.config.IntegrationProperties integrationProperties;
 
+    private final com.stemotion.domain.collab.service.AiSettingsService aiSettingsService;
 
-    @Value("${AI_MONTHLY_BUDGET_USD:#{null}}")
-    private Double monthlyBudgetUsd;
+    /** Window for "which models really answered" on the dashboard. */
+    static final int MODEL_WINDOW_DAYS = 30;
+    static final String NO_RECENT_MODEL = "Chưa có lượt gọi AI thành công (30 ngày)";
 
     /**
      * Render counters from two grouped queries (DB performance plan 2.10), not by reading every job:
@@ -82,6 +88,75 @@ public class AdminMetricsService {
             failedToday,
             successRate
         );
+    }
+
+    /**
+     * Measured, not estimated: every AI call is recorded in ai_requests with its latency, tokens and
+     * (when a price is configured for the exact model) its cost. The card shows the current budget
+     * month, the same window {@code AiSettingsService.checkBudget} enforces; lifetime totals ride along.
+     */
+    private AiUsageStats collectAiUsage(long totalProjects, long totalScriptVersions, long totalScenes) {
+        LocalDateTime monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+        var month = aiRequestRepository.usageTotalsSince(monthStart);
+        var lifetime = aiRequestRepository.usageTotals();
+        long failedThisMonth = aiRequestRepository.countByCreatedAtGreaterThanEqualAndCallStatus(
+            monthStart, AiRequest.CallStatus.FAILED);
+        List<AiModelUsage> mix = modelMix(aiRequestRepository.modelTotalsSince(
+            LocalDateTime.now().minusDays(MODEL_WINDOW_DAYS), AiRequest.CallStatus.SUCCEEDED));
+
+        var settings = aiSettingsService.current();
+        Double budget = settings == null || settings.getMonthlyBudgetUsd() == null
+            ? null : settings.getMonthlyBudgetUsd().doubleValue();
+
+        return new AiUsageStats(
+            totalProjects,
+            totalScriptVersions,
+            totalScenes,
+            month == null ? 0L : month.getCalls(),
+            month == null || month.getAvgLatencyMs() == null ? 0L : Math.round(month.getAvgLatencyMs()),
+            month == null || month.getTokens() == null ? 0L : month.getTokens(),
+            month == null || month.getCost() == null ? null : month.getCost().doubleValue(),
+            budget,
+            modelLabel(mix),
+            null,
+            monthStart.toLocalDate(),
+            failedThisMonth,
+            lifetime == null ? 0L : lifetime.getCalls(),
+            lifetime == null || lifetime.getTokens() == null ? 0L : lifetime.getTokens(),
+            lifetime == null || lifetime.getCost() == null ? null : lifetime.getCost().doubleValue(),
+            mix
+        );
+    }
+
+    static List<AiModelUsage> modelMix(List<AiRequestRepository.ModelTotals> rows) {
+        if (rows == null || rows.isEmpty()) return List.of();
+        BigDecimal knownTotal = rows.stream().map(AiRequestRepository.ModelTotals::getCost)
+            .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return rows.stream().map(row -> {
+            Double share = row.getCost() == null || knownTotal.signum() == 0 ? null
+                : row.getCost().multiply(BigDecimal.valueOf(100))
+                    .divide(knownTotal, 1, RoundingMode.HALF_UP).doubleValue();
+            return new AiModelUsage(
+                row.getModel(),
+                AiModelNames.shortName(row.getModel()),
+                AiModelNames.provider(row.getModel()),
+                row.getCalls(),
+                row.getTokens(),
+                row.getCost() == null ? null : row.getCost().doubleValue(),
+                share);
+        }).toList();
+    }
+
+    /** "gpt-4.1 · gpt-4o-mini (OpenAI)", grouped by provider in cost order. */
+    static String modelLabel(List<AiModelUsage> mix) {
+        if (mix.isEmpty()) return NO_RECENT_MODEL;
+        Map<String, java.util.LinkedHashSet<String>> byProvider = new LinkedHashMap<>();
+        for (AiModelUsage m : mix) {
+            byProvider.computeIfAbsent(m.provider(), p -> new java.util.LinkedHashSet<>()).add(m.shortName());
+        }
+        return byProvider.entrySet().stream()
+            .map(e -> String.join(" \u00b7 ", e.getValue()) + " (" + e.getKey() + ")")
+            .collect(java.util.stream.Collectors.joining(" + "));
     }
 
     private static Map<RenderStatus, Long> byStatus(List<Object[]> rows) {
@@ -127,27 +202,7 @@ public class AdminMetricsService {
         long totalScriptVersions = scriptVersionRepository.count();
         long totalScenes = sceneRepository.count();
 
-        // Measured, not estimated: every AI call is recorded in ai_requests with
-        // its latency, tokens and (when the gateway knows it) its cost. The DTO
-        // keeps its "estimated" field names so the dashboard needs no change.
-        var usage = aiRequestRepository.usageTotals();
-        long estimatedAiCalls = usage.getCalls();
-        long avgLatencyMs = usage.getAvgLatencyMs() == null ? 0L : Math.round(usage.getAvgLatencyMs());
-        long estimatedTokens = usage.getTokens() == null ? 0L : usage.getTokens();
-        Double estimatedCostUsd = usage.getCost() == null ? null : usage.getCost().doubleValue();
-
-        AiUsageStats aiUsage = new AiUsageStats(
-            totalProjects,
-            totalScriptVersions,
-            totalScenes,
-            estimatedAiCalls,
-            avgLatencyMs,
-            estimatedTokens,
-            estimatedCostUsd,
-            monthlyBudgetUsd,
-            integrationProperties.getGemini().getModel(),
-            null
-        );
+        AiUsageStats aiUsage = collectAiUsage(totalProjects, totalScriptVersions, totalScenes);
 
         Map<String, Long> projectsBySubject = new LinkedHashMap<>();
         projectsBySubject.put("Math", 0L);

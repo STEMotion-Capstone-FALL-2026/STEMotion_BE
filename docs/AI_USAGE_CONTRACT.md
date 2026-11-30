@@ -27,3 +27,33 @@ For a separately approved production rollout: back up the database, verify curre
 `docs/rollback/V18__ai_pricing_provenance.down.sql` refuses to drop columns once any pricing provenance has been recorded. Archive those values and obtain a separate rollback decision before removing populated columns. Existing token/cost columns are retained.
 
 Validation: mocked provider tests, Java calculator/RBAC tests, PostgreSQL integration tests for timezone grouping, pagination, user separation and persisted provenance, plus a PGlite migration/guarded-rollback test. No paid API or production database is involved.
+
+## Báo cáo thành công/lỗi (2026-11-29)
+
+`GET /api/v1/admin/ai-usage/summary?from=&to=` (chỉ ADMIN; mặc định 30 ngày gần nhất, tối đa 366 ngày, ranh giới ngày theo `AI_USAGE_ZONE`) trả về:
+
+- `totalRequests`, `succeeded`, `failed`, `pending`, `successRatePercent` (null khi chưa có lượt nào kết thúc).
+- `tokensIn`, `tokensOut`, `knownCostUsd`, `succeededWithoutPrice` (lượt thành công nhưng model chưa có giá trong `AI_PRICING_JSON`).
+- `models[]`: lượt **thành công** theo model, kèm `shortName`, `provider` (OpenAI / Google Gemini / Anthropic / Whisper (local) / Unknown), `calls`, `tokens`, `costUsd`, `costSharePercent`.
+- `failures[]`: lượt lỗi theo `code` (mã BE) và `providerCode` (mã AI service gửi, nếu có), kèm `label` tiếng Việt, `providerReached` (`NO` = chưa tới provider nên không tốn tiền, `YES` = đã tới provider, `MAYBE` = không xác định), `calls`, `lastAt` (giờ server).
+
+Lượt lỗi không có token: BE không nhận được usage, kể cả khi provider đã tính tiền. Vì vậy chi phí trên dashboard provider có thể cao hơn `knownCostUsd`.
+
+## Overview (`GET /api/v1/admin/overview` → `aiUsage`)
+
+- `estimatedAiCalls`, `avgLatencyMs`, `estimatedTokensUsed`, `estimatedCostUsd` tính cho **tháng hiện tại** (từ `budgetPeriodStart`), cùng cửa sổ mà `AiSettingsService.checkBudget` dùng để chặn vượt ngân sách.
+- `monthlyBudgetUsd` lấy từ AI Settings (bảng `ai_provider_settings`). Biến `AI_MONTHLY_BUDGET_USD` không còn được đọc.
+- `modelName` là các model **thực sự** trả lời thành công trong 30 ngày, ví dụ `gpt-4.1 · gpt-4o-mini (OpenAI)`, không còn lấy `GEMINI_MODEL`. `modelMix[]` có cùng dạng với `models[]` ở trên.
+- Tổng từ trước tới nay nằm ở `allTimeAiCalls`, `allTimeTokensUsed`, `allTimeCostUsd`; `failedAiCalls` là số lượt lỗi trong tháng.
+
+## Hợp đồng mã lỗi cụ thể từ AI service
+
+Khi trả lỗi, AI service có thể nêu nguyên nhân gốc bằng một mã UPPER_SNAKE (2–64 ký tự, `[A-Z][A-Z0-9_]*`):
+
+```json
+{"detail": {"code": "OPENAI_BAD_REQUEST", "message": "..."}}
+```
+
+Trong FastAPI: `raise HTTPException(502, detail={"code": "OPENAI_BAD_REQUEST", "message": "..."})`. BE cũng chấp nhận `{"code": "..."}` ở cấp gốc. HTTP status vẫn quyết định mã BE (`AI_PROVIDER_FAILED`, `AI_BUSY`, ...); `code` chỉ được lưu thêm vào `ai_requests.response_data.providerCode`. BE **không lưu `message`**, vì message có thể chứa nội dung từ provider. Không đưa key, prompt hay URL vào `code`.
+
+Gợi ý mã: `OPENAI_BAD_REQUEST` (400, schema/model/tham số bị từ chối), `OPENAI_AUTH` (401/403), `OPENAI_RATE_LIMIT` (429), `OPENAI_QUOTA_EXCEEDED`, `OPENAI_SERVER_ERROR` (5xx), `OPENAI_TIMEOUT`, `MODEL_REFUSAL`, `STRUCTURED_OUTPUT_PARSE_FAILED`, `RESULT_VALIDATION_FAILED`.

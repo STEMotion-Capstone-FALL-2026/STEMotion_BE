@@ -34,4 +34,12 @@ class AiUsageAccessTest {
         mvc.perform(get("/api/v1/admin/ai-usage").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         verify(usage).find(null,null,null,null,0,20);
     }
+    @Test void onlyAdminReadsAiUsageSummary() throws Exception {
+        mvc.perform(get("/api/v1/admin/ai-usage/summary")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/admin/ai-usage/summary").with(user("user").roles("WRITER"))).andExpect(status().isForbidden());
+        verifyNoInteractions(usage);
+        mvc.perform(get("/api/v1/admin/ai-usage/summary").param("from","2026-11-01").param("to","2026-11-29")
+            .with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        verify(usage).summary(java.time.LocalDate.of(2026,11,1), java.time.LocalDate.of(2026,11,29));
+    }
 }

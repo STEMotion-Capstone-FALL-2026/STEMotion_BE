@@ -53,7 +53,7 @@ public class AiGateway {
         Generation generation;
         try { generation=invoke(instruction,prompt,schema,task); }
         catch(RuntimeException ex) {
-            audit.complete(id,null,(System.nanoTime()-started)/1_000_000,ex instanceof ApiException api?api.getCode():"AI_CALL_FAILED");
+            recordFailure(id,ex,started);
             throw ex;
         }
         audit.complete(id,generation,(System.nanoTime()-started)/1_000_000,null);
@@ -91,9 +91,36 @@ public class AiGateway {
             audit.complete(id, result, (System.nanoTime() - started) / 1_000_000, null);
             return new Generation(result.result(), result.model(), id, result.inputTokens(), result.outputTokens(), result.totalTokens());
         } catch (RuntimeException ex) {
-            audit.complete(id, null, (System.nanoTime() - started) / 1_000_000,
-                ex instanceof ApiException api ? api.getCode() : "AI_CALL_FAILED");
+            recordFailure(id, ex, started);
             throw ex;
+        }
+    }
+
+    /** Audits a failed call with BE's code and, when the AI service named one, its provider code. */
+    private void recordFailure(String id, RuntimeException ex, long started) {
+        long elapsed = (System.nanoTime() - started) / 1_000_000;
+        String code = ex instanceof ApiException api ? api.getCode() : "AI_CALL_FAILED";
+        String providerCode = ex instanceof ApiException api && api.getDetails() != null
+            && api.getDetails().get("providerCode") instanceof String value ? value : null;
+        if (providerCode == null) audit.complete(id, null, elapsed, code);
+        else audit.complete(id, null, elapsed, code, providerCode);
+    }
+
+    private static final java.util.regex.Pattern PROVIDER_CODE = java.util.regex.Pattern.compile("[A-Z][A-Z0-9_]{1,63}");
+
+    /**
+     * The AI service may name the real cause, e.g. {"detail":{"code":"OPENAI_BAD_REQUEST","message":"..."}}
+     * or {"code":"..."}. Only a short UPPER_SNAKE code is kept; messages may hold provider text and are dropped.
+     */
+    static String providerCode(String body) {
+        if (body == null || body.isBlank()) return null;
+        try {
+            JsonNode root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body);
+            JsonNode code = root.path("detail").path("code");
+            if (!code.isTextual()) code = root.path("code");
+            return code.isTextual() && PROVIDER_CODE.matcher(code.asText()).matches() ? code.asText() : null;
+        } catch (Exception ex) {
+            return null;
         }
     }
 
@@ -124,6 +151,14 @@ public class AiGateway {
 
     /** The AI service answered with an error: say which one instead of "unavailable". */
     static ApiException remoteFailure(int status, String body) {
+        ApiException failure = remoteFailureCode(status, body);
+        String providerCode = providerCode(body);
+        if (providerCode == null) return failure;
+        return new ApiException(failure.getStatus(), failure.getCode(), failure.getMessage(),
+            Map.of("providerCode", providerCode));
+    }
+
+    private static ApiException remoteFailureCode(int status, String body) {
         String detail = body == null ? "" : body;
         return switch (status) {
             case 401, 403 -> new ApiException(HttpStatus.BAD_GATEWAY, "AI_SERVICE_KEY_MISMATCH",
