@@ -47,6 +47,18 @@ public class StemService {
  }
  private void remember(String actor,String op,String target,String key,Object payload,Object result){db.jdbc().update("insert into stem_receipts(actor_id,operation,target,request_key,request_digest,response,expires_at) values(?,?,?,?,?,?::jsonb,current_timestamp+interval '24 hours')",actor,op,target,key,digest(payload),db.encode(result));}
  public View get(String project,String version,String actor){target(project,version,actor,false);return view(version);}
+ /**
+  * What the rendered video shows of the version's STEM brief; null when the workspace has STEM off or the version has no brief.
+  * A failure here must not roll back the render request that asked for it (the caller renders without the overlay).
+  */
+ @Transactional(noRollbackFor=RuntimeException.class)
+ public Map<String,Object> videoOverlay(ScriptVersion version){
+  if(version==null||version.getProject()==null||version.getProject().getWorkspace()==null)return null;
+  if("OFF".equals(db.settings(version.getProject().getWorkspace().getId()).mode()))return null;
+  var r=db.brief(version.getId());if(r==null)return null;
+  Brief b=db.decode(db.text(r,"payload"),Brief.class);
+  return StemVideoOverlay.of(b,db.evidence(db.text(r,"id")));
+ }
  public View create(String project,String version,String actor,Create request){validator.limits(db.json().valueToTree(request),0);
   validator.schema(request.schemaVersion());validator.rev(request.expectedScriptRevision(),"expectedScriptRevision");var v=target(project,version,actor,true);lock(v);
   String replay=receipt(actor,"CREATE",version,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,View.class);

@@ -8,7 +8,9 @@ import java.util.List;
 public final class VisualThemes {
 
     public static final String DEFAULT = "default";
-    public static final List<String> ALL = List.of(DEFAULT, "cyber", "emerald", "sunset", "academic");
+    /** Must match the CHECK constraint of V29 and the FE VISUAL_THEME_IDS (remotion/flat/variation.ts). */
+    public static final List<String> ALL = List.of(DEFAULT, "cyber", "emerald", "sunset", "academic",
+        "chalkboard", "daylight", "blueprint", "solar", "notebook");
 
     private VisualThemes() {}
 

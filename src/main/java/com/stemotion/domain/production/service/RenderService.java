@@ -81,8 +81,25 @@ public class RenderService {
             throw ApiException.badRequest("The approved script has no scenes to render");
         }
         String theme = input.composition() == null ? VisualThemes.DEFAULT : input.composition().getVisualTheme();
-        return enqueueNew(project, version, toScriptProps(project, input.scenes(), theme), input.composition(),
+        Map<String, Object> props = toScriptProps(project, input.scenes(), theme);
+        Map<String, Object> stem = stemOverlay(version);
+        if (stem != null) props.put("stem", stem);
+        return enqueueNew(project, version, props, input.composition(),
             input.revision(), request.ttsVoice(), currentUserId,approvalSnapshot);
+    }
+
+    /**
+     * The STEM brief text the video draws over its scenes (S-T-E-M chip, STEM opening and
+     * summary). Optional: without it the clip renders exactly as before.
+     */
+    private Map<String, Object> stemOverlay(ScriptVersion version) {
+        if (stemService == null) return null;
+        try {
+            return stemService.videoOverlay(version);
+        } catch (RuntimeException ex) {
+            log.warn("STEM overlay skipped for version {}: {}", version.getId(), ex.getMessage());
+            return null;
+        }
     }
 
     private ClipProject requireRenderable(String projectId) {
