@@ -344,7 +344,29 @@ public class StemService {
   }
   saveCompositionSnapshot(project.getId(),version.getId(),currentFp,actor);
  }
+ /**
+  * Records what a finished render put in front of the reviewer. A render callback moves the clip to IN_QA
+  * without going through submit-video-review, so without this the clip has no review snapshot and STRICT
+  * approval fails with STEM_FINGERPRINT_STALE every time. Never throws: a callback must not fail over it.
+  */
+ @Transactional(noRollbackFor=RuntimeException.class)
+ public void snapshotRenderedForReview(ClipProject project,ScriptVersion version,String actor){
+  try{
+   var mode=db.settings(project.getWorkspace().getId());
+   if("OFF".equals(mode.mode())||db.brief(version.getId())==null)return;
+   saveCompositionSnapshot(project.getId(),version.getId(),computeCompositionFingerprint(project,version),actor);
+  }catch(RuntimeException ex){
+   org.slf4j.LoggerFactory.getLogger(StemService.class).warn("Review snapshot skipped for project {}: {}",project.getId(),ex.getMessage());
+  }
+ }
  public void checkVideoReviewFingerprint(ClipProject project,ScriptVersion version,String actor,String stage){
+  checkVideoReviewFingerprint(project,version,actor,stage,null);
+ }
+ /**
+  * @param reviewerFingerprint the composition fingerprint the reviewer assessed; prepare() has already
+  *        checked it against the current composition in STRICT mode
+  */
+ public void checkVideoReviewFingerprint(ClipProject project,ScriptVersion version,String actor,String stage,String reviewerFingerprint){
   var mode=db.settings(project.getWorkspace().getId());
   if("OFF".equals(mode.mode())||db.brief(version.getId())==null)return;
   String actual=computeCompositionFingerprint(project,version);
@@ -355,8 +377,20 @@ public class StemService {
    }
    return;
   }
+  boolean noSnapshot=expected==null||expected.isBlank();
+  if("STRICT".equals(mode.mode())&&noSnapshot&&actual.equals(reviewerFingerprint)){
+   // Clips rendered before render callbacks took a snapshot have none, and nothing can create one while
+   // they are in QA (the composition is locked, submit-video-review refuses IN_QA). The reviewer assessed
+   // exactly the current composition, so that assessment is the baseline; record it so the gap is visible.
+   db.audit(actor,project.getId(),"STEM_REVIEW_SNAPSHOT_MISSING",Map.of("stage",stage,"versionId",version.getId(),"actual",actual));
+   saveCompositionSnapshot(project.getId(),version.getId(),actual,actor);
+   return;
+  }
   if("STRICT".equals(mode.mode())){
-   if(expected==null||expected.isBlank()||!actual.equals(expected)){
+   if(noSnapshot){
+    throw new ApiException(HttpStatus.CONFLICT,"STEM_FINGERPRINT_STALE","Composition fingerprint does not match review snapshot",Map.of("expected","","actual",actual));
+   }
+   if(!actual.equals(expected)){
     throw new ApiException(HttpStatus.CONFLICT,"STEM_FINGERPRINT_STALE","Composition fingerprint does not match review snapshot",Map.of("expected",Objects.toString(expected,""),"actual",actual));
    }
   }else if(expected!=null&&!expected.isBlank()&&!actual.equals(expected)){
