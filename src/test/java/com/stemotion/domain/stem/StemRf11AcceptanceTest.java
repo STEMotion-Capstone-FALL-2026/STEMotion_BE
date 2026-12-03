@@ -342,6 +342,54 @@ public class StemRf11AcceptanceTest {
   }
 
   /**
+   * RF11_RUBRIC_CRITERIA: an assessment answers exactly the criteria its rubric lists.
+   * A criterion from elsewhere or a missing one is refused with 400 before anything is stored.
+   */
+  @Test
+  void RF11_RUBRIC_CRITERIA() {
+    stem.create(project, version, writer, new StemDtos.Create("stem.v1", 0, "rf11-criteria-brief"));
+    var step1 = new StemDtos.LessonStep("OPENING_PROBLEM", List.of(scene), null, List.of());
+    var step6 = new StemDtos.LessonStep("CLOSING_SHARE_REFLECT", List.of(scene), null, List.of());
+    stem.save(project, version, writer, save(createBriefWithSteps(List.of(step1, step6)), List.of(), 0, "criteria-brief-valid"));
+    tx.execute(s -> scripts.submitForReview(project, writer));
+    stem.saveSettings(workspace, admin, new StemDtos.Settings(0, "STRICT", List.of(), null, "rubric-criteria-strict", null));
+
+    var data = json.createObjectNode().put("name", "TEST_ONLY rubric with criteria");
+    data.putArray("criteria")
+        .add(json.createObjectNode().put("key", "CRIT_OUTCOME_ALIGNMENT").put("label", "Bám sát yêu cầu cần đạt"))
+        .add(json.createObjectNode().put("key", "CRIT_SAFETY_PROTOCOL").put("label", "Quy trình an toàn"));
+    String rubric = tx.execute(s -> db.createDraft(StemModels.Kind.RUBRIC, "TEST_ONLY-criteria-" + UUID.randomUUID(), 1, null, null, data));
+    String fp = stem.computeScriptFingerprint(projects.findById(project).orElseThrow(), versions.findById(version).orElseThrow());
+
+    // The six built-in keys of the old panel are not this rubric's questions.
+    var foreign = new StemDtos.Assessment(1, 0, null, 1, rubric, List.of(
+        new StemDtos.Criterion("CRIT_OUTCOME_ALIGNMENT", "ADEQUATE", "ok", List.of()),
+        new StemDtos.Criterion("CRIT_SCIENCE_INQUIRY", "ADEQUATE", "ok", List.of())), "criteria-foreign", fp);
+    assertThatThrownBy(() -> tx.execute(s -> scripts.approve(project, new ReviewDecisionRequest("TEST_ONLY approval", foreign), reviewer)))
+        .isInstanceOfSatisfying(ApiException.class, e -> {
+          assertThat(e.getStatus().value()).isEqualTo(400);
+          assertThat(e.getDetails()).containsEntry("field", "criteria.key");
+          assertThat(e.getMessage()).contains("CRIT_SCIENCE_INQUIRY");
+        });
+
+    var partial = new StemDtos.Assessment(1, 0, null, 1, rubric, List.of(
+        new StemDtos.Criterion("CRIT_OUTCOME_ALIGNMENT", "ADEQUATE", "ok", List.of())), "criteria-partial", fp);
+    assertThatThrownBy(() -> tx.execute(s -> scripts.approve(project, new ReviewDecisionRequest("TEST_ONLY approval", partial), reviewer)))
+        .isInstanceOfSatisfying(ApiException.class, e -> {
+          assertThat(e.getStatus().value()).isEqualTo(400);
+          assertThat(e.getDetails()).containsEntry("field", "criteria");
+          assertThat(e.getMessage()).contains("CRIT_SAFETY_PROTOCOL");
+        });
+    assertThat(jdbc.queryForObject("select count(*) from stem_assessments where version_id=?", Integer.class, version)).isZero();
+
+    var exact = new StemDtos.Assessment(1, 0, null, 1, rubric, List.of(
+        new StemDtos.Criterion("CRIT_OUTCOME_ALIGNMENT", "ADEQUATE", "Bám sát YCCĐ", List.of()),
+        new StemDtos.Criterion("CRIT_SAFETY_PROTOCOL", "ADEQUATE", "Có cảnh báo an toàn", List.of())), "criteria-exact", fp);
+    tx.execute(s -> scripts.approve(project, new ReviewDecisionRequest("TEST_ONLY approval", exact), reviewer));
+    assertThat(jdbc.queryForObject("select status from script_versions where id=?", String.class, version)).isEqualTo("APPROVED");
+  }
+
+  /**
    * RF11_RUBRIC_VIDEO: both branches of approveVideo in STRICT mode.
    */
   @Test

@@ -71,6 +71,15 @@ def http_request(
 
 
 class SmokeTester:
+    def rubric_criteria(self, rubric_id: str, token: str, rationale: str) -> List[Dict[str, Any]]:
+        """One ADEQUATE answer per criterion the rubric lists; the API refuses criteria from elsewhere."""
+        status, resp = http_request(f"{self.base_url}/api/v1/stem/catalog?kind=RUBRIC&page=0&size=50", token=token)
+        rows = resp if status == 200 and isinstance(resp, list) else []
+        rubric = next((r for r in rows if r.get("id") == rubric_id), None) or {}
+        keys = [c.get("key") for c in (rubric.get("data") or {}).get("criteria") or [] if isinstance(c, dict) and c.get("key")]
+        # A rubric without a criteria list accepts any well-formed criterion.
+        return [{"key": k, "judgment": "ADEQUATE", "rationale": rationale, "evidenceIds": []} for k in (keys or ["CRIT-STEM-01"])]
+
     def __init__(self, base_url: str, workspace_id: str, level: str):
         self.base_url = base_url.rstrip("/")
         self.workspace_id = workspace_id
@@ -361,14 +370,7 @@ class SmokeTester:
                     "expectedCompositionRevision": None,
                     "expectedModeRevision": self.mode_revision,
                     "rubricVersionId": rubric_id,
-                    "criteria": [
-                        {
-                            "key": "CRIT-STEM-01",
-                            "judgment": "ADEQUATE",
-                            "rationale": "Clear evidence in script",
-                            "evidenceIds": [],
-                        }
-                    ],
+                    "criteria": self.rubric_criteria(rubric_id, reviewer_token, "Clear evidence in script"),
                     "idempotencyKey": f"smoke-approve-{int(time.time())}",
                     "expectedFingerprint": script_fingerprint,
                 },
@@ -527,7 +529,7 @@ class SmokeTester:
                     "expectedCompositionRevision": None,
                     "expectedModeRevision": self.mode_revision,
                     "rubricVersionId": RUBRIC_MAP[self.level],
-                    "criteria": [{"key": "CRIT-STEM-01", "judgment": "ADEQUATE", "rationale": "OK", "evidenceIds": []}],
+                    "criteria": self.rubric_criteria(RUBRIC_MAP[self.level], reviewer_token, "OK"),
                     "idempotencyKey": f"stale-approve-{int(time.time())}",
                     "expectedFingerprint": "stale-fingerprint-mismatch-12345",
                 },
