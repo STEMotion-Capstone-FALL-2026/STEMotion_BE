@@ -169,6 +169,10 @@ public final class ProductionDtos {
     }
     public record ArtifactExpectation(String clipId,String jobId,String snapshotId,String inputHash) {}
 
+    /**
+     * One publication of a clip. withdrawnAt, withdrawnByName and withdrawReason are set once the clip
+     * was withdrawn (BR-NEW-E), from the withdrawal event in the project history; null otherwise.
+     */
     public record PublishResponse(
         String id,
         String projectId,
@@ -177,8 +181,16 @@ public final class ProductionDtos {
         LocalDateTime publishedAt,
         String uploadStatus,
         String uploadError,
-        String externalId
+        String externalId,
+        LocalDateTime withdrawnAt,
+        String withdrawnByName,
+        String withdrawReason
     ) {
+        public PublishResponse(String id, String projectId, String lmsEmbedCode, String youtubeUrl,
+                               LocalDateTime publishedAt, String uploadStatus, String uploadError, String externalId) {
+            this(id, projectId, lmsEmbedCode, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId, null, null, null);
+        }
+
         public static PublishResponse from(PublishRecord record) {
             return from(record, null);
         }
@@ -204,7 +216,14 @@ public final class ProductionDtos {
 
         /** BR-NEW-E: the same record without its LMS embed code, for a withdrawn clip. */
         public PublishResponse withoutEmbedCode() {
-            return new PublishResponse(id, projectId, null, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId);
+            return new PublishResponse(id, projectId, null, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId,
+                withdrawnAt, withdrawnByName, withdrawReason);
+        }
+
+        /** BR-NEW-E: the same record with who withdrew the clip, when and why. */
+        public PublishResponse withWithdrawal(LocalDateTime at, String byName, String reason) {
+            return new PublishResponse(id, projectId, lmsEmbedCode, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId,
+                at, byName, reason);
         }
 
         public static PublishResponse from(com.stemotion.domain.production.entity.Publication pub) {

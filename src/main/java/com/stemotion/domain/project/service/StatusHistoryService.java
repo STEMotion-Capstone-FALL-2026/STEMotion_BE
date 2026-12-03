@@ -77,7 +77,8 @@ public class StatusHistoryService {
 
     /**
      * BR-NEW-E: the withdrawal of a published clip, a PIPELINE_TRANSITION PUBLISHED -> WITHDRAWN
-     * whose reason is kept in the reason column (decision e of P0).
+     * whose reason is kept in the reason column (decision e of P0). The target is always WITHDRAWN,
+     * also for an archived project, whose pipeline status stays ARCHIVED.
      */
     @Transactional
     public void recordWithdrawal(ClipProject project, ProjectStatus from, User actor, String reason) {
@@ -88,9 +89,9 @@ public class StatusHistoryService {
             .targetId(project.getId())
             .project(project)
             .fromStatus(from)
-            .toStatus(project.getPipelineStatus())
+            .toStatus(ProjectStatus.WITHDRAWN)
             .reason(reason)
-            .note("Publication withdrawn")
+            .note(Boolean.TRUE.equals(project.getArchived()) ? "Publication withdrawn (project archived)" : "Publication withdrawn")
             .changedBy(actor)
             .build());
         log.info("Project [{}] withdrawn by [{}]", project.getId(), actor.getId());

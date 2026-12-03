@@ -112,10 +112,10 @@ public class YoutubePublishAcceptanceTest {
     static AtomicInteger tokenAttempts = new AtomicInteger(0);
     static AtomicInteger initUploadAttempts = new AtomicInteger(0);
     static AtomicInteger putVideoAttempts = new AtomicInteger(0);
-    static String lastInitiatedMetadata = "";
-    static boolean simulateQuotaExceeded = false;
-    static boolean simulateRevokedToken = false;
-    static boolean simulate5xxThenSuccess = false;
+    static volatile String lastInitiatedMetadata = "";
+    static volatile boolean simulateQuotaExceeded = false;
+    static volatile boolean simulateRevokedToken = false;
+    static volatile boolean simulate5xxThenSuccess = false;
 
     @TestConfiguration
     static class Config {
@@ -216,13 +216,31 @@ public class YoutubePublishAcceptanceTest {
             }
         });
 
-        fakeGoogleServer.setExecutor(null);
+        // Several handlers at once: with the default single thread one slow exchange held up every
+        // later request (the upload worker's next call waited ~25 s), which made the test flaky.
+        fakeGoogleServer.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
         fakeGoogleServer.start();
+    }
+
+    /**
+     * Waits for the upload worker to bring a publication to the given status: up to 30 s, polling
+     * every 100 ms, returning as soon as it gets there (the assertions that follow say what went wrong).
+     */
+    static void awaitUploadStatus(java.util.function.Supplier<java.util.Optional<Publication>> lookup, String status)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        while (System.nanoTime() < deadline) {
+            if (lookup.get().map(Publication::getUploadStatus).filter(status::equals).isPresent()) return;
+            Thread.sleep(100);
+        }
     }
 
     @AfterAll
     static void tearDownAll() throws Exception {
-        if (fakeGoogleServer != null) fakeGoogleServer.stop(0);
+        if (fakeGoogleServer != null) {
+            fakeGoogleServer.stop(0);
+            if (fakeGoogleServer.getExecutor() instanceof java.util.concurrent.ExecutorService pool) pool.shutdownNow();
+        }
         if (pg != null) pg.close();
     }
 
@@ -483,14 +501,8 @@ public class YoutubePublishAcceptanceTest {
         assertThat(response.projectId()).isEqualTo(projectId);
         assertThat(response.uploadStatus()).isEqualTo("PENDING");
 
-        // Wait up to 3 seconds for async upload worker to complete
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "UPLOADED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        // Wait for the async upload worker to finish
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("UPLOADED");
@@ -524,13 +536,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request, producerId);
 
-        for (int i = 0; i < 40; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "UPLOADED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("UPLOADED");
@@ -552,13 +558,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request, producerId);
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "FAILED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("FAILED");
@@ -580,13 +580,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request, producerId);
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "FAILED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("FAILED");
@@ -635,11 +629,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request1, producerId);
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication p = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (p != null && "FAILED".equals(p.getUploadStatus())) break;
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
 
         Publication failedPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         String initialPubId = failedPub.getId();
@@ -656,11 +646,7 @@ public class YoutubePublishAcceptanceTest {
         PublishResponse resp2 = publishService.publish(projectId, request2, producerId);
         assertThat(resp2.uploadStatus()).isEqualTo("PENDING");
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication p = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (p != null && "UPLOADED".equals(p.getUploadStatus())) break;
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
 
         Publication recoveredPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         // Verifies that the row was reused!
@@ -735,11 +721,7 @@ public class YoutubePublishAcceptanceTest {
         PublishResponse resp = publishService.publish(projectId, req, producerId);
         assertThat(resp.uploadStatus()).isEqualTo("PENDING");
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication p = publicationRepository.findById(pub.getId()).orElse(null);
-            if (p != null && "UPLOADED".equals(p.getUploadStatus())) break;
-        }
+        awaitUploadStatus(() -> publicationRepository.findById(pub.getId()), "UPLOADED");
 
         Publication recovered = publicationRepository.findById(pub.getId()).orElseThrow();
         assertThat(recovered.getId()).isEqualTo(pub.getId());

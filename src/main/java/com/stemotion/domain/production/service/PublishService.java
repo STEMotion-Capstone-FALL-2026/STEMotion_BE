@@ -65,6 +65,8 @@ public class PublishService {
     private YoutubeUploadService youtubeUploadService;
     @Autowired(required = false)
     private com.stemotion.domain.collab.service.ContributionService contributions;
+    @Autowired(required = false)
+    private com.stemotion.domain.project.repository.StatusHistoryRepository statusHistories;
 
     @Transactional(readOnly = true)
     public List<PublishResponse> findByProject(String projectId) {
@@ -72,11 +74,23 @@ public class PublishService {
         Optional<Publication> ytPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE);
         // BR-NEW-E: a withdrawn clip hands out no LMS embed code any more.
         boolean withdrawn = project.getVideoStatus() == VideoStatus.WITHDRAWN;
+        var withdrawal = withdrawn ? latestWithdrawal(projectId) : Optional.<com.stemotion.domain.project.entity.StatusHistory>empty();
         return publishRepository.findByProjectIdOrderByCreatedAtDesc(projectId)
             .stream()
             .map(record -> PublishResponse.from(record, ytPub.orElse(null)))
             .map(response -> withdrawn ? response.withoutEmbedCode() : response)
+            .map(response -> withdrawal.map(event -> response.withWithdrawal(event.getCreatedAt(),
+                event.getChangedBy() == null ? null : event.getChangedBy().getFullName(), event.getReason())).orElse(response))
             .toList();
+    }
+
+    /** BR-NEW-E: the event that withdrew the clip (newest first; there is only one, WITHDRAWN is final). */
+    private Optional<com.stemotion.domain.project.entity.StatusHistory> latestWithdrawal(String projectId) {
+        if (statusHistories == null) return Optional.empty();
+        return statusHistories.findEventsWithActor(projectId, com.stemotion.domain.project.entity.StatusHistory.EventType.PIPELINE_TRANSITION)
+            .stream()
+            .filter(event -> event.getToStatus() == com.stemotion.domain.project.entity.ProjectStatus.WITHDRAWN)
+            .findFirst();
     }
 
     @Transactional

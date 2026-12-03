@@ -21,7 +21,9 @@ import com.stemotion.domain.production.entity.Publication;
 import com.stemotion.domain.production.repository.PublicationRepository;
 import com.stemotion.domain.production.repository.PublishRecordRepository;
 import com.stemotion.domain.production.repository.RenderJobRepository;
+import com.stemotion.domain.production.service.ClipArtifactService;
 import com.stemotion.domain.production.service.PublicationWithdrawalService;
+import com.stemotion.domain.production.service.PublishService;
 import com.stemotion.domain.project.entity.ClipProject;
 import com.stemotion.domain.project.entity.ProjectStatus;
 import com.stemotion.domain.project.repository.ClipProjectRepository;
@@ -266,7 +268,60 @@ class PublicationWithdrawalPostgresTest {
         tx.executeWithoutResult(s -> scripts.delete(project, writer.getId()));
         ProjectStatus archived = tx.execute(s -> projects.findById(project).orElseThrow().getPipelineStatus());
         assertThat(archived).isEqualTo(ProjectStatus.ARCHIVED);
-        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Sai"), admin.getId())), 409, null);
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Sai"), admin.getId())), 409,
+            PublicationWithdrawalService.WITHDRAWN);
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: the publication history of a withdrawn clip says who withdrew it, when and why, and has no embed code")
+    void theHistoryOfAWithdrawnClipCarriesTheWithdrawal() {
+        String project = published();
+        String record = UUID.randomUUID().toString();
+        jdbc.update("insert into publish_records(id, created_at, updated_at, project_id, published_by, targets, title, lms_embed_code) "
+            + "values (?, now(), now(), ?, ?, 'LMS', 'Clip', '<iframe src=\"https://127.0.0.1/TEST_ONLY\"></iframe>')",
+            record, project, producer.getId());
+        PublishService publishing = new PublishService(records, projects, scripts, mock(AuthService.class),
+            mock(com.stemotion.domain.review.service.ClipQaService.class), publications,
+            mock(ClipArtifactService.class), new com.fasterxml.jackson.databind.ObjectMapper());
+        ReflectionTestUtils.setField(publishing, "statusHistories", history);
+
+        var before = tx.execute(s -> publishing.findByProject(project)).get(0);
+        assertThat(before.lmsEmbedCode()).contains("iframe");
+        assertThat(before.withdrawnAt()).isNull();
+        assertThat(before.withdrawReason()).isNull();
+
+        tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Sai đơn vị ở cảnh 2"), reviewer.getId()));
+
+        var after = tx.execute(s -> publishing.findByProject(project)).get(0);
+        assertThat(after.lmsEmbedCode()).isNull();
+        assertThat(after.withdrawnAt()).isNotNull();
+        assertThat(after.withdrawnByName()).isEqualTo(reviewer.getFullName());
+        assertThat(after.withdrawReason()).isEqualTo("Sai đơn vị ở cảnh 2");
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: a published clip of an archived project is withdrawn without reopening the project")
+    void anArchivedProjectsClipIsWithdrawn() {
+        String project = published();
+        String library = publication(project, clipOf(project), "INTERNAL_LIBRARY", null, null);
+        jdbc.update("update clip_projects set archived = true where id = ?", project);
+
+        tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Nội dung lỗi thời"), reviewer.getId()));
+
+        ClipProject after = tx.execute(s -> projects.findById(project).orElseThrow());
+        assertThat(after.getVideoStatus()).isEqualTo(VideoStatus.WITHDRAWN);
+        assertThat(after.getArchived()).isTrue();
+        assertThat(after.getPipelineStatus()).isEqualTo(ProjectStatus.ARCHIVED);
+        assertThat(jdbc.queryForObject("select withdraw_reason from publications where id::text = ?", String.class, library))
+            .isEqualTo("Nội dung lỗi thời");
+        // History keeps the clip's own change, not ARCHIVED -> ARCHIVED.
+        Map<String, Object> event = jdbc.queryForMap("select from_status, to_status, reason, note "
+            + "from status_histories where project_id = ? and to_status = 'WITHDRAWN'", project);
+        assertThat(event.get("from_status")).isEqualTo("PUBLISHED");
+        assertThat(event.get("reason")).isEqualTo("Nội dung lỗi thời");
+        assertThat(event.get("note")).isEqualTo("Publication withdrawn (project archived)");
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Lần nữa"), reviewer.getId())), 409,
+            PublicationWithdrawalService.WITHDRAWN);
     }
 
     @Test

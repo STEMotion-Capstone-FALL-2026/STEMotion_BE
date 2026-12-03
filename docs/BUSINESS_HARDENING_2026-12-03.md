@@ -4,10 +4,11 @@ Báo cáo tổng kết của đợt vá theo bàn giao `HANDOFF_BUSINESS_HARDENI
 
 | Mục | Trạng thái |
 |---|---|
-| Nhánh | `fix/business-hardening-20261203` ở cả `STEMotion_BE` và `STEMotion_FE` |
-| Commit, push, merge | Chưa làm. Mọi thay đổi còn trong working tree |
-| Migration production | `V30`, `V31` **chưa áp** lên Supabase. Script áp tay nằm ở `docs/business-hardening/` |
-| Deploy | Chưa làm |
+| Nhánh | `fix/business-hardening-20261203` ở cả `STEMotion_BE` và `STEMotion_FE`; đã gộp `origin/main` vào trước khi mở PR |
+| Commit, push, merge | BE: commit `7fab42a`, merge `main` ở `9b3983e`, sửa test `474b407`; đã merge vào `main` (PR #17). FE: commit `ad9fede`, merge `main` ở `438545e`; PR #13 |
+| Migration production | `V30`, `V31` **đã áp** tay lên Supabase (03/12/2026) và đã kiểm (mục 7). Script nằm ở `docs/business-hardening/` |
+| Deploy | BE đã deploy lên Render; readiness `UP`. FE deploy qua Vercel khi PR #13 merge |
+| Đợt tiếp theo | Phase A (R1 + R5) trên nhánh `fix/hardening-followup-20261203`: mục 11 |
 | Tài liệu Report/slide trong `FA26SE054_Final_by_report_*` | Không sửa. Câu chữ đề xuất ở mục 9 |
 
 Các phase P1, P2, P3 đã được duyệt. P4 gồm chạy kiểm thử cuối, smoke WF-01 → WF-04 và viết tài liệu này.
@@ -151,7 +152,7 @@ Smoke WF-03 phát hiện "Khớp giọng đọc" (`POST …/sync-durations`) tr�
 | PATCH | `/api/v1/workspaces/{id}/status` | – | **Mới.** `{status, reason}` | Admin |
 | POST | `/api/v1/scripts/{projectId}/withdraw` | – | **Mới.** `{reason}` | Reviewer của project, Leader, Admin |
 | POST | `/api/v1/projects/{id}/join-requests` | Chọn vai trò tuỳ ý | Vai trò phải trùng vai trò ở workspace, có thể bỏ trống | Thành viên workspace |
-| GET | `/api/v1/scripts/{projectId}/publications` | Trả mã nhúng LMS | Clip đã gỡ: không trả mã nhúng | Như cũ |
+| GET | `/api/v1/scripts/{projectId}/publications` | Trả mã nhúng LMS | Clip đã gỡ: không trả mã nhúng; thêm `withdrawnAt`, `withdrawnByName`, `withdrawReason` (Phase A) | Như cũ |
 | Mọi endpoint ghi gắn project hoặc workspace | | | 409 `WORKSPACE_READ_ONLY` khi workspace không ở `ACTIVE` | Như cũ |
 
 ## 4. Mã lỗi mới
@@ -164,7 +165,7 @@ Mọi mã trả theo envelope `{success:false, error:{code, message, details}}`.
 | `ROLE_HISTORY_CONFLICT` | 409 | Thêm lại người đã có hoạt động với vai trò khác, hoặc khi không xác định được vai trò cũ | BR-NEW-A |
 | `SELF_REVIEW_FORBIDDEN` | 403 | Người đã viết, nộp hoặc dựng nội dung đưa ra quyết định trên nội dung đó (kể cả Admin) | BR-NEW-B |
 | `PROJECT_BUSY` | 409 | Không lấy được khoá project trong thời gian chờ, hoặc bị huỷ do deadlock. Không có gì thay đổi | BR-NEW-C |
-| `WORKSPACE_READ_ONLY` | 409 | Ghi vào workspace `INACTIVE` hoặc `ARCHIVED` | BR-NEW-D |
+| `WORKSPACE_READ_ONLY` | 409 | Ghi vào workspace `INACTIVE` hoặc `ARCHIVED`. Từ Phase A: cả `stem/validate`, và gọi `/api/v1/ai/**` khi người dùng chỉ có vai trò Writer/Producer trong workspace chỉ đọc | BR-NEW-D |
 | `WORKSPACE_TRANSITION_NOT_ALLOWED` | 409 | Chuyển trạng thái workspace không hợp lệ (ví dụ `ARCHIVED → INACTIVE`) | BR-NEW-D |
 | `WORKSPACE_STATUS_REASON_REQUIRED` | 400 | Đổi trạng thái workspace mà thiếu lý do (trừ `INACTIVE → ACTIVE`) | BR-NEW-D |
 | `WORKSPACE_RENDER_RUNNING` | 409 | Tạm ngưng hoặc lưu trữ workspace khi có render đang chạy | BR-NEW-D |
@@ -301,27 +302,27 @@ Cả hai script vẫn ghi "NOT APPLIED BY CLAUDE": người dùng tự đọc v�
 | 1 | Mã nhúng LMS đã dán vẫn phát được | Video ở URL HTTPS công khai; hệ thống chỉ thôi trả mã nhúng | Phục vụ video qua URL ký có hạn; đổi hạ tầng lưu trữ, phải hỏi trước |
 | 2 | YouTube phải gỡ tay | Video còn trên kênh tới khi có người gỡ | Xin scope `youtube.force-ssl` và kết nối lại kênh để xoá tự động |
 | 3 | Gỡ xuất bản vẫn được phép khi workspace chỉ đọc | Chủ ý: chỉ làm giảm phạm vi phát hành | – |
-| 4 | Project đã lưu trữ thì không gỡ được | Cần kích hoạt lại project trước | Cân nhắc cho phép gỡ cả khi đã lưu trữ |
-| 5 | Màn hình clip đã gỡ chưa hiện lý do gỡ | Lý do vẫn có trong lịch sử và API | Hiện lý do trên thanh trạng thái |
+| 4 | ~~Project đã lưu trữ thì không gỡ được~~ | – | **Đã xử lý ở Phase A (mục 11)**: gỡ được, project vẫn ở trạng thái lưu trữ |
+| 5 | ~~Màn hình clip đã gỡ chưa hiện lý do gỡ~~ | – | **Đã xử lý ở Phase A (mục 11)** |
 
 **Workspace và vai trò**
 
 | # | Hạn chế | Ảnh hưởng | Hướng xử lý |
 |---|---|---|---|
-| 6 | `validate` STEM vẫn mở trong workspace chỉ đọc | Không đổi dữ liệu nghiệp vụ | Chặn nếu cần |
-| 7 | Các endpoint AI không gắn project chưa có bước chặn workspace chỉ đọc | Tốn chi phí AI | Gắn workspace vào request |
+| 6 | ~~`validate` STEM vẫn mở trong workspace chỉ đọc~~ | – | **Đã xử lý ở Phase A (mục 11)**: 409 `WORKSPACE_READ_ONLY` |
+| 7 | ~~Các endpoint AI không gắn project chưa có bước chặn workspace chỉ đọc~~ | – | **Đã xử lý ở Phase A (mục 11)**: vai trò chỉ tính ở workspace `ACTIVE` |
 | 8 | Lịch sử trạng thái workspace chỉ giữ lần đổi cuối (cộng log audit) | Truy vết kém hơn | Thêm bảng lịch sử |
 | 9 | `workspace_members` vẫn `ON DELETE CASCADE` | Không còn API xoá workspace nên ít rủi ro | Đổi sang `RESTRICT` ở đợt sau |
 | 10 | Đổi trạng thái workspace khoá mọi project của workspace (chờ tối đa 5 giây) | Workspace rất lớn có thể nhận `PROJECT_BUSY` | Theo dõi |
-| 11 | Dữ liệu cũ có thể còn `project_members` lệch vai trò với workspace (có từ trước P1) | Người đó không ghi được cho tới khi xử lý | Truy vấn rà soát trước khi deploy |
-| 12 | Cờ `APP_STEM_ENABLED` trên production chưa rõ | Chỉ ảnh hưởng câu chữ báo cáo | Xác nhận với người deploy |
+| 11 | ~~Dữ liệu cũ có thể còn `project_members` lệch vai trò với workspace~~ | – | **Đã kiểm** trên Supabase trước khi deploy: 0 dòng |
+| 12 | ~~Cờ `APP_STEM_ENABLED` trên production chưa rõ~~ | – | **Đã xác nhận** (03/12/2026): production đặt `APP_STEM_ENABLED=true` |
 
 **Kiểm thử**
 
 | # | Hạn chế | Ảnh hưởng | Hướng xử lý |
 |---|---|---|---|
-| 13 | `YoutubePublishAcceptanceTest` có lỗi chập chờn có từ trước (một request tới máy chủ Google giả treo khoảng 25 giây) | CI có lúc đỏ | Tăng thời gian chờ hoặc cho máy chủ giả chạy đa luồng |
-| 14 | Hai spec e2e lỗi có sẵn (mục 6.3) | Smoke WF-03, WF-04 không xanh trọn | Nhóm sửa spec |
+| 13 | ~~`YoutubePublishAcceptanceTest` chập chờn~~ | – | **Đã xử lý ở Phase A (mục 11)** |
+| 14 | ~~Hai spec e2e lỗi có sẵn (mục 6.3)~~ | – | **Đã xử lý trên `main`** (commit `8ef4bb1`); E2E WF-03, WF-04 xanh trên CI |
 
 ## 9. Danh sách thay đổi tài liệu (đề xuất)
 
@@ -647,3 +648,44 @@ Bàn giao nhắc tới `r3-sm-script.mmd` và `r3-sm-video.mmd`, nhưng hai file
 - `lib/pipeline.ts`, `types/stem.ts`
 - Các service `apiClient`, `collabService`, `publicationService`, `workspaceService`
 - Test tương ứng và `e2e/wf01-team-setup.spec.ts`
+
+## 11. Đợt tiếp theo, Phase A (R1 + R5)
+
+Nhánh `fix/hardening-followup-20261203` ở cả BE (tách từ `main` sau PR #17) và FE (tách từ nhánh vá vì PR #13 chưa merge). Không có migration.
+
+Quyết định của nhóm (03/12/2026): cho gỡ xuất bản cả khi project đã lưu trữ; YouTube tự chuyển video sang **private** khi gỡ; video lưu trên đĩa worker render và sẽ được cách ly khi gỡ; R2 (V32) để sau. YouTube và cách ly file làm ở Phase C, khoá nhẹ hơn (R3) ở Phase B.
+
+### 11.1 Thay đổi
+
+| Rủi ro | Thay đổi | Lý do |
+|---|---|---|
+| #4 | `PublicationWithdrawalService` bỏ chặn project đã lưu trữ. Project vẫn lưu trữ; lịch sử ghi `PUBLISHED → WITHDRAWN` kèm ghi chú "project archived" thay vì `ARCHIVED → ARCHIVED` | Gỡ chỉ thu hẹp phạm vi phát hành; không bắt ai mở lại project để gỡ clip |
+| #5 | `GET /publications` trả thêm `withdrawnAt`, `withdrawnByName`, `withdrawReason` (lấy từ sự kiện gỡ trong `status_histories`). FE `WithdrawPublicationBar` hiện "Lý do gỡ: … (bởi …, lúc …)" | Người mở clip đã gỡ biết vì sao |
+| #6 | `StemService.validate` gọi `writable(v)` | `validate` ghi `stem_validation_runs` và `stem_validation_limits`, tức là một thao tác ghi. FE chỉ gọi khi người dùng bấm nút nên không lộ lỗi khi chỉ xem |
+| #7 | `Membership` mang thêm trạng thái workspace (lấy luôn trong câu truy vấn cũ). `WorkspaceAccess.hasWritableRoleAnywhere` chỉ tính chỗ ngồi ở workspace `ACTIVE`; `requireAiAccess` và `/ai/transcribe/align` dùng hàm này. Có vai trò nhưng chỉ ở workspace chỉ đọc: 409 `WORKSPACE_READ_ONLY`; không có vai trò: 403 như cũ | Chặn gọi AI tốn phí từ workspace đã tạm ngưng hoặc lưu trữ. `hasRoleAnywhere` giữ nguyên cho các thao tác đọc |
+| #13 | Máy chủ Google giả chạy đa luồng; 7 vòng chờ 3–4 giây gộp thành `awaitUploadStatus` chờ tối đa 30 giây; cờ giả lập dùng chung đánh dấu `volatile` | Một request chậm không còn chặn các request sau; máy chậm không còn làm test đỏ |
+
+### 11.2 Test mới
+
+| Mã | Test | Kiểm điều gì | Nhãn |
+|---|---|---|---|
+| TC-NEW-30 | `PublicationWithdrawalPostgresTest.anArchivedProjectsClipIsWithdrawn` | Gỡ được clip của project đã lưu trữ; project vẫn lưu trữ; lịch sử `PUBLISHED → WITHDRAWN` có ghi chú; gỡ lần hai: 409 `PROJECT_WITHDRAWN` | BR-NEW-E |
+| TC-NEW-31 | `PublicationWithdrawalPostgresTest.theHistoryOfAWithdrawnClipCarriesTheWithdrawal`; FE `WithdrawPublicationBar.test.tsx` (2 test mới) | API trả người gỡ, thời điểm, lý do và bỏ mã nhúng; FE hiện lý do, không hiện dòng rỗng với clip cũ | BR-NEW-E |
+| TC-NEW-32 | `StemPostgresTest.validationIsRefusedInAReadOnlyWorkspace` | `validate` trong workspace `INACTIVE`: 409, không ghi lượt kiểm | BR-NEW-D |
+| TC-NEW-33 | `WorkspaceAccessTest.aiNeedsTheRoleInAWorkspaceThatAcceptsWork` | Writer chỉ có workspace `INACTIVE`/`ARCHIVED`: đọc được, AI trả 409; một workspace `ACTIVE` là đủ | BR-NEW-D |
+
+Test cũ đổi kỳ vọng: `PublicationWithdrawalPostgresTest.onlyAPublishedClipIsWithdrawnAndOnlyOnce` (gỡ lại clip đã gỡ của project đã lưu trữ: kiểm đúng mã `PROJECT_WITHDRAWN`); `YoutubePublishAcceptanceTest` (cách chờ, mục 11.1); `AiAlignmentAccessTest` (giả lập hàm kiểm quyền mới, thêm ca Producer chỉ có workspace chỉ đọc nhận 403).
+
+### 11.3 Kết quả
+
+| Phần | Kết quả |
+|---|---|
+| FE | `tsc` không lỗi; 68 file / 422 test qua; `npm run build` thành công |
+| BE, các lớp liên quan | `PublicationWithdrawalPostgresTest` 9/9, `StemPostgresTest` 30/30, `WorkspaceAccessTest` 12/12, `WorkspaceLifecyclePostgresTest` 8/8, `ResourceAccessInterceptorTest` 11/11, `YoutubePublishAcceptanceTest` 15/15 hai lần liên tiếp |
+| BE, toàn bộ | `mvn clean verify`: 733 test, 1 lỗi (`AiAlignmentAccessTest` còn giả lập hàm cũ), 17 skip. Sửa test rồi chạy lại `AiAlignmentAccessTest`, `WorkspaceAccessTest`, `ResourceAccessInterceptorTest`: qua hết |
+
+### 11.4 Còn lại
+
+- Phase B (R3): đổi trạng thái workspace chỉ khoá dòng workspace (rủi ro #10).
+- Phase C (R4): YouTube chuyển private khi gỡ (scope `youtube.force-ssl`, kênh kết nối lại một lần); worker render cách ly file video khi gỡ (rủi ro #1, #2).
+- R2 (V32): FK tới `workspaces` sang `RESTRICT`, bảng lịch sử trạng thái workspace (rủi ro #8, #9). Để sau theo quyết định của nhóm.

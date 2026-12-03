@@ -44,7 +44,9 @@ import java.util.Map;
  * settled by the worker the same way when it finishes. An LMS embed code already pasted elsewhere
  * keeps playing the public video URL; the API stops handing out embed codes for the clip.
  *
- * <p>Allowed even when the workspace is INACTIVE or ARCHIVED (BR-NEW-D): it only reduces exposure.
+ * <p>Allowed even when the workspace is INACTIVE or ARCHIVED (BR-NEW-D), and when the project
+ * itself is archived: it only reduces exposure, so nobody has to reopen a project to take its clip
+ * down. The project stays archived; the history records the clip's own PUBLISHED -> WITHDRAWN.
  */
 @Service
 @RequiredArgsConstructor
@@ -89,9 +91,6 @@ public class PublicationWithdrawalService {
         }
 
         ClipProject project = scriptService.lockIgnoringWorkspaceStatus(projectId);
-        if (Boolean.TRUE.equals(project.getArchived())) {
-            throw ApiException.conflict("An archived project cannot be changed");
-        }
         if (project.getVideoStatus() == VideoStatus.WITHDRAWN) {
             throw withdrawnProject(projectId);
         }
@@ -114,7 +113,9 @@ public class PublicationWithdrawalService {
         }
         publicationRepository.saveAll(publications);
 
-        ProjectStatus from = project.getPipelineStatus();
+        boolean archived = Boolean.TRUE.equals(project.getArchived());
+        // An archived project reports ARCHIVED as its pipeline status; the clip itself was PUBLISHED.
+        ProjectStatus from = archived ? ProjectStatus.PUBLISHED : project.getPipelineStatus();
         project.setVideoStatus(VideoStatus.WITHDRAWN);
         projectRepository.save(project);
         statusHistoryService.recordWithdrawal(project, from, actor, reason);

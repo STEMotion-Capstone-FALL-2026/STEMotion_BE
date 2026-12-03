@@ -137,7 +137,7 @@ public class StemService {
   return new LegacySuggestion(null,List.of(),true,"Unknown/multiple legacy values: Writer choice or separate variant required");
  }
  public StemModels.WorkspaceMode settings(String workspace,String actor){access.requireWorkspace(workspace,actor,false);workspace(workspace);return db.settings(workspace);}
- /** BR-NEW-D: a brief is not edited in an INACTIVE or ARCHIVED workspace. Validation stays open (it only reads). */
+ /** BR-NEW-D: a brief is neither edited nor validated in an INACTIVE or ARCHIVED workspace (validation records a run). */
  private void writable(ScriptVersion v){String ws=v.getProject().getWorkspace().getId();
   com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(ws,db.jdbc().queryForObject("select status from workspaces where id=?",String.class,ws));}
  private void workspace(String id){if(db.jdbc().queryForObject("select count(*) from workspaces where id=?",Integer.class,id)!=1)throw ApiException.notFound("Workspace",id);db.jdbc().queryForList("select id from workspaces where id=? for update",id);}
@@ -156,7 +156,7 @@ public class StemService {
  }
  public List<StemModels.CatalogVersion> catalog(String actor,String kind,int page,int size,boolean admin){if(admin&&!access.isAdmin(actor))throw ApiException.forbidden("Admin framework view required");if(access.user(actor).isEmpty())throw ApiException.forbidden("Authenticated user required");return db.catalog(kind,page,size);}
  public View validate(String project,String version,String actor,Validate request){validator.limits(db.json().valueToTree(request),0);
-  var v=target(project,version,actor,false);lock(v);var r=requiredBrief(version);revision(request.expectedBriefRevision(),db.number(r,"revision"),"STEM_BRIEF");revision(request.expectedScriptRevision(),v.getDraftRevision(),"SCRIPT_DRAFT");phase(request.phase());
+  var v=target(project,version,actor,false);lock(v);writable(v);var r=requiredBrief(version);revision(request.expectedBriefRevision(),db.number(r,"revision"),"STEM_BRIEF");revision(request.expectedScriptRevision(),v.getDraftRevision(),"SCRIPT_DRAFT");phase(request.phase());
   db.jdbc().update("insert into stem_validation_limits(actor_id,version_id,bucket,requests) values(?,?,floor(extract(epoch from current_timestamp)/60),1) on conflict(actor_id,version_id) do update set requests=case when stem_validation_limits.bucket=excluded.bucket then stem_validation_limits.requests+1 else 1 end,bucket=excluded.bucket",actor,version);
   int count=db.jdbc().queryForObject("select requests from stem_validation_limits where actor_id=? and version_id=?",Integer.class,actor,version);if(count>10)throw new ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,"STEM_RATE_LIMIT","Validation limit10/minute",Map.of("retryAfterSeconds",60));
   if("VIDEO".equals(request.phase()))compositionRevision(version,request.expectedCompositionRevision());View result=view(version);db.jdbc().update("insert into stem_validation_runs(id,brief_id,phase,brief_revision,script_revision,mode_revision,findings) values(?,?,?,?,?,?,?::jsonb)",db.id(),db.text(r,"id"),request.phase(),result.revision(),v.getDraftRevision(),result.modeRevision(),db.encode(result.findings()));return result;

@@ -34,14 +34,18 @@ class AiAlignmentAccessTest {
         when(properties.getAi()).thenReturn(config.getAi());
         when(resources.preHandle(any(),any(),any())).thenReturn(true);
         // Roles are per workspace; the account role ("roles" below) is not what counts.
-        when(workspaceAccess.hasRoleAnywhere("producer","WRITER","PRODUCER")).thenReturn(true);
-        when(workspaceAccess.hasRoleAnywhere("review","WRITER","PRODUCER")).thenReturn(false);
+        when(workspaceAccess.hasWritableRoleAnywhere("producer","WRITER","PRODUCER")).thenReturn(true);
+        when(workspaceAccess.hasWritableRoleAnywhere("review","WRITER","PRODUCER")).thenReturn(false);
+        // BR-NEW-D: a producer whose only workspace is read-only no longer aligns.
+        when(workspaceAccess.hasRoleAnywhere("paused","WRITER","PRODUCER")).thenReturn(true);
+        when(workspaceAccess.hasWritableRoleAnywhere("paused","WRITER","PRODUCER")).thenReturn(false);
     }
     MockMultipartFile file(){return new MockMultipartFile("file","x.wav","audio/wav",new byte[]{1});}
     @Test void onlyAuthorizedRolesUsePublicAlignment() throws Exception {
         mvc.perform(multipart("/api/v1/ai/transcribe/align").file(file()).param("text","Ohm")).andExpect(status().isUnauthorized());
         mvc.perform(multipart("/api/v1/ai/transcribe/align").file(file()).param("text","Ohm").with(user("review").roles("WRITER"))).andExpect(status().isForbidden());
         mvc.perform(multipart("/api/v1/ai/transcribe/align").file(file()).param("text","Ohm").with(user("producer").roles("REVIEWER"))).andExpect(status().isOk());
+        mvc.perform(multipart("/api/v1/ai/transcribe/align").file(file()).param("text","Ohm").with(user("paused").roles("PRODUCER"))).andExpect(status().isForbidden());
         verify(client).align(any(),eq("Ohm"),eq("vi"));
     }
     @Test void workerMustHaveSeparateConfiguredKey() throws Exception {

@@ -22,7 +22,7 @@ public class AiAlignmentController {
 
     @PostMapping(value="/transcribe/align", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     // Roles are per workspace: the account-level role says nothing about it.
-    @PreAuthorize("@workspaceAccess.hasRoleAnywhere(authentication.name, 'WRITER', 'PRODUCER')")
+    @PreAuthorize("@workspaceAccess.hasWritableRoleAnywhere(authentication.name, 'WRITER', 'PRODUCER')")
     public JsonNode align(@RequestParam MultipartFile file, @RequestParam String text,
                          @RequestParam(defaultValue="vi") String language) {
         return client.align(file, text, language);

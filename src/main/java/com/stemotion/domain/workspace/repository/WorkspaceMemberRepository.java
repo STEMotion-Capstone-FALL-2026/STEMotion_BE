@@ -17,7 +17,7 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
 
     /** A user's seats as plain values (one query, nothing lazy), for access checks. */
     @org.springframework.data.jpa.repository.Query("select new com.stemotion.core.security.Membership("
-        + "m.workspace.id, m.role, m.status, m.isLeader) from WorkspaceMember m where m.user.id = :userId")
+        + "m.workspace.id, m.role, m.status, m.isLeader, m.workspace.status) from WorkspaceMember m where m.user.id = :userId")
     List<com.stemotion.core.security.Membership> findMembershipsByUserId(
         @org.springframework.data.repository.query.Param("userId") String userId);
 
