@@ -96,6 +96,24 @@ public class StemService {
    if(data.hasNonNull("subjectKey")&&!b.subjectKeys().contains(data.path("subjectKey").asText()))throw StemValidator.invalid("brief.subjectKeys","Outcome subject mismatch");
   }
  }
+ /**
+  * The assessment answers exactly the criteria the chosen rubric lists: no criterion from elsewhere, none left out.
+  * A rubric whose data has no criteria list (older catalog rows) accepts any well-formed criteria, as before.
+  */
+ private void checkRubricCriteria(String rubricId,List<Criterion> criteria){
+  if(rubricId==null)return;
+  var rows=db.jdbc().queryForList("select data from stem_catalog where id=? and kind='RUBRIC'",rubricId);
+  if(rows.isEmpty())return;
+  JsonNode listed=db.decode(db.text(rows.get(0),"data"),JsonNode.class).path("criteria");
+  if(!listed.isArray())return;
+  Set<String> rubricKeys=new LinkedHashSet<>();
+  listed.forEach(c->{String k=c.path("key").asText("").trim();if(!k.isEmpty())rubricKeys.add(k);});
+  if(rubricKeys.isEmpty())return;
+  Set<String> sent=new LinkedHashSet<>();
+  for(Criterion c:criteria)sent.add(c.key());
+  for(String k:sent)if(!rubricKeys.contains(k))throw StemValidator.invalid("criteria.key","Criterion "+k+" is not in the chosen rubric");
+  for(String k:rubricKeys)if(!sent.contains(k))throw StemValidator.invalid("criteria","The chosen rubric's criterion "+k+" is not assessed");
+ }
  private void checkKind(String id,String kind){if(id!=null){validator.key(id,kind+"Id");if(db.jdbc().queryForObject("select count(*) from stem_catalog where id=? and kind=?",Integer.class,id,kind)!=1)throw StemValidator.invalid("catalog."+kind,"Missing or wrong catalog kind");}}
  private View view(String version){var v=versions.findById(version).orElseThrow();var mode=db.settings(v.getProject().getWorkspace().getId());var r=db.brief(version);if(r==null)return new View("stem.v1",null,version,0,"UNVERIFIED","LEGACY_UNMAPPED",mode.mode(),mode.revision(),null,List.of(),List.of(),null,null,null);
   Brief b=db.decode(db.text(r,"payload"),Brief.class);var evidence=db.evidence(db.text(r,"id"));var findings=new ArrayList<>(validator.check(b,evidence));
@@ -183,6 +201,7 @@ public class StemService {
   Set<String> ids=new HashSet<>();db.evidence(db.text(r,"id")).forEach(e->ids.add(e.id()));
   for(Criterion c:a.criteria())if(!ids.containsAll(c.evidenceIds()))throw StemValidator.invalid("criteria.evidenceIds","Evidence outside brief");
   checkKind(a.rubricVersionId(),"RUBRIC");
+  checkRubricCriteria(a.rubricVersionId(),a.criteria());
   if(r.get("policy_id")!=null){
    var pRows=db.jdbc().queryForList("select data from stem_catalog where id=?",db.text(r,"policy_id"));
    if(!pRows.isEmpty()){

@@ -262,27 +262,27 @@
         "criteria": [
           {
             "key": "CRIT_OUTCOME_ALIGNMENT",
-            "label": "Bam sat Yeu cau can dat",
-            "description": "Noi dung va hoat dong trong clip bam sat yeu cau can dat cua chuong trinh mon hoc cap Tieu hoc."
+            "label": "Bám sát yêu cầu cần đạt",
+            "description": "Nội dung và hoạt động trong clip bám sát yêu cầu cần đạt của chương trình môn học cấp Tiểu học."
           },
           {
             "key": "CRIT_STEM_CONTRIBUTION",
-            "label": "Dong gop STEM thuc chat",
-            "description": "Khai bao va the hien ro rang su tham gia cua cac thanh to S, T, E, M phu hop kha nang hoc sinh."
+            "label": "Đóng góp STEM thực chất",
+            "description": "Khai báo và thể hiện rõ ràng sự tham gia của các thành tố S, T, E, M phù hợp khả năng học sinh."
           },
           {
             "key": "CRIT_SAFETY_FEASIBILITY",
-            "label": "An toan va kha thi",
-            "description": "Vat lieu, thao tac an toan, co su huong dan giam sat va phu hop lua tuoi."
+            "label": "An toàn và khả thi",
+            "description": "Vật liệu, thao tác an toàn, có sự hướng dẫn giám sát và phù hợp lứa tuổi."
           },
           {
             "key": "CRIT_SCIENTIFIC_ACCURACY",
-            "label": "Chinh xac khoa hoc",
-            "description": "Khong co loi sai lech kien thuc khoa hoc, ngon ngu trong sang de hieu."
+            "label": "Chính xác khoa học",
+            "description": "Không có lỗi sai lệch kiến thức khoa học, ngôn ngữ trong sáng dễ hiểu."
           }
         ],
         "verificationStatus": "UNVERIFIED",
-        "description": "Rubric đánh giá năng lực tích hợp STEM cấp Tiểu học theo 3 tiêu chí cốt lõi"
+        "description": "Rubric đánh giá năng lực tích hợp STEM cấp Tiểu học theo 4 tiêu chí cốt lõi"
       }
     },
     {
@@ -296,23 +296,23 @@
         "criteria": [
           {
             "key": "CRIT_OUTCOME_ALIGNMENT",
-            "label": "Bam sat Yeu cau can dat",
-            "description": "Hoat dong tich hop KHTN va Toan bam sat tien trinh giai quyet van de thuc tien."
+            "label": "Bám sát yêu cầu cần đạt",
+            "description": "Hoạt động tích hợp KHTN và Toán bám sát tiến trình giải quyết vấn đề thực tiễn."
           },
           {
             "key": "CRIT_ENGINEERING_DESIGN",
-            "label": "Tien trinh thiet ke ky thuat",
-            "description": "Co ke hoach do dac, kiem soat bien va danh gia phuong an tren co so du lieu."
+            "label": "Tiến trình thiết kế kỹ thuật",
+            "description": "Có kế hoạch đo đạc, kiểm soát biến và đánh giá phương án trên cơ sở dữ liệu."
           },
           {
             "key": "CRIT_SAFETY_PROTOCOL",
-            "label": "Quy trinh an toan thuc nghiem",
-            "description": "Khai bao danh gia rui ro ve nhiet, hoa chat hoac dung cu co huong dan phong ngua."
+            "label": "Quy trình an toàn thực nghiệm",
+            "description": "Khai báo đánh giá rủi ro về nhiệt, hóa chất hoặc dụng cụ, có hướng dẫn phòng ngừa."
           },
           {
             "key": "CRIT_EVIDENCE_BASED",
-            "label": "Minh chung danh gia quan sat duoc",
-            "description": "Cac hoat dong va tieu chi san pham duoc gan voi minh chung ro rang trong canh quay."
+            "label": "Minh chứng đánh giá quan sát được",
+            "description": "Các hoạt động và tiêu chí sản phẩm được gắn với minh chứng rõ ràng trong cảnh quay."
           }
         ],
         "verificationStatus": "UNVERIFIED",
@@ -330,23 +330,23 @@
         "criteria": [
           {
             "key": "CRIT_OUTCOME_ALIGNMENT",
-            "label": "Bam sat Yeu cau can dat",
-            "description": "Giai quyet van de ky thuat/thiet ke nang cao gan voi kien thuc chuyen de Vat li/Toan 11."
+            "label": "Bám sát yêu cầu cần đạt",
+            "description": "Giải quyết vấn đề kỹ thuật/thiết kế nâng cao gắn với kiến thức chuyên đề Vật lí/Toán 11."
           },
           {
             "key": "CRIT_OPTIMIZATION_CONSTRAINTS",
-            "label": "Toi uu hoa duoi rang buoc",
-            "description": "Phan tich, tinh toan va lua chon linh kien/phuong an dua tren mo hinh toan va gioi han ky thuat."
+            "label": "Tối ưu hóa dưới ràng buộc",
+            "description": "Phân tích, tính toán và lựa chọn linh kiện/phương án dựa trên mô hình toán và giới hạn kỹ thuật."
           },
           {
             "key": "CRIT_ELECTRICAL_SAFETY",
-            "label": "An toan dien va dieu kien gioi han",
-            "description": "Gioi han nghiem ngat o nguon mot chieu an toan (DC), khong su dung dien luoi truc tiep."
+            "label": "An toàn điện và điều kiện giới hạn",
+            "description": "Giới hạn nghiêm ngặt ở nguồn một chiều an toàn (DC), không sử dụng điện lưới trực tiếp."
           },
           {
             "key": "CRIT_APPLICATION_RELEVANCE",
-            "label": "Y nghia thuc tien va dinh huong",
-            "description": "Lien he sau voi he thong thuc te, dinh huong nghe nghiep ky thuat va bao ve moi truong."
+            "label": "Ý nghĩa thực tiễn và định hướng",
+            "description": "Liên hệ sâu với hệ thống thực tế, định hướng nghề nghiệp kỹ thuật và bảo vệ môi trường."
           }
         ],
         "verificationStatus": "UNVERIFIED",
