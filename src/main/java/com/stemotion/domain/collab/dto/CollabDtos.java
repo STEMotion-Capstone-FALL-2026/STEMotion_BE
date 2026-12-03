@@ -38,7 +38,11 @@ public final class CollabDtos {
         }
     }
 
-    public record JoinRequest(@NotNull WorkspaceRole role) {}
+    /**
+     * The role is the requester's workspace role (BR-NEW-A); it may be left out, and one that
+     * differs from the workspace role is refused with 409 ROLE_LOCKED.
+     */
+    public record JoinRequest(WorkspaceRole role) {}
 
     public record JoinRequestResponse(String id, String projectId, String projectTitle, String userId, String userName,
                                       WorkspaceRole role, String status, String reason, String decidedBy,

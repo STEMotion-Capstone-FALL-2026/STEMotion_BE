@@ -74,6 +74,19 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("BR-NEW-C: a lock wait that times out or loses a deadlock is 409 PROJECT_BUSY, not a 500")
+    void lockTimeoutAndDeadlockAre409ProjectBusy() {
+        for (RuntimeException ex : java.util.List.<RuntimeException>of(
+                new org.springframework.dao.CannotAcquireLockException("lock_timeout"),
+                new org.springframework.dao.PessimisticLockingFailureException("deadlock detected"),
+                new jakarta.persistence.LockTimeoutException("timeout"))) {
+            ResponseEntity<ErrorResponse> r = handler.handleBusyProject(ex);
+            assertThat(status(r)).isEqualTo(409);
+            assertThat(r.getBody().code()).isEqualTo("PROJECT_BUSY");
+        }
+    }
+
+    @Test
     @DisplayName("a denied role is 403, not 500")
     void accessDeniedIs403() {
         ResponseEntity<ErrorResponse> r =

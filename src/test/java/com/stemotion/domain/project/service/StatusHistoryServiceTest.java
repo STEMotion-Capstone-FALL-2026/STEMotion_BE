@@ -15,7 +15,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * The lifecycle from the project proposal:
  * Draft → Script Review → Approved → In Production → Clip Review → Published,
- * with a return path from Script Review back to Draft.
+ * with a return path from Script Review back to Draft. Published → Withdrawn (BR-NEW-E) is final:
+ * nothing leaves Withdrawn but archiving.
  */
 class StatusHistoryServiceTest {
 
@@ -31,7 +32,9 @@ class StatusHistoryServiceTest {
         "IN_PRODUCTION,  CLIP_REVIEW",
         "CLIP_REVIEW,    PUBLISHED",
         "CLIP_REVIEW,    IN_PRODUCTION",
-        "PUBLISHED,      ARCHIVED"
+        "PUBLISHED,      ARCHIVED",
+        "PUBLISHED,      WITHDRAWN",
+        "WITHDRAWN,      ARCHIVED"
     })
     @DisplayName("allows every edge of the lifecycle")
     void allowsValidTransitions(ProjectStatus from, ProjectStatus to) {
@@ -46,7 +49,17 @@ class StatusHistoryServiceTest {
         "SCRIPT_REVIEW,  PUBLISHED",
         "APPROVED,       PUBLISHED",
         "IN_PRODUCTION,  PUBLISHED",
-        "PUBLISHED,      DRAFT"
+        "PUBLISHED,      DRAFT",
+        "DRAFT,          WITHDRAWN",
+        "APPROVED,       WITHDRAWN",
+        "CLIP_REVIEW,    WITHDRAWN",
+        "WITHDRAWN,      WITHDRAWN",
+        "WITHDRAWN,      PUBLISHED",
+        "WITHDRAWN,      CLIP_REVIEW",
+        "WITHDRAWN,      IN_PRODUCTION",
+        "WITHDRAWN,      APPROVED",
+        "WITHDRAWN,      SCRIPT_REVIEW",
+        "WITHDRAWN,      DRAFT"
     })
     @DisplayName("refuses to skip a stage of the lifecycle")
     void rejectsSkippedStages(ProjectStatus from, ProjectStatus to) {
@@ -62,6 +75,24 @@ class StatusHistoryServiceTest {
             .isInstanceOf(ApiException.class)
             .hasMessageContaining("DRAFT")
             .hasMessageContaining("APPROVED");
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: only a published clip is withdrawn, and a withdrawn clip only gets archived")
+    void withdrawnIsFinal() {
+        for (ProjectStatus from : ProjectStatus.values()) {
+            if (from == ProjectStatus.PUBLISHED) {
+                assertThatCode(() -> service.validateTransition(from, ProjectStatus.WITHDRAWN)).doesNotThrowAnyException();
+            } else {
+                assertThatThrownBy(() -> service.validateTransition(from, ProjectStatus.WITHDRAWN))
+                    .isInstanceOf(ApiException.class);
+            }
+        }
+        for (ProjectStatus to : ProjectStatus.values()) {
+            if (to == ProjectStatus.ARCHIVED) continue;
+            assertThatThrownBy(() -> service.validateTransition(ProjectStatus.WITHDRAWN, to))
+                .isInstanceOf(ApiException.class);
+        }
     }
 
     @Test

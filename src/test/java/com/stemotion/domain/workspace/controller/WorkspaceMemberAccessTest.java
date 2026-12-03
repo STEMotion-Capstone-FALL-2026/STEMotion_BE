@@ -21,7 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Master update plan M15: a workspace leader passes the workspace check (interceptor) but only an
- * administrator adds or removes people; a leader may still change a member's role.
+ * administrator adds or removes people. A PATCH on a member still reaches the service with the
+ * caller's identity, where a role change is refused for everybody (BR-NEW-A, WorkspaceServiceTest).
  */
 @WebMvcTest(controllers = WorkspaceController.class, properties = "app.cors.allowed-origins=http://localhost:3000")
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class})

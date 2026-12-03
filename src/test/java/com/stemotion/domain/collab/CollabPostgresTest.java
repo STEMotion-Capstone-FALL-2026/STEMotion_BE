@@ -192,17 +192,21 @@ class CollabPostgresTest {
     }
 
     @Test
-    @DisplayName("D08/D09, D13, D15: project roles, read access for members only, join, revoke and join again")
+    @DisplayName("D08/D09, D13, D15, BR-NEW-A: project roles, read access for members only, join with the workspace role, revoke and join again")
     void projectRolesJoinAndRevoke() {
         String projectId = approvedProject(writer2);
 
-        // A workspace WRITER joins this project as its REVIEWER: the project role wins.
-        var request = collab.requestJoin(projectId, WorkspaceRole.REVIEWER, outsider.getId());
-        assertCode(() -> collab.requestJoin(projectId, WorkspaceRole.REVIEWER, outsider.getId()), 409, "JOIN_REQUEST_PENDING");
+        // BR-NEW-A: the project role is the workspace role. A workspace WRITER cannot join as REVIEWER.
+        assertCode(() -> collab.requestJoin(projectId, WorkspaceRole.REVIEWER, outsider.getId()), 409, "ROLE_LOCKED");
+        assertThat(joinRepo.findByProjectIdOrderByCreatedAtDesc(projectId)).isEmpty();
+        // Leaving the role out joins with the workspace role.
+        var request = collab.requestJoin(projectId, null, outsider.getId());
+        assertThat(request.role()).isEqualTo(WorkspaceRole.WRITER);
+        assertCode(() -> collab.requestJoin(projectId, WorkspaceRole.WRITER, outsider.getId()), 409, "JOIN_REQUEST_PENDING");
         assertCode(() -> access.requireProject(projectId, outsider.getId(), false), 403, null);
         collab.approveJoin(request.id(), leaderWriter.getId());
-        assertThat(access.hasProjectRole(projectId, outsider.getId(), "REVIEWER")).isTrue();
-        assertThat(access.hasProjectRole(projectId, outsider.getId(), "WRITER")).isFalse();
+        assertThat(access.hasProjectRole(projectId, outsider.getId(), "WRITER")).isTrue();
+        assertThat(access.hasProjectRole(projectId, outsider.getId(), "REVIEWER")).isFalse();
         access.requireProject(projectId, outsider.getId(), false);
 
         // Non-members (even with the right workspace role) cannot open it; the Leader can.
@@ -210,12 +214,33 @@ class CollabPostgresTest {
         assertCode(() -> access.requireProject(projectId, reviewer.getId(), false), 403, null);
         access.requireProject(projectId, leaderWriter.getId(), false);
 
-        // Revoked members keep the history (still listed) and may ask again.
+        // Revoked members keep the history (still listed) and may ask again, with the same role only:
+        // revoke and rejoin is not a way to change roles (BR-NEW-A, BR-32).
         var teamAfter = collab.revoke(projectId, outsider.getId(), leaderWriter.getId());
         assertThat(teamAfter.members()).anyMatch(m -> m.userId().equals(outsider.getId()) && m.status().equals("REVOKED"));
-        assertThat(access.hasProjectRole(projectId, outsider.getId(), "REVIEWER")).isFalse();
-        var again = collab.requestJoin(projectId, WorkspaceRole.PRODUCER, outsider.getId());
+        assertThat(access.hasProjectRole(projectId, outsider.getId(), "WRITER")).isFalse();
+        assertCode(() -> collab.requestJoin(projectId, WorkspaceRole.PRODUCER, outsider.getId()), 409, "ROLE_LOCKED");
+        var again = collab.requestJoin(projectId, WorkspaceRole.WRITER, outsider.getId());
         assertThat(again.status()).isEqualTo("PENDING");
+        collab.approveJoin(again.id(), leaderWriter.getId());
+        assertThat(access.projectRole(projectId, outsider.getId())).contains(WorkspaceRole.WRITER);
+
+        // A request for another role than the workspace seat, filed before this rule (or by a direct
+        // insert), is refused at approval.
+        joinRepo.save(com.stemotion.domain.collab.entity.ProjectJoinRequest.builder().projectId(projectId)
+            .userId(reviewer.getId()).role(WorkspaceRole.PRODUCER).build());
+        String forged = joinRepo.findByProjectIdOrderByCreatedAtDesc(projectId).stream()
+            .filter(r -> r.getRole() == WorkspaceRole.PRODUCER).findFirst().orElseThrow().getId();
+        assertCode(() -> collab.approveJoin(forged, leaderWriter.getId()), 409, "ROLE_LOCKED");
+        assertThat(memberRepo.findByProjectIdAndUserId(projectId, reviewer.getId())).isEmpty();
+
+        // Without an active seat in the workspace there is no role to join with, Admin included.
+        assertCode(() -> collab.requestJoin(projectId, WorkspaceRole.REVIEWER, admin.getId()), 403, null);
+        seats.findByWorkspaceIdAndUserId(ws.getId(), producer.getId()).ifPresent(m -> {
+            m.setStatus(MemberStatus.INACTIVE);
+            seats.save(m);
+        });
+        assertCode(() -> collab.requestJoin(projectId, null, producer.getId()), 403, null);
     }
 
     @Test
@@ -342,7 +367,7 @@ class CollabPostgresTest {
         access.requireReviewerNotAdminBypass(legacy, reviewer.getId());
 
         String projectId = approvedProject(writer2);
-        seat(admin, WorkspaceRole.WRITER, false);
+        seat(admin, WorkspaceRole.REVIEWER, false);
         collab.approveJoin(collab.requestJoin(projectId, WorkspaceRole.REVIEWER, admin.getId()).id(), leaderWriter.getId());
         access.requireReviewerNotAdminBypass(projectId, admin.getId());
     }

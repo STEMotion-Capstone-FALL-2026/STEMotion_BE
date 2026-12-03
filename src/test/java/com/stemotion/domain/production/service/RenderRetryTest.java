@@ -104,7 +104,23 @@ class RenderRetryTest {
             .build();
         job.setId("job-1");
         when(renderJobRepository.findById("job-1")).thenReturn(Optional.of(job));
+        when(renderJobRepository.findProjectIdById("job-1")).thenReturn(Optional.of("project-1"));
         return job;
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: a withdrawn clip is never rendered again")
+    void aWithdrawnClipIsNotRenderedAgain() {
+        project.setVideoStatus(VideoStatus.WITHDRAWN);
+        when(scriptService.lockOrThrow("project-1")).thenReturn(project);
+        assertThatThrownBy(() -> renderService.start("project-1",
+            new com.stemotion.domain.production.dto.ProductionDtos.StartRenderRequest(null, null, null), "producer"))
+            .isInstanceOfSatisfying(ApiException.class, ex -> {
+                assertThat(ex.getStatus().value()).isEqualTo(409);
+                assertThat(ex.getCode()).isEqualTo(PublicationWithdrawalService.WITHDRAWN);
+            });
+        org.mockito.Mockito.verifyNoInteractions(renderClient);
+        verify(renderJobRepository, never()).save(any(RenderJob.class));
     }
 
     private RenderCallbackRequest failureCallback() {

@@ -24,7 +24,7 @@ class RenderContractTest {
         var project=ClipProject.builder().title("Force").subject(StemSubject.Physics).fps(60)
             .scriptStatus(ScriptStatus.APPROVED).videoStatus(VideoStatus.NOT_RENDERED).build();project.setId("project");
         var version=new ScriptVersion();
-        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.currentVersion(project)).thenReturn(version);
+        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.lockOrThrow("project")).thenReturn(project);when(scripts.currentVersion(project)).thenReturn(version);
         Map<String,Object> scene=new LinkedHashMap<>(Map.of("id","scene","type","TITLE_HERO","title","Force",
             "narration","Narration","durationInFrames",600));
         when(compositions.renderInput(version)).thenReturn(new CompositionService.RenderInput(null,null,List.of(scene)));
@@ -51,7 +51,7 @@ class RenderContractTest {
         var project=ClipProject.builder().title("Force").subject(StemSubject.Physics).fps(30)
             .scriptStatus(ScriptStatus.APPROVED).videoStatus(VideoStatus.NOT_RENDERED).build();project.setId("project");
         var version=new ScriptVersion();
-        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.currentVersion(project)).thenReturn(version);
+        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.lockOrThrow("project")).thenReturn(project);when(scripts.currentVersion(project)).thenReturn(version);
         when(compositions.renderInput(version)).thenReturn(new CompositionService.RenderInput(null,null,List.of(
             new LinkedHashMap<>(Map.of("id","scene","type","TITLE_HERO","title","Force","narration","N","durationInFrames",90)))));
         when(jobs.save(any())).thenAnswer(i->{RenderJob job=i.getArgument(0);job.setId("job");return job;});
@@ -59,7 +59,7 @@ class RenderContractTest {
             .thenReturn(new RenderServiceClient.EnqueueResult("external",5))
             .thenThrow(new IllegalStateException("connection refused"));
         when(jobs.failQueued(eq("job"),anyString(),eq(RenderStatus.QUEUED),eq(RenderStatus.FAILED))).thenReturn(1);
-        when(projects.findById("project")).thenReturn(Optional.of(project));
+        when(projects.findById("project")).thenReturn(Optional.of(project));when(projects.lockById("project")).thenReturn(Optional.of(project));
         var service=new RenderService(jobs,projects,scripts,compositions,new com.fasterxml.jackson.databind.ObjectMapper(),worker,mock(AuthService.class),new IntegrationProperties(),mock(ClipArtifactService.class));
         org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
         try {

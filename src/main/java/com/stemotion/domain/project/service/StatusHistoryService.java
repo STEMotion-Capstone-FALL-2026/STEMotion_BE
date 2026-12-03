@@ -35,7 +35,8 @@ public class StatusHistoryService {
     /**
      * Rejects a move that is not an edge of the lifecycle described in the
      * proposal: Draft → Script Review → Approved → In Production → Clip Review
-     * → Published, with a return path from Script Review back to Draft.
+     * → Published, with a return path from Script Review back to Draft. Published → Withdrawn
+     * (BR-NEW-E) is final: nothing leaves Withdrawn but archiving.
      */
     public void validateTransition(ProjectStatus current, ProjectStatus target) {
         boolean valid = switch (target) {
@@ -46,6 +47,7 @@ public class StatusHistoryService {
             case CLIP_REVIEW -> current == ProjectStatus.IN_PRODUCTION;
             case PUBLISHED -> current == ProjectStatus.CLIP_REVIEW;
             case ARCHIVED -> true;
+            case WITHDRAWN -> current == ProjectStatus.PUBLISHED;
         };
 
         if (!valid) {
@@ -71,6 +73,27 @@ public class StatusHistoryService {
             .build());
 
         log.info("Project [{}] moved {} -> {} by [{}]", project.getId(), from, to, changedBy.getId());
+    }
+
+    /**
+     * BR-NEW-E: the withdrawal of a published clip, a PIPELINE_TRANSITION PUBLISHED -> WITHDRAWN
+     * whose reason is kept in the reason column (decision e of P0).
+     */
+    @Transactional
+    public void recordWithdrawal(ClipProject project, ProjectStatus from, User actor, String reason) {
+        validateTransition(from, ProjectStatus.WITHDRAWN);
+        statusHistoryRepository.save(StatusHistory.builder()
+            .eventType(StatusHistory.EventType.PIPELINE_TRANSITION)
+            .targetType(StatusHistory.TargetType.PROJECT)
+            .targetId(project.getId())
+            .project(project)
+            .fromStatus(from)
+            .toStatus(project.getPipelineStatus())
+            .reason(reason)
+            .note("Publication withdrawn")
+            .changedBy(actor)
+            .build());
+        log.info("Project [{}] withdrawn by [{}]", project.getId(), actor.getId());
     }
 
     /** A review is an event even if the aggregate pipeline state stays unchanged. */

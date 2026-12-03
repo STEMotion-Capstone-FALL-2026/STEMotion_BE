@@ -36,6 +36,7 @@ public class StemGroundedAiService {
     }
     public Map<String,Object> suggest(String project,String actor,Request request){
         if(!"stem-ai.v1".equals(request.schemaVersion())||!OPERATIONS.contains(Objects.toString(request.operation(),"")))throw StemValidator.invalid("operation","Expected grounded generate/resegment/grade/extract/terms");
+        resolver.requireWritable(project);
         var c=resolver.resolve(project,actor,request.target());long started=System.nanoTime();AiGateway.Generation result;
         if(gateway.isRemote()){
             result="generate".equals(request.operation())?gateway.generateScript(new AiDtos.GenerateScriptRequest(c.topic(),com.stemotion.core.enums.StemEnums.StemSubject.valueOf(c.subject()),c.grade(),null,null,null,c.context())):

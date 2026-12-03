@@ -37,7 +37,7 @@ class PublicationFlowTest {
             .videoUrl("https://storage.example/video.mp4").build();
         project.setId("project");
         var version=new ScriptVersion();version.setId("version");
-        when(scripts.getOrThrow("project")).thenReturn(project);
+        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.lockOrThrow("project")).thenReturn(project);
         when(scripts.currentVersion(project)).thenReturn(version);
         var clip=Clip.builder().videoUrl(project.getVideoUrl()).build();clip.setId("clip");
         when(artifacts.requireCurrent(project,"version")).thenReturn(clip);

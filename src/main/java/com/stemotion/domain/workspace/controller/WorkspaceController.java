@@ -73,11 +73,20 @@ public class WorkspaceController {
         return ResponseEntity.ok(workspaceService.update(id, request));
     }
 
-    @DeleteMapping("/{id}")
+    /*
+     * There is no DELETE /{id}: a workspace is never deleted (BR-NEW-D), so a DELETE here answers
+     * 405. It is paused or archived through PATCH /{id}/status instead.
+     */
+    @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
-        workspaceService.delete(id);
-        return ResponseEntity.noContent().build();
+    @Operation(summary = "Administrator moves a workspace between ACTIVE, INACTIVE and ARCHIVED (never deleted); "
+        + "a reason is required except for INACTIVE back to ACTIVE; INACTIVE and ARCHIVED are read-only")
+    public ResponseEntity<WorkspaceResponse> changeStatus(
+        @PathVariable String id,
+        @Valid @RequestBody com.stemotion.domain.workspace.dto.WorkspaceDtos.ChangeWorkspaceStatusRequest request,
+        @AuthenticationPrincipal UserDetails principal
+    ) {
+        return ResponseEntity.ok(workspaceService.changeStatus(id, request, principal.getUsername()));
     }
 
     @GetMapping("/{id}/members")
@@ -103,7 +112,7 @@ public class WorkspaceController {
     }
 
     @PatchMapping("/{id}/members/{memberId}")
-    @Operation(summary = "Leader or administrator changes a member's role; status and leader designation are administrator-only")
+    @Operation(summary = "Administrator changes a member's status or leader designation; the role is fixed when the member joins (409 ROLE_LOCKED if a different role is sent)")
     public ResponseEntity<MemberResponse> updateMember(
         @PathVariable String id,
         @PathVariable String memberId,

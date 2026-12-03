@@ -2,6 +2,8 @@ package com.stemotion.domain.production.controller;
 
 import com.stemotion.domain.production.dto.ProductionDtos.PublishRequest;
 import com.stemotion.domain.production.dto.ProductionDtos.PublishResponse;
+import com.stemotion.domain.production.dto.ProductionDtos.WithdrawRequest;
+import com.stemotion.domain.production.dto.ProductionDtos.WithdrawResponse;
 import com.stemotion.domain.production.service.PublishService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,6 +30,7 @@ import java.util.List;
 public class PublishController {
 
     private final PublishService publishService;
+    private final com.stemotion.domain.production.service.PublicationWithdrawalService withdrawalService;
 
     @GetMapping("/publications")
     public ResponseEntity<List<PublishResponse>> history(@PathVariable String projectId) {
@@ -44,5 +47,17 @@ public class PublishController {
     ) {
         PublishResponse published = publishService.publish(projectId, request, principal.getUsername());
         return ResponseEntity.status(HttpStatus.CREATED).body(published);
+    }
+
+    /** BR-NEW-E: withdraw a published clip; final, reason required (Reviewer of the project, Leader, Admin). */
+    @PostMapping("/withdraw")
+    @Operation(summary = "Withdraw a published clip from the library and flag its YouTube video for removal")
+    @PreAuthorize("@workspaceAccess.canWithdrawPublication(#projectId, authentication.name)")
+    public ResponseEntity<WithdrawResponse> withdraw(
+        @PathVariable String projectId,
+        @RequestBody(required = false) WithdrawRequest request,
+        @AuthenticationPrincipal UserDetails principal
+    ) {
+        return ResponseEntity.ok(withdrawalService.withdraw(projectId, request, principal.getUsername()));
     }
 }

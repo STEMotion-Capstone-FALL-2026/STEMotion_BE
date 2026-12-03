@@ -507,6 +507,8 @@ public class StemRf11AcceptanceTest {
       j.setId(UUID.randomUUID().toString());
       return j;
     });
+    // The callback locks the project row before it loads the job, so it looks the project id up first.
+    when(render.jobs().findProjectIdById(job.getId())).thenReturn(Optional.of(renderedPath.project()));
     when(render.jobs().findById(job.getId())).thenReturn(Optional.of(job));
     tx.executeWithoutResult(s -> render.service().applyCallback("key",
         new com.stemotion.domain.production.dto.ProductionDtos.RenderCallbackRequest(job.getId(), RenderStatus.COMPLETED, 100,
@@ -736,9 +738,9 @@ public class StemRf11AcceptanceTest {
    */
   @Test
   void RF11_MIGRATION_V26() {
-    // 1. Check migrations applied (V29 widened the visual theme CHECK constraints)
+    // 1. Check migrations applied (V29 widened the visual theme CHECK constraints; V30 workspace lifecycle; V31 publication withdrawal)
     Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class);
-    assertThat(applied).isEqualTo(29);
+    assertThat(applied).isEqualTo(31);
 
     // 2. CHECK constraint accepts STRICT
     Workspace ws1 = workspaces.saveAndFlush(Workspace.builder().name("STRICT_TEST_" + UUID.randomUUID()).createdBy(users.findById(admin).orElseThrow()).build());

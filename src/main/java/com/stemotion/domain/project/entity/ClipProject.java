@@ -104,6 +104,7 @@ public class ClipProject extends BaseEntity {
                 case IN_QA -> ProjectStatus.CLIP_REVIEW;
                 case APPROVED -> ProjectStatus.CLIP_REVIEW;
                 case PUBLISHED -> ProjectStatus.PUBLISHED;
+                case WITHDRAWN -> ProjectStatus.WITHDRAWN;
             };
         };
     }

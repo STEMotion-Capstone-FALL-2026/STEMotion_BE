@@ -68,17 +68,20 @@ public class PublishService {
 
     @Transactional(readOnly = true)
     public List<PublishResponse> findByProject(String projectId) {
-        scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.getOrThrow(projectId);
         Optional<Publication> ytPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE);
+        // BR-NEW-E: a withdrawn clip hands out no LMS embed code any more.
+        boolean withdrawn = project.getVideoStatus() == VideoStatus.WITHDRAWN;
         return publishRepository.findByProjectIdOrderByCreatedAtDesc(projectId)
             .stream()
             .map(record -> PublishResponse.from(record, ytPub.orElse(null)))
+            .map(response -> withdrawn ? response.withoutEmbedCode() : response)
             .toList();
     }
 
     @Transactional
     public PublishResponse publish(String projectId, PublishRequest request, String currentUserId) {
-        ClipProject project = scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.lockOrThrow(projectId);
 
         scriptService.requireActive(project);
 
@@ -98,6 +101,11 @@ public class PublishService {
             if (activeConn.isEmpty()) {
                 throw new ApiException(HttpStatus.CONFLICT, "YOUTUBE_NOT_CONNECTED", "Workspace is not connected to a YouTube channel");
             }
+        }
+
+        // BR-NEW-E: WITHDRAWN is final; no publish and no YouTube retry.
+        if (project.getVideoStatus() == VideoStatus.WITHDRAWN) {
+            throw PublicationWithdrawalService.withdrawnProject(projectId);
         }
 
         if (stemArtifacts != null) {

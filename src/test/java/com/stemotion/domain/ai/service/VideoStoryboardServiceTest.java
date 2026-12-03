@@ -55,7 +55,15 @@ class VideoStoryboardServiceTest {
         var result = service.suggest("p", 2, 3);
         assertThat(result.sourceChanged()).isTrue();
         assertThat(result.suggestion().requestId()).isEqualTo("request-1");
+        verify(scripts).requireWritableWorkspaceOfProject("p");
         verify(scripts, times(2)).findById("p"); verifyNoMoreInteractions(scripts);
+    }
+    @Test void readOnlyWorkspaceIsRefusedBeforeProvider() {
+        ReflectionTestUtils.setField(service, "enabled", true);
+        doThrow(ApiException.conflict("WORKSPACE_READ_ONLY")).when(scripts).requireWritableWorkspaceOfProject("p");
+        assertThatThrownBy(() -> service.suggest("p", 2, 3)).isInstanceOf(ApiException.class);
+        verify(scripts, never()).findById("p");
+        verifyNoInteractions(gateway);
     }
     @Test void changedSceneIdentityIsRejected() throws Exception {
         ReflectionTestUtils.setField(service, "enabled", true);

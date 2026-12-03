@@ -51,7 +51,9 @@ public final class StemEnums {
         RENDERING,
         IN_QA,
         APPROVED,
-        PUBLISHED
+        PUBLISHED,
+        /** BR-NEW-E: taken out of circulation after publishing, with a reason; final. */
+        WITHDRAWN
     }
 
     /** Lifecycle of a Remotion render job handled by the worker pool. */
@@ -123,5 +125,16 @@ public final class StemEnums {
     public enum MemberStatus {
         ACTIVE,
         INACTIVE
+    }
+
+    /**
+     * Lifecycle of a workspace, which is never deleted (BR-NEW-D). INACTIVE pauses it (end of a
+     * term) and ARCHIVED closes it; both are read-only. Mirrored by WorkspaceStatus in the front
+     * end's types/stem.ts.
+     */
+    public enum WorkspaceStatus {
+        ACTIVE,
+        INACTIVE,
+        ARCHIVED
     }
 }

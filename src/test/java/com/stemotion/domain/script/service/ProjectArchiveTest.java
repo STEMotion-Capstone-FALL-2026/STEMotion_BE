@@ -18,7 +18,7 @@ class ProjectArchiveTest {
     private final ScriptService service=new ScriptService(projects,null,null,null,auth,null,history,null);
     private ClipProject project(VideoStatus status) {
         var project=ClipProject.builder().scriptStatus(ScriptStatus.DRAFT).videoStatus(status).build();
-        project.setId("project");when(projects.findById("project")).thenReturn(Optional.of(project));return project;
+        project.setId("project");when(projects.findById("project")).thenReturn(Optional.of(project));when(projects.lockById("project")).thenReturn(Optional.of(project));return project;
     }
     @Test void deleteArchivesAndRetainsRowsAndAudit() {
         var project=project(VideoStatus.NOT_RENDERED);

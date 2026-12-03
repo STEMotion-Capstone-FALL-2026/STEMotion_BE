@@ -55,7 +55,7 @@ class StemOverlayRenderTest {
         project.setId("project");
         version = new ScriptVersion();
         version.setId("v1");
-        when(scripts.getOrThrow("project")).thenReturn(project);
+        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.lockOrThrow("project")).thenReturn(project);
         when(scripts.currentVersion(project)).thenReturn(version);
         Map<String, Object> scene = new LinkedHashMap<>(Map.of("id", "s1", "type", "TITLE_HERO", "title", "Ohm",
             "narration", "N", "durationInFrames", 90));

@@ -26,6 +26,7 @@ public class VideoStoryboardService {
 
     public Suggestion suggest(String projectId, int baseVersion, int baseRevision) {
         if (!enabled) throw ApiException.conflict("Video storyboard suggestions are disabled; configure and enable the integration first");
+        scripts.requireWritableWorkspaceOfProject(projectId); // BR-NEW-D
         var source = scripts.findById(projectId);
         if (source.currentVersionNo() != baseVersion) {
             throw ApiException.conflict("The script version changed; reload the source before requesting a storyboard");

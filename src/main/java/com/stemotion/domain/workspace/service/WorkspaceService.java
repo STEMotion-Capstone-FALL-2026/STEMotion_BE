@@ -9,7 +9,9 @@ import com.stemotion.core.exception.ApiException;
 import com.stemotion.domain.auth.entity.User;
 import com.stemotion.domain.auth.repository.UserRepository;
 import com.stemotion.domain.project.repository.ClipProjectRepository;
+import com.stemotion.core.enums.StemEnums.WorkspaceStatus;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.AddMemberRequest;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.ChangeWorkspaceStatusRequest;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.CandidateUserResponse;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.MemberResponse;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.UpdateMemberRequest;
@@ -30,8 +32,11 @@ import java.util.List;
  *
  * <p>Master update plan M10/M11/M15: an administrator creates a workspace with at least three
  * people covering WRITER, REVIEWER and PRODUCER, and is the only one who adds or removes members,
- * changes a member's status or appoints a leader. A leader assigns roles inside the workspace.
- * No change may leave a covered production role without an active member.
+ * changes a member's status or appoints a leader. A member's role is fixed from the moment they join
+ * until they leave (BR-NEW-A): nobody, leader or administrator, changes it, so no one can move from
+ * writing a piece of content to deciding on it. No change may leave a covered production role
+ * without an active member. A workspace is never deleted (BR-NEW-D): it is ACTIVE, INACTIVE or
+ * ARCHIVED, and anything but ACTIVE is read-only (see {@link WorkspaceGuard}).
  */
 @Service
 @RequiredArgsConstructor
@@ -81,7 +86,7 @@ public class WorkspaceService {
         WorkspaceResponse response(Workspace workspace, WorkspaceRole myRole, Boolean isLeader) {
             return new WorkspaceResponse(workspace.getId(), workspace.getName(), workspace.getDepartment(),
                 members.getOrDefault(workspace.getId(), 0L), projects.getOrDefault(workspace.getId(), 0L),
-                myRole, isLeader);
+                myRole, isLeader, workspace.getStatus(), workspace.getStatusReason(), workspace.getStatusChangedAt());
         }
     }
 
@@ -221,18 +226,79 @@ public class WorkspaceService {
 
     @Transactional
     public WorkspaceResponse update(String id, WorkspaceRequest request) {
-        Workspace workspace = getOrThrow(id);
+        Workspace workspace = lockOrThrow(id);
+        requireNotArchived(workspace);
         workspace.setName(request.name());
         workspace.setDepartment(request.department());
         return toResponse(workspaceRepository.save(workspace));
     }
 
+    // ------------------------------------------------------------- lifecycle (BR-NEW-D)
+
+    private static final org.slf4j.Logger AUDIT = org.slf4j.LoggerFactory.getLogger("stemotion.audit");
+
+    /**
+     * A workspace is never deleted; an administrator (controller) moves it between ACTIVE, INACTIVE
+     * and ARCHIVED. Allowed: ACTIVE to INACTIVE and back, ACTIVE or INACTIVE to ARCHIVED, ARCHIVED
+     * back to ACTIVE. A reason is required for every change except INACTIVE back to ACTIVE. A
+     * workspace with a render running cannot be paused or archived (the result would land in a
+     * read-only workspace). The projects are locked before the workspace, so no write can slip in
+     * between the check and the change.
+     */
     @Transactional
-    public void delete(String id) {
-        if (!workspaceRepository.existsById(id)) {
-            throw ApiException.notFound("Workspace", id);
+    public WorkspaceResponse changeStatus(String id, ChangeWorkspaceStatusRequest request, String actorId) {
+        projectRepository.setLocalLockTimeout("5s");
+        projectRepository.lockIdsOfWorkspace(id);
+        Workspace workspace = lockOrThrow(id);
+        WorkspaceStatus from = workspace.getStatus();
+        WorkspaceStatus to = request.status();
+        if (!allowed(from, to)) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "WORKSPACE_TRANSITION_NOT_ALLOWED",
+                "A workspace cannot go from " + from + " to " + to
+                    + "; allowed: ACTIVE <-> INACTIVE, ACTIVE/INACTIVE -> ARCHIVED, ARCHIVED -> ACTIVE");
         }
-        workspaceRepository.deleteById(id);
+        String reason = request.reason() == null || request.reason().isBlank() ? null : request.reason().trim();
+        boolean reasonNeeded = !(from == WorkspaceStatus.INACTIVE && to == WorkspaceStatus.ACTIVE);
+        if (reasonNeeded && reason == null) {
+            throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "WORKSPACE_STATUS_REASON_REQUIRED",
+                "Changing a workspace from " + from + " to " + to + " needs a reason");
+        }
+        if (to != WorkspaceStatus.ACTIVE
+                && projectRepository.countByWorkspaceIdAndVideoStatus(id, com.stemotion.core.enums.StemEnums.VideoStatus.RENDERING) > 0) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "WORKSPACE_RENDER_RUNNING",
+                "A render is running in this workspace; wait for it or cancel it before making the workspace " + to);
+        }
+        workspace.setStatus(to);
+        workspace.setStatusReason(reason);
+        workspace.setStatusChangedBy(actorId);
+        workspace.setStatusChangedAt(java.time.LocalDateTime.now());
+        Workspace saved = workspaceRepository.save(workspace);
+        AUDIT.info("workspace-status workspace={} from={} to={} by={} reason={}", id, from, to, actorId, reason);
+        return toResponse(saved);
+    }
+
+    private static boolean allowed(WorkspaceStatus from, WorkspaceStatus to) {
+        return switch (from) {
+            case ACTIVE -> to == WorkspaceStatus.INACTIVE || to == WorkspaceStatus.ARCHIVED;
+            case INACTIVE -> to == WorkspaceStatus.ACTIVE || to == WorkspaceStatus.ARCHIVED;
+            case ARCHIVED -> to == WorkspaceStatus.ACTIVE;
+        };
+    }
+
+    /**
+     * The workspace a new project goes into, locked and checked writable: creating a project
+     * waits for a status change in progress and then sees its outcome.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public Workspace lockWritable(String id) {
+        Workspace workspace = lockOrThrow(id);
+        WorkspaceGuard.requireWritable(workspace);
+        return workspace;
+    }
+
+    /** Seats of an ARCHIVED workspace are frozen; an INACTIVE one may still be prepared for reopening. */
+    private static void requireNotArchived(Workspace workspace) {
+        if (workspace.getStatus() == WorkspaceStatus.ARCHIVED) WorkspaceGuard.requireWritable(workspace);
     }
 
     // ------------------------------------------------------------- membership
@@ -257,16 +323,22 @@ public class WorkspaceService {
             .toList();
     }
 
-    /** Administrators only (controller); a leader assigns roles but does not add people (M15). */
+    /**
+     * Administrators only (controller). Removing and adding someone again is how an administrator
+     * corrects a role given by mistake, but only before that person has acted in the workspace:
+     * once they have, they come back with the role they acted with or not at all (BR-NEW-A).
+     */
     @Transactional
     public MemberResponse addMember(String workspaceId, AddMemberRequest request) {
         Workspace workspace = lockOrThrow(workspaceId);
+        requireNotArchived(workspace);
         WorkspaceRole memberRole = productionRole(request.role());
         User user = activeUser(request.userId());
 
         if (memberRepository.existsByWorkspaceIdAndUserId(workspaceId, user.getId())) {
             throw ApiException.conflict("This user is already a member of this workspace");
         }
+        requireRoleHistoryKept(workspaceId, user, memberRole);
 
         WorkspaceMember member = memberRepository.save(WorkspaceMember.builder()
             .workspace(workspace)
@@ -280,23 +352,27 @@ public class WorkspaceService {
     }
 
     /**
-     * A leader may change a member's role; status and the leader designation are kept to
-     * administrators (M15), so a leader cannot deactivate someone instead of removing them.
-     * Fields sent unchanged are not a change, so a client may send the whole member back.
+     * Status and the leader designation, administrators only (M15). The role is fixed (BR-NEW-A):
+     * sending a different one is refused for everybody with 409 ROLE_LOCKED. Fields sent unchanged
+     * are not a change, so a client may send the whole member back.
      */
     @Transactional
     public MemberResponse updateMember(String workspaceId, String memberId, UpdateMemberRequest request,
                                        String actorId) {
-        lockOrThrow(workspaceId);
+        requireNotArchived(lockOrThrow(workspaceId));
         WorkspaceMember member = memberOrThrow(workspaceId, memberId);
 
+        if (request.role() != null && request.role() != member.getRole()) {
+            throw roleLocked("A member keeps the role given when they joined the workspace ("
+                + member.getRole() + "); remove and add them again only if they have not acted yet");
+        }
         boolean statusChange = request.status() != null && request.status() != member.getStatus();
         boolean leaderChange = request.leader() != null && request.leader() != member.isLeader();
         if ((statusChange || leaderChange) && !isAdmin(actorId)) {
             throw ApiException.forbidden("Only a system administrator can change a member's status or leader "
-                + "designation; a workspace leader assigns roles");
+                + "designation");
         }
-        WorkspaceRole newRole = request.role() == null ? member.getRole() : productionRole(request.role());
+        WorkspaceRole newRole = member.getRole();
 
         boolean isDemotingLeader = member.isLeader() && Boolean.FALSE.equals(request.leader());
         boolean isDeactivatingLeader = member.isLeader() && request.status() == MemberStatus.INACTIVE;
@@ -311,7 +387,6 @@ public class WorkspaceService {
         requireCoverageKept(workspaceId, member, newRole,
             request.status() != null ? request.status() : member.getStatus(), false);
 
-        member.setRole(newRole);
         if (request.status() != null) {
             member.setStatus(request.status());
         }
@@ -325,7 +400,7 @@ public class WorkspaceService {
     /** Administrators only (controller). */
     @Transactional
     public void removeMember(String workspaceId, String memberId) {
-        lockOrThrow(workspaceId);
+        requireNotArchived(lockOrThrow(workspaceId));
         WorkspaceMember member = memberOrThrow(workspaceId, memberId);
         if (member.isLeader() && member.getStatus() == MemberStatus.ACTIVE) {
             long activeLeaders = memberRepository.countByWorkspaceIdAndIsLeaderTrueAndStatus(workspaceId, MemberStatus.ACTIVE);
@@ -335,6 +410,34 @@ public class WorkspaceService {
         }
         requireCoverageKept(workspaceId, member, member.getRole(), member.getStatus(), true);
         memberRepository.delete(member);
+    }
+
+    /** 409 ROLE_LOCKED: a role, in a workspace or a project, never changes (BR-NEW-A). */
+    public static ApiException roleLocked(String message) {
+        return new ApiException(org.springframework.http.HttpStatus.CONFLICT, "ROLE_LOCKED", message);
+    }
+
+    /**
+     * Refuses to seat someone with a role other than the one they already acted with in this
+     * workspace. Activity that names no role cannot show the role is the same, so it also refuses.
+     */
+    private void requireRoleHistoryKept(String workspaceId, User user, WorkspaceRole role) {
+        java.util.Set<String> acted = new java.util.TreeSet<>(memberRepository.findActivityRoles(user.getId(), workspaceId));
+        if (acted.isEmpty()) return;
+        java.util.Set<String> known = new java.util.TreeSet<>(acted);
+        known.remove("UNKNOWN");
+        if (!known.isEmpty() && known.equals(java.util.Set.of(role.name()))) return;
+        java.util.Map<String, Object> details = new java.util.LinkedHashMap<>();
+        details.put("userId", user.getId());
+        details.put("requestedRole", role.name());
+        details.put("actedAs", known);
+        throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "ROLE_HISTORY_CONFLICT",
+            known.isEmpty()
+                ? user.getFullName() + " already has activity in this workspace whose role cannot be confirmed; "
+                    + "they cannot be added with a role"
+                : user.getFullName() + " already acted in this workspace as " + known
+                    + "; they can only be added back with that role",
+            details);
     }
 
     private Workspace lockOrThrow(String id) {
@@ -364,7 +467,10 @@ public class WorkspaceService {
             memberRepository.countByWorkspaceId(workspace.getId()),
             projectRepository.countByWorkspaceId(workspace.getId()),
             null,
-            null
+            null,
+            workspace.getStatus(),
+            workspace.getStatusReason(),
+            workspace.getStatusChangedAt()
         );
     }
 }

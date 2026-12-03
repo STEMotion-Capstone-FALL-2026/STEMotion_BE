@@ -74,8 +74,16 @@ public class YoutubeUploadService {
     private void executeUpload(String publicationId, String projectId, String workspaceId, PublishRequest request) {
         // 1. Mark status UPLOADING and fetch clip videoUrl within transaction
         final String[] videoUrlHolder = new String[1];
+        final boolean[] withdrawn = new boolean[1];
         transactionTemplate.executeWithoutResult(status -> {
-            publicationRepository.findById(publicationId).ifPresent(pub -> {
+            publicationRepository.lockById(publicationId).ifPresent(pub -> {
+                if (pub.withdrawn()) {
+                    // BR-NEW-E: withdrawn before the upload started; nothing reaches the channel.
+                    pub.setUploadStatus(com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+                    publicationRepository.save(pub);
+                    withdrawn[0] = true;
+                    return;
+                }
                 pub.setUploadStatus("UPLOADING");
                 pub.setAttempts(pub.getAttempts() + 1);
                 publicationRepository.save(pub);
@@ -85,6 +93,10 @@ public class YoutubeUploadService {
             });
         });
 
+        if (withdrawn[0]) {
+            log.info("YouTube upload skipped for withdrawn publication {}", publicationId);
+            return;
+        }
         String videoUrl = videoUrlHolder[0];
         if (videoUrl == null || videoUrl.isBlank()) {
             markFailed(publicationId, "Clip has no video URL");
@@ -233,10 +245,11 @@ public class YoutubeUploadService {
             String finalVideoId = videoId;
             String finalYoutubeUrl = "https://www.youtube.com/watch?v=" + videoId;
             transactionTemplate.executeWithoutResult(s -> {
-                publicationRepository.findById(publicationId).ifPresent(pub -> {
+                publicationRepository.lockById(publicationId).ifPresent(pub -> {
                     pub.setExternalId(finalVideoId);
                     pub.setExternalUrl(finalYoutubeUrl);
-                    pub.setUploadStatus("UPLOADED");
+                    // BR-NEW-E: withdrawn while uploading; the video now exists and is removed by hand.
+                    pub.setUploadStatus(pub.withdrawn() ? com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED : "UPLOADED");
                     pub.setUploadError(null);
                     publicationRepository.save(pub);
                 });
@@ -258,8 +271,8 @@ public class YoutubeUploadService {
     private void markFailed(String publicationId, String error) {
         log.warn("Marking YouTube upload failed for publication {}: {}", publicationId, error);
         transactionTemplate.executeWithoutResult(status -> {
-            publicationRepository.findById(publicationId).ifPresent(pub -> {
-                pub.setUploadStatus("FAILED");
+            publicationRepository.lockById(publicationId).ifPresent(pub -> {
+                pub.setUploadStatus(pub.withdrawn() ? com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_WITHDRAWN : "FAILED");
                 pub.setUploadError(error);
                 publicationRepository.save(pub);
             });
@@ -432,9 +445,14 @@ public class YoutubeUploadService {
         for (Publication pub : stale) {
             try {
                 transactionTemplate.executeWithoutResult(status -> {
-                    Publication p = publicationRepository.findById(pub.getId()).orElse(null);
+                    Publication p = publicationRepository.lockById(pub.getId()).orElse(null);
                     if (p != null && ("PENDING".equals(p.getUploadStatus()) || "UPLOADING".equals(p.getUploadStatus()))) {
-                        p.setUploadStatus("FAILED");
+                        // BR-NEW-E: an interrupted upload of a withdrawn clip may have reached the channel
+                        // (UPLOADING); one that never started (PENDING) did not.
+                        p.setUploadStatus(!p.withdrawn() ? "FAILED"
+                            : "UPLOADING".equals(p.getUploadStatus())
+                                ? com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED
+                                : com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
                         p.setUploadError("interrupted, please republish");
                         publicationRepository.save(p);
                     }

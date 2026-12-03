@@ -39,6 +39,39 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
     @org.springframework.data.jpa.repository.Query("select m from WorkspaceMember m join fetch m.workspace where m.user.id = :userId")
     List<WorkspaceMember> findWithWorkspaceByUserId(@org.springframework.data.repository.query.Param("userId") String userId);
 
+    /**
+     * Roles a user has acted with in the workspace's projects that follow workspace roles (projects
+     * with project members keep their own fixed roles, BR-NEW-A). Evidence is the role recorded on a
+     * contribution, or the role an action implies: a review decision or a returned script version
+     * (REVIEWER), the first script version or a script submission (WRITER), a clip submission
+     * (PRODUCER). A composition's producer column is not used: approving or returning a never-edited
+     * composition creates it in the reviewer's name; composition edits are recorded as contributions.
+     * Activity that names no role (a QA note, an archive) reads as UNKNOWN.
+     * Ids are compared as text because some databases hold them as uuid (V13/V19); written as
+     * cast(... as text) because Spring Data reads "::" in a native query as a parameter.
+     */
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value = """
+        with projects as (
+            select cast(p.id as text) as id from clip_projects p
+            where cast(p.workspace_id as text) = :workspaceId
+              and not exists (select 1 from project_members pm where cast(pm.project_id as text) = cast(p.id as text))
+        )
+        select case when ce.project_role in ('WRITER', 'REVIEWER', 'PRODUCER') then ce.project_role else 'UNKNOWN' end
+            from contribution_events ce join projects p on p.id = cast(ce.project_id as text) where cast(ce.actor_id as text) = :userId
+        union select case
+                when h.event_type = 'REVIEW_DECISION' then 'REVIEWER'
+                when h.to_status = 'SCRIPT_REVIEW' then 'WRITER'
+                when h.to_status = 'CLIP_REVIEW' then 'PRODUCER'
+                else 'UNKNOWN' end
+            from status_histories h join projects p on p.id = cast(h.project_id as text) where cast(h.changed_by as text) = :userId
+        union select case when v.version_no = 1 then 'WRITER' else 'REVIEWER' end
+            from script_versions v join projects p on p.id = cast(v.project_id as text) where cast(v.created_by as text) = :userId
+        union select 'UNKNOWN'
+            from feedback_comments f join projects p on p.id = cast(f.project_id as text) where cast(f.author_id as text) = :userId
+        """)
+    List<String> findActivityRoles(@org.springframework.data.repository.query.Param("userId") String userId,
+                                   @org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+
     /** A workspace's members with their user account, in one query. */
     @org.springframework.data.jpa.repository.Query("select m from WorkspaceMember m join fetch m.user where m.workspace.id = :workspaceId order by m.createdAt asc")
     List<WorkspaceMember> findWithUserByWorkspaceId(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);

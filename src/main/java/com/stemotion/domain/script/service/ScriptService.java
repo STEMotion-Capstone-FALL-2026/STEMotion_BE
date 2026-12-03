@@ -67,6 +67,9 @@ public class ScriptService {
     private com.stemotion.domain.collab.service.ContributionService contributions;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.stemotion.domain.collab.service.ProjectTeamRules teamRules;
+    /** Reviewer != author (BR-NEW-B); optional only so unit tests can build the service bare. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.stemotion.domain.review.service.ReviewIndependenceGuard reviewGuard;
 
     private static String currentUserId() {
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
@@ -175,7 +178,7 @@ public class ScriptService {
             .scriptStatus(ScriptStatus.DRAFT)
             .videoStatus(VideoStatus.NOT_RENDERED)
             .owner(author)
-            .workspace(workspaceService.getOrThrow(workspaceId))
+            .workspace(workspaceService.lockWritable(workspaceId))
             .build();
         project = projectRepository.save(project);
 
@@ -205,7 +208,8 @@ public class ScriptService {
             log.warn("Draft save without baseRevision project={} actor={}", projectId, auth == null ? "unknown" : auth.getName());
             if (requireBaseRevision) throw ApiException.badRequest("baseRevision is required to save a draft");
         }
-        ClipProject project = getOrThrow(projectId);
+        // Project before script version: the lock order shared with submit and the decisions.
+        ClipProject project = lockOrThrow(projectId);
         requireActive(project);
         if (project.getScriptStatus() != ScriptStatus.DRAFT
             && project.getScriptStatus() != ScriptStatus.CHANGE_REQUESTED) {
@@ -265,7 +269,7 @@ public class ScriptService {
     @Transactional
     public ScriptResponse applyMeasuredDurations(String projectId, String measuredVersionId, java.util.Map<String, Integer> framesBySceneId,
                                                  int measuredRevision) {
-        ClipProject project = getOrThrow(projectId);
+        ClipProject project = lockOrThrow(projectId);
         requireActive(project);
         if (project.getScriptStatus() != ScriptStatus.DRAFT
             && project.getScriptStatus() != ScriptStatus.CHANGE_REQUESTED) {
@@ -295,7 +299,7 @@ public class ScriptService {
 
     @Transactional
     public ScriptResponse submitForReview(String projectId, String currentUserId) {
-        ClipProject project = getOrThrow(projectId);
+        ClipProject project = lockOrThrow(projectId);
         requireStatus(project, ScriptStatus.DRAFT, ScriptStatus.CHANGE_REQUESTED);
         workspaceAccess.requireProjectRole(projectId, currentUserId, java.util.Set.of(WorkspaceRole.WRITER));
         if (teamRules != null) teamRules.requireCoverageBeforeSubmit(projectId);
@@ -326,8 +330,9 @@ public class ScriptService {
     public ScriptResponse approve(String projectId, ReviewDecisionRequest request, String reviewerId) {
         if(request!=null && request.changeTarget()!=null)throw ApiException.badRequest("changeTarget only allowed on request-changes");
         if(stem==null && request!=null && request.stemAssessment()!=null)throw ApiException.badRequest("STEM is disabled");
-        ClipProject project = getOrThrow(projectId);
+        ClipProject project = lockOrThrow(projectId);
         workspaceAccess.requireReviewerNotAdminBypass(projectId, reviewerId);
+        if (reviewGuard != null) reviewGuard.requireIndependentScriptReviewer(project, reviewerId);
         var stemTicket=stem==null?null:stem.prepare(project,currentVersion(project),reviewerId,"SCRIPT",request==null?null:request.stemAssessment(),request==null?null:request.note());
         if(stemTicket!=null && stemTicket.replay())return findById(projectId);
         requireStatus(project, ScriptStatus.IN_REVIEW);
@@ -375,8 +380,9 @@ public class ScriptService {
         String reason = requireReason(request == null ? null : request.note());
         if(request!=null && request.stemAssessment()!=null)throw ApiException.badRequest("Assessment is not accepted on request-changes");
         if(stem==null && request!=null && request.changeTarget()!=null)throw ApiException.badRequest("STEM is disabled");
-        ClipProject project = getOrThrow(projectId);
+        ClipProject project = lockOrThrow(projectId);
         workspaceAccess.requireReviewerNotAdminBypass(projectId, reviewerId);
+        if (reviewGuard != null) reviewGuard.requireIndependentScriptReviewer(project, reviewerId);
         var changeTicket=stem==null?null:stem.beginChange(project,reviewerId,request==null?null:request.changeTarget(),reason);
         if(changeTicket!=null && changeTicket.copiedVersion()!=null) {
             ScriptVersion copiedVersion=versionOrThrow(changeTicket.copiedVersion(),projectId);
@@ -422,7 +428,7 @@ public class ScriptService {
 
     @Transactional
     public void delete(String projectId, String actorId) {
-        ClipProject project = getOrThrow(projectId);
+        ClipProject project = lockOrThrow(projectId);
         if (Boolean.TRUE.equals(project.getArchived())) return;
         if (project.getVideoStatus() == VideoStatus.RENDERING) {
             throw com.stemotion.core.exception.ApiException.conflict("Cancel the running render before archiving this project");
@@ -434,6 +440,63 @@ public class ScriptService {
     }
 
     // ------------------------------------------------------------- shared API
+
+    /** How long a request waits for another decision on the same project before 409 PROJECT_BUSY. */
+    @org.springframework.beans.factory.annotation.Value("${app.project-lock-timeout:5s}")
+    private String projectLockTimeout = "5s";
+
+    /**
+     * Loads the project with its row locked (SELECT ... FOR UPDATE) for the rest of the transaction.
+     * Every change of scriptStatus, videoStatus or archived calls this first, before any state check
+     * and before any STEM lock, so concurrent decisions are serialised and the second one reads the
+     * state the first one left (BR-NEW-C). Lock order: project, script version, workspace,
+     * composition, render job. The project's workspace must be writable (BR-NEW-D); it is read
+     * after the lock, so a status change that locked this project first is seen.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public ClipProject lockOrThrow(String projectId) {
+        ClipProject project = lockIgnoringWorkspaceStatus(projectId);
+        com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(project.getWorkspace());
+        return project;
+    }
+
+    /**
+     * The same lock for the two writes allowed in a read-only workspace: a render callback, whose
+     * result must never be lost, and cancelling a render.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public ClipProject lockIgnoringWorkspaceStatus(String projectId) {
+        projectRepository.setLocalLockTimeout(projectLockTimeout);
+        return projectRepository.lockById(projectId)
+            .orElseThrow(() -> ApiException.notFound("ClipProject", projectId));
+    }
+
+    /** BR-NEW-D: refuses any write in an INACTIVE or ARCHIVED workspace (409 WORKSPACE_READ_ONLY). */
+    public void requireWritableWorkspace(ClipProject project) {
+        var workspace = project.getWorkspace();
+        if (workspace == null) return;
+        if (org.hibernate.Hibernate.isInitialized(workspace)) {
+            com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspace);
+            return;
+        }
+        // A project loaded outside the caller's transaction holds an uninitialised workspace proxy
+        // that can no longer be loaded; read the status with a query instead (the id needs no load).
+        projectRepository.workspaceStatusOfProject(project.getId()).ifPresent(status ->
+            com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspace.getId(), status));
+    }
+
+    /** BR-NEW-D for a caller that holds only the project id (no entity, maybe no transaction). */
+    @Transactional(readOnly = true)
+    public void requireWritableWorkspaceOfProject(String projectId) {
+        projectRepository.workspaceStatusOfProject(projectId).ifPresent(status ->
+            com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(null, status));
+    }
+
+    /** BR-NEW-D, for writes that start from a workspace rather than a project. */
+    @Transactional(readOnly = true)
+    public void requireWritableWorkspace(String workspaceId) {
+        com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceService.getOrThrow(workspaceId));
+    }
 
     @Transactional(readOnly = true)
     public ClipProject getOrThrow(String projectId) {
@@ -631,6 +694,7 @@ public class ScriptService {
         if (Boolean.TRUE.equals(project.getArchived())) {
             throw ApiException.conflict("An archived project cannot be changed");
         }
+        requireWritableWorkspace(project);
     }
 
     private static ScriptSummaryResponse toSummary(com.stemotion.domain.project.repository.ProjectSummaryRow row) {
