@@ -138,8 +138,8 @@ public class StemService {
  }
  public StemModels.WorkspaceMode settings(String workspace,String actor){access.requireWorkspace(workspace,actor,false);workspace(workspace);return db.settings(workspace);}
  /** BR-NEW-D: a brief is neither edited nor validated in an INACTIVE or ARCHIVED workspace (validation records a run). */
- private void writable(ScriptVersion v){String ws=v.getProject().getWorkspace().getId();
-  com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(ws,db.jdbc().queryForObject("select status from workspaces where id=?",String.class,ws));}
+ private void writable(ScriptVersion v){String ws=v.getProject().getWorkspace().getId();/* FOR SHARE: a status change waits for this write (WorkspaceGuard) */
+  com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(ws,db.jdbc().queryForObject("select status from workspaces where id=? for share",String.class,ws));}
  private void workspace(String id){if(db.jdbc().queryForObject("select count(*) from workspaces where id=?",Integer.class,id)!=1)throw ApiException.notFound("Workspace",id);db.jdbc().queryForList("select id from workspaces where id=? for update",id);}
  public StemModels.WorkspaceMode saveSettings(String workspace,String actor,Settings request){validator.limits(db.json().valueToTree(request),0);
   if(!access.isAdmin(actor))throw ApiException.forbidden("Only Admin assigns STEM framework");workspace(workspace);

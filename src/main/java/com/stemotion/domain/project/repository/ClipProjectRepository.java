@@ -102,26 +102,43 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
 
     long countByWorkspaceIdAndVideoStatus(String workspaceId, VideoStatus videoStatus);
 
-    /** Status of a workspace (BR-NEW-D), for checks that hold no Workspace entity. */
+    /** Status of a workspace (BR-NEW-D), read without a lock (pre-checks, read-only transactions). */
     @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
         "select status from workspaces where cast(id as text) = :workspaceId")
     java.util.Optional<String> workspaceStatus(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
 
-    /** Status of the workspace a project belongs to (BR-NEW-D). */
+    /** Status of the workspace a project belongs to (BR-NEW-D), read without a lock. */
     @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
         "select w.status from clip_projects p join workspaces w on cast(w.id as text) = cast(p.workspace_id as text) "
             + "where cast(p.id as text) = :projectId")
     java.util.Optional<String> workspaceStatusOfProject(@org.springframework.data.repository.query.Param("projectId") String projectId);
 
-    /**
-     * Locks every project of a workspace (BR-NEW-D) before its status changes, in id order and
-     * before the workspace row, which keeps the lock order project, workspace used everywhere: a
-     * write already holding one of these projects finishes first, and one that comes after reads
-     * the new status.
-     */
+    /** As {@link #workspaceStatus}, holding FOR SHARE on the workspace row until the transaction ends. */
     @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
-        "select cast(id as text) from clip_projects where cast(workspace_id as text) = :workspaceId order by id for update")
-    List<String> lockIdsOfWorkspace(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+        "select status from workspaces where cast(id as text) = :workspaceId for share")
+    java.util.Optional<String> lockWorkspaceStatus(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+
+    /** As {@link #workspaceStatusOfProject}, holding FOR SHARE on the workspace row (not the project). */
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+        "select w.status from clip_projects p join workspaces w on cast(w.id as text) = cast(p.workspace_id as text) "
+            + "where cast(p.id as text) = :projectId for share of w")
+    java.util.Optional<String> lockWorkspaceStatusOfProject(@org.springframework.data.repository.query.Param("projectId") String projectId);
+
+    /**
+     * BR-NEW-D: the workspace status a write is checked against. In a read-write transaction the
+     * workspace row stays share-locked, so a status change waits for this write to finish (and a
+     * write after the change reads the new status); elsewhere it is a plain read.
+     */
+    default java.util.Optional<String> workspaceStatusForWrite(String workspaceId) {
+        return com.stemotion.domain.workspace.service.WorkspaceGuard.inWriteTransaction()
+            ? lockWorkspaceStatus(workspaceId) : workspaceStatus(workspaceId);
+    }
+
+    /** As {@link #workspaceStatusForWrite}, for a write that starts from a project. */
+    default java.util.Optional<String> workspaceStatusOfProjectForWrite(String projectId) {
+        return com.stemotion.domain.workspace.service.WorkspaceGuard.inWriteTransaction()
+            ? lockWorkspaceStatusOfProject(projectId) : workspaceStatusOfProject(projectId);
+    }
 
     /** Projects per subject: rows of (subject, count). */
     @org.springframework.data.jpa.repository.Query("select p.subject, count(p) from ClipProject p group by p.subject")

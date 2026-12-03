@@ -345,7 +345,7 @@ class WorkspaceLifecyclePostgresTest {
                 }
             });
             Thread.sleep(700);
-            assertThat(archive.isDone()).as("the status change waits on the project row").isFalse();
+            assertThat(archive.isDone()).as("the status change waits for the write holding the workspace row").isFalse();
             release.countDown();
             render.get(10, TimeUnit.SECONDS);
             assertThat(archive.get(10, TimeUnit.SECONDS)).isInstanceOfSatisfying(ApiException.class,
@@ -355,6 +355,101 @@ class WorkspaceLifecyclePostgresTest {
             pool.shutdownNow();
         }
         assertThat(workspaces.findById(ws.getId()).orElseThrow().getStatus()).isEqualTo(WorkspaceStatus.ACTIVE);
+    }
+
+    @Test
+    @DisplayName("BR-NEW-D: a status change locks only the workspace row; a project held without a write does not stop it, nor do writes stop each other")
+    void aStatusChangeIsNotHeldUpByProjectsThatAreNotBeingWritten() throws Exception {
+        String held = draftScript();
+        String other = draftScript();
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            // A render callback holds a project without the workspace check (allowed in read-only).
+            Future<?> callback = pool.submit(() -> tx.executeWithoutResult(s -> {
+                scripts.lockIgnoringWorkspaceStatus(held);
+                locked.countDown();
+                await(release);
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+
+            // Before Phase B this waited for every project row (5 s, then PROJECT_BUSY).
+            long start = System.nanoTime();
+            assertThat(change(WorkspaceStatus.INACTIVE, "Hết học kỳ").status()).isEqualTo(WorkspaceStatus.INACTIVE);
+            assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)).isLessThan(3000);
+            change(WorkspaceStatus.ACTIVE, null);
+            release.countDown();
+            callback.get(10, TimeUnit.SECONDS);
+
+            // Two writes on two projects share the workspace row: neither waits for the other.
+            CountDownLatch first = new CountDownLatch(1);
+            CountDownLatch done = new CountDownLatch(1);
+            Future<?> writeA = pool.submit(() -> tx.executeWithoutResult(s -> {
+                scripts.lockOrThrow(held);
+                first.countDown();
+                await(done);
+            }));
+            assertThat(first.await(10, TimeUnit.SECONDS)).isTrue();
+            String writeB = tx.execute(s -> scripts.lockOrThrow(other).getId());
+            assertThat(writeB).isEqualTo(other);
+            done.countDown();
+            writeA.get(10, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @DisplayName("BR-NEW-D: a write that arrives during a status change waits for it and then sees the new status")
+    void aWriteDuringAStatusChangeSeesTheNewStatus() throws Exception {
+        String project = draftScript();
+        CountDownLatch changed = new CountDownLatch(1);
+        CountDownLatch commit = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            // The status change has run but not committed: it holds the workspace row.
+            Future<?> pause = pool.submit(() -> tx.executeWithoutResult(s -> {
+                workspaceService.changeStatus(ws.getId(), new ChangeWorkspaceStatusRequest(WorkspaceStatus.INACTIVE, "Tạm ngưng"),
+                    admin.getId());
+                changed.countDown();
+                await(commit);
+            }));
+            assertThat(changed.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<Throwable> write = pool.submit(() -> {
+                try {
+                    tx.execute(s -> scripts.lockOrThrow(project));
+                    return null;
+                } catch (Throwable t) {
+                    return t;
+                }
+            });
+            Thread.sleep(700);
+            assertThat(write.isDone()).as("the write waits for the status change").isFalse();
+            commit.countDown();
+            pause.get(10, TimeUnit.SECONDS);
+            assertThat(write.get(10, TimeUnit.SECONDS)).isInstanceOfSatisfying(ApiException.class,
+                e -> assertThat(e.getCode()).isEqualTo(WorkspaceGuard.READ_ONLY));
+        } finally {
+            commit.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @DisplayName("BR-NEW-D: a pre-check in a read-only transaction reads the status without a lock (no FOR SHARE error)")
+    void aPreCheckInAReadOnlyTransactionTakesNoLock() {
+        String project = draftScript();
+        TransactionTemplate readOnly = new TransactionTemplate(transactions);
+        readOnly.setReadOnly(true);
+        readOnly.executeWithoutResult(s -> {
+            scripts.requireActive(projects.findById(project).orElseThrow());
+            scripts.requireWritableWorkspaceOfProject(project);
+        });
+        change(WorkspaceStatus.INACTIVE, "Chỉ đọc");
+        assertCode(() -> readOnly.executeWithoutResult(s -> scripts.requireActive(projects.findById(project).orElseThrow())),
+            409, WorkspaceGuard.READ_ONLY);
     }
 
     // ------------------------------------------------------------------ fixtures

@@ -242,13 +242,14 @@ public class WorkspaceService {
      * and ARCHIVED. Allowed: ACTIVE to INACTIVE and back, ACTIVE or INACTIVE to ARCHIVED, ARCHIVED
      * back to ACTIVE. A reason is required for every change except INACTIVE back to ACTIVE. A
      * workspace with a render running cannot be paused or archived (the result would land in a
-     * read-only workspace). The projects are locked before the workspace, so no write can slip in
-     * between the check and the change.
+     * read-only workspace). Only the workspace row is locked: every write holds FOR SHARE on it from
+     * its check to its commit (WorkspaceGuard), so this waits for the writes already under way, up to
+     * 5 s (then 409 PROJECT_BUSY), and writes that come later see the new status. A render being
+     * started therefore either finishes first (and is found running here) or sees the new status.
      */
     @Transactional
     public WorkspaceResponse changeStatus(String id, ChangeWorkspaceStatusRequest request, String actorId) {
         projectRepository.setLocalLockTimeout("5s");
-        projectRepository.lockIdsOfWorkspace(id);
         Workspace workspace = lockOrThrow(id);
         WorkspaceStatus from = workspace.getStatus();
         WorkspaceStatus to = request.status();
@@ -286,14 +287,15 @@ public class WorkspaceService {
     }
 
     /**
-     * The workspace a new project goes into, locked and checked writable: creating a project
-     * waits for a status change in progress and then sees its outcome.
+     * The workspace a new project goes into, checked writable under FOR SHARE: creating a project
+     * waits for a status change in progress and then sees its outcome, without serialising the
+     * project creations of a workspace against each other.
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     public Workspace lockWritable(String id) {
-        Workspace workspace = lockOrThrow(id);
-        WorkspaceGuard.requireWritable(workspace);
-        return workspace;
+        String status = projectRepository.lockWorkspaceStatus(id).orElseThrow(() -> ApiException.notFound("Workspace", id));
+        WorkspaceGuard.requireWritable(id, status);
+        return getOrThrow(id);
     }
 
     /** Seats of an ARCHIVED workspace are frozen; an INACTIVE one may still be prepared for reopening. */

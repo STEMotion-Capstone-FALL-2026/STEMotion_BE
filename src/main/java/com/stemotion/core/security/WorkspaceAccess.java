@@ -81,13 +81,13 @@ public class WorkspaceAccess {
     /** BR-NEW-D: 409 WORKSPACE_READ_ONLY when the workspace is INACTIVE or ARCHIVED. */
     public void requireWritableWorkspace(String workspaceId) {
         com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceId,
-            projects.workspaceStatus(workspaceId).orElseThrow(() -> ApiException.notFound("Workspace", workspaceId)));
+            projects.workspaceStatusForWrite(workspaceId).orElseThrow(() -> ApiException.notFound("Workspace", workspaceId)));
     }
 
     /** BR-NEW-D for a write that starts from a project. */
     public void requireWritableProject(String projectId) {
         com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceOf(projectId),
-            projects.workspaceStatusOfProject(projectId).orElseThrow(() -> ApiException.notFound("Script", projectId)));
+            projects.workspaceStatusOfProjectForWrite(projectId).orElseThrow(() -> ApiException.notFound("Script", projectId)));
     }
 
     public String workspaceOf(String projectId) {

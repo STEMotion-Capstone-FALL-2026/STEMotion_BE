@@ -450,13 +450,14 @@ public class ScriptService {
      * Every change of scriptStatus, videoStatus or archived calls this first, before any state check
      * and before any STEM lock, so concurrent decisions are serialised and the second one reads the
      * state the first one left (BR-NEW-C). Lock order: project, script version, workspace,
-     * composition, render job. The project's workspace must be writable (BR-NEW-D); it is read
-     * after the lock, so a status change that locked this project first is seen.
+     * composition, render job. The project's workspace must be writable (BR-NEW-D): its status is
+     * read after the project lock, under FOR SHARE on the workspace row, so a status change in
+     * progress is waited for and this write's outcome is seen by the next one.
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     public ClipProject lockOrThrow(String projectId) {
         ClipProject project = lockIgnoringWorkspaceStatus(projectId);
-        com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(project.getWorkspace());
+        requireWritableWorkspace(project);
         return project;
     }
 
@@ -471,31 +472,33 @@ public class ScriptService {
             .orElseThrow(() -> ApiException.notFound("ClipProject", projectId));
     }
 
-    /** BR-NEW-D: refuses any write in an INACTIVE or ARCHIVED workspace (409 WORKSPACE_READ_ONLY). */
+    /**
+     * BR-NEW-D: refuses any write in an INACTIVE or ARCHIVED workspace (409 WORKSPACE_READ_ONLY).
+     * The status is always read from the database (never from a Workspace already loaded, which may
+     * be stale), share-locked inside a write transaction; the workspace id needs no proxy load.
+     */
     public void requireWritableWorkspace(ClipProject project) {
         var workspace = project.getWorkspace();
         if (workspace == null) return;
-        if (org.hibernate.Hibernate.isInitialized(workspace)) {
-            com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspace);
-            return;
-        }
-        // A project loaded outside the caller's transaction holds an uninitialised workspace proxy
-        // that can no longer be loaded; read the status with a query instead (the id needs no load).
-        projectRepository.workspaceStatusOfProject(project.getId()).ifPresent(status ->
+        projectRepository.workspaceStatusOfProjectForWrite(project.getId()).ifPresent(status ->
             com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspace.getId(), status));
     }
 
-    /** BR-NEW-D for a caller that holds only the project id (no entity, maybe no transaction). */
+    /**
+     * BR-NEW-D for a caller that holds only the project id: a pre-check before slow work (an AI
+     * call), so no lock is held; the write that follows checks again.
+     */
     @Transactional(readOnly = true)
     public void requireWritableWorkspaceOfProject(String projectId) {
         projectRepository.workspaceStatusOfProject(projectId).ifPresent(status ->
             com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(null, status));
     }
 
-    /** BR-NEW-D, for writes that start from a workspace rather than a project. */
-    @Transactional(readOnly = true)
+    /** BR-NEW-D, for writes that start from a workspace rather than a project (share-locked in a write). */
+    @Transactional
     public void requireWritableWorkspace(String workspaceId) {
-        com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceService.getOrThrow(workspaceId));
+        com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceId,
+            projectRepository.workspaceStatusForWrite(workspaceId).orElseThrow(() -> ApiException.notFound("Workspace", workspaceId)));
     }
 
     @Transactional(readOnly = true)

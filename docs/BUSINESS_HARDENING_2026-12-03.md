@@ -8,7 +8,7 @@ Báo cáo tổng kết của đợt vá theo bàn giao `HANDOFF_BUSINESS_HARDENI
 | Commit, push, merge | BE: commit `7fab42a`, merge `main` ở `9b3983e`, sửa test `474b407`; đã merge vào `main` (PR #17). FE: commit `ad9fede`, merge `main` ở `438545e`; PR #13 |
 | Migration production | `V30`, `V31` **đã áp** tay lên Supabase (03/12/2026) và đã kiểm (mục 7). Script nằm ở `docs/business-hardening/` |
 | Deploy | BE đã deploy lên Render; readiness `UP`. FE deploy qua Vercel khi PR #13 merge |
-| Đợt tiếp theo | Phase A (R1 + R5) trên nhánh `fix/hardening-followup-20261203`: mục 11 |
+| Đợt tiếp theo | Nhánh `fix/hardening-followup-20261203`: Phase A (R1 + R5, mục 11), Phase B (R3, mục 12) |
 | Tài liệu Report/slide trong `FA26SE054_Final_by_report_*` | Không sửa. Câu chữ đề xuất ở mục 9 |
 
 Các phase P1, P2, P3 đã được duyệt. P4 gồm chạy kiểm thử cuối, smoke WF-01 → WF-04 và viết tài liệu này.
@@ -313,7 +313,7 @@ Cả hai script vẫn ghi "NOT APPLIED BY CLAUDE": người dùng tự đọc v�
 | 7 | ~~Các endpoint AI không gắn project chưa có bước chặn workspace chỉ đọc~~ | – | **Đã xử lý ở Phase A (mục 11)**: vai trò chỉ tính ở workspace `ACTIVE` |
 | 8 | Lịch sử trạng thái workspace chỉ giữ lần đổi cuối (cộng log audit) | Truy vết kém hơn | Thêm bảng lịch sử |
 | 9 | `workspace_members` vẫn `ON DELETE CASCADE` | Không còn API xoá workspace nên ít rủi ro | Đổi sang `RESTRICT` ở đợt sau |
-| 10 | Đổi trạng thái workspace khoá mọi project của workspace (chờ tối đa 5 giây) | Workspace rất lớn có thể nhận `PROJECT_BUSY` | Theo dõi |
+| 10 | ~~Đổi trạng thái workspace khoá mọi project của workspace~~ | – | **Đã xử lý ở Phase B (mục 12)**: chỉ khoá dòng workspace |
 | 11 | ~~Dữ liệu cũ có thể còn `project_members` lệch vai trò với workspace~~ | – | **Đã kiểm** trên Supabase trước khi deploy: 0 dòng |
 | 12 | ~~Cờ `APP_STEM_ENABLED` trên production chưa rõ~~ | – | **Đã xác nhận** (03/12/2026): production đặt `APP_STEM_ENABLED=true` |
 
@@ -686,6 +686,52 @@ Test cũ đổi kỳ vọng: `PublicationWithdrawalPostgresTest.onlyAPublishedCl
 
 ### 11.4 Còn lại
 
-- Phase B (R3): đổi trạng thái workspace chỉ khoá dòng workspace (rủi ro #10).
 - Phase C (R4): YouTube chuyển private khi gỡ (scope `youtube.force-ssl`, kênh kết nối lại một lần); worker render cách ly file video khi gỡ (rủi ro #1, #2).
 - R2 (V32): FK tới `workspaces` sang `RESTRICT`, bảng lịch sử trạng thái workspace (rủi ro #8, #9). Để sau theo quyết định của nhóm.
+
+## 12. Đợt tiếp theo, Phase B (R3): khoá nhẹ hơn khi đổi trạng thái workspace
+
+Chỉ sửa BE, không migration, không đổi API.
+
+### 12.1 Vấn đề
+
+`changeStatus` khoá (`FOR UPDATE`) mọi project của workspace rồi mới khoá dòng workspace, chờ tối đa 5 giây. Chỉ một project đang bị giữ (một thao tác ghi, một callback render) là việc đổi trạng thái nhận 409 `PROJECT_BUSY`; workspace càng lớn càng dễ gặp.
+
+### 12.2 Cách làm
+
+| Phía | Trước | Sau |
+|---|---|---|
+| Thao tác ghi | Khoá dòng project, đọc trạng thái workspace không khoá (an toàn nhờ `changeStatus` khoá mọi project) | Khoá dòng project, rồi đọc trạng thái workspace với **`FOR SHARE`** trên dòng workspace, giữ tới khi commit |
+| Đổi trạng thái | Khoá mọi project, rồi dòng workspace | Chỉ khoá dòng workspace (`FOR UPDATE`/`NO KEY UPDATE`), chờ tối đa 5 giây |
+| Tạo project | Khoá dòng workspace `FOR UPDATE` | Đọc trạng thái với `FOR SHARE` |
+| Kiểm trước trong transaction chỉ đọc (trước khi gọi AI) | Đọc không khoá | Như cũ: đọc không khoá; thao tác ghi sau đó kiểm lại |
+
+Hệ quả:
+
+- Các thao tác ghi không chặn nhau (`FOR SHARE` tương thích với `FOR SHARE`), và cũng không chặn việc chèn dòng có khoá ngoại tới `workspaces` (`FOR KEY SHARE`).
+- Đổi trạng thái chỉ chờ các thao tác ghi **đã qua bước kiểm** của workspace đó; project bị giữ vì lý do khác (callback render, huỷ render) không còn chặn.
+- Thao tác ghi đến khi đang đổi trạng thái thì chờ, rồi thấy trạng thái mới (409 `WORKSPACE_READ_ONLY` nếu đã chỉ đọc).
+- Bắt đầu render khi đang đổi trạng thái: hoặc render xong trước và việc đổi trạng thái thấy `RENDERING` (409 `WORKSPACE_RENDER_RUNNING`), hoặc render thấy trạng thái mới. Không có trường hợp lọt giữa.
+- Thứ tự khoá vẫn là project → workspace; không đường nào khoá workspace rồi mới khoá project, nên không sinh deadlock mới.
+
+Chọn khoá hay không do `WorkspaceGuard.inWriteTransaction()`: chỉ khoá trong transaction đọc-ghi, vì PostgreSQL từ chối `SELECT … FOR SHARE` trong transaction chỉ đọc. Mọi bước kiểm đi qua `ClipProjectRepository.workspaceStatusForWrite` / `workspaceStatusOfProjectForWrite` (và `select … for share` trong `StemService`). `ScriptService.requireWritableWorkspace` luôn đọc trạng thái từ DB, không dùng entity `Workspace` đã nạp (có thể đã cũ).
+
+File: `WorkspaceGuard`, `ClipProjectRepository` (bỏ `lockIdsOfWorkspace`), `WorkspaceAccess`, `ScriptService`, `StemService`, `WorkspaceService`.
+
+### 12.3 Test
+
+| Mã | Test | Kiểm điều gì | Nhãn |
+|---|---|---|---|
+| TC-NEW-34 | `WorkspaceLifecyclePostgresTest.aStatusChangeIsNotHeldUpByProjectsThatAreNotBeingWritten` | Project bị giữ bởi callback render không chặn đổi trạng thái (xong dưới 3 giây, trước đây chờ 5 giây rồi `PROJECT_BUSY`); hai thao tác ghi trên hai project không chờ nhau | BR-NEW-D |
+| TC-NEW-35 | `WorkspaceLifecyclePostgresTest.aWriteDuringAStatusChangeSeesTheNewStatus` | Thao tác ghi đến giữa lúc đổi trạng thái thì chờ, rồi nhận 409 `WORKSPACE_READ_ONLY` | BR-NEW-D |
+| TC-NEW-36 | `WorkspaceLifecyclePostgresTest.aPreCheckInAReadOnlyTransactionTakesNoLock` | Bước kiểm trong transaction chỉ đọc không gây lỗi `FOR SHARE`, vẫn chặn đúng | BR-NEW-D |
+
+Test cũ giữ nguyên kỳ vọng: `aStatusChangeWaitsForAWriteInFlight` (đổi trạng thái vẫn chờ một lần bắt đầu render chưa commit, rồi trả `WORKSPACE_RENDER_RUNNING`), chỉ sửa câu mô tả.
+
+### 12.4 Kết quả
+
+| Phần | Kết quả |
+|---|---|
+| BE, các lớp liên quan | `WorkspaceLifecyclePostgresTest` 11/11, `ReviewIntegrityPostgresTest` 10/10, `PostgresConcurrencyTest` 8/8, `StemPostgresTest` 30/30, `PublicationWithdrawalPostgresTest` 9/9 |
+| BE, toàn bộ | `mvn clean verify`: 736 test, 0 lỗi, 17 skip, BUILD SUCCESS |
+| FE | Không đổi |
