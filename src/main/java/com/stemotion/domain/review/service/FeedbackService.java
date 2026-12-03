@@ -279,8 +279,10 @@ public class FeedbackService {
         if (workspaceAccess != null) workspaceAccess.requireReviewerNotAdminBypass(projectId, reviewerId);
         requireIndependentReviewer(project, reviewerId);
         var stemTicket=stem==null?null:stem.prepare(project,scriptService.currentVersion(project),reviewerId,"VIDEO",assessment,reason);
-        if(stem!=null)stem.checkVideoReviewFingerprint(project,scriptService.currentVersion(project),reviewerId,"APPROVE_VIDEO");
+        // A replay of an approval that already went through returns before the snapshot check.
         if(stemTicket!=null && stemTicket.replay())return;
+        if(stem!=null)stem.checkVideoReviewFingerprint(project,scriptService.currentVersion(project),reviewerId,"APPROVE_VIDEO",
+            assessment==null?null:assessment.expectedFingerprint());
 
         if (project.getVideoStatus() != VideoStatus.IN_QA) {
             throw ApiException.badRequest(

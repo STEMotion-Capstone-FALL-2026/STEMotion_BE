@@ -285,7 +285,14 @@ public class RenderService {
             if(stemArtifacts!=null)stemArtifacts.completed(job,artifact,callback);
             if(currentArtifact){
                 project.setVideoUrl(job.getVideoUrl());
+                boolean toReview = project.getVideoStatus() == VideoStatus.NOT_RENDERED
+                    || project.getVideoStatus() == VideoStatus.RENDERING;
                 moveProduction(project, VideoStatus.IN_QA);
+                // The reviewer approves against this snapshot; submit-video-review takes the same one.
+                if (toReview && stemService != null) {
+                    stemService.snapshotRenderedForReview(project, job.getScriptVersion(),
+                        job.getRequestedBy() == null ? null : job.getRequestedBy().getId());
+                }
             }
         } else if (job.getStatus() == RenderStatus.FAILED) {
             return RenderJobResponse.from(handleFailure(job), null);

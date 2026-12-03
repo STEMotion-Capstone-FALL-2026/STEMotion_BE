@@ -342,6 +342,54 @@ public class StemRf11AcceptanceTest {
   }
 
   /**
+   * RF11_RUBRIC_CRITERIA: an assessment answers exactly the criteria its rubric lists.
+   * A criterion from elsewhere or a missing one is refused with 400 before anything is stored.
+   */
+  @Test
+  void RF11_RUBRIC_CRITERIA() {
+    stem.create(project, version, writer, new StemDtos.Create("stem.v1", 0, "rf11-criteria-brief"));
+    var step1 = new StemDtos.LessonStep("OPENING_PROBLEM", List.of(scene), null, List.of());
+    var step6 = new StemDtos.LessonStep("CLOSING_SHARE_REFLECT", List.of(scene), null, List.of());
+    stem.save(project, version, writer, save(createBriefWithSteps(List.of(step1, step6)), List.of(), 0, "criteria-brief-valid"));
+    tx.execute(s -> scripts.submitForReview(project, writer));
+    stem.saveSettings(workspace, admin, new StemDtos.Settings(0, "STRICT", List.of(), null, "rubric-criteria-strict", null));
+
+    var data = json.createObjectNode().put("name", "TEST_ONLY rubric with criteria");
+    data.putArray("criteria")
+        .add(json.createObjectNode().put("key", "CRIT_OUTCOME_ALIGNMENT").put("label", "Bám sát yêu cầu cần đạt"))
+        .add(json.createObjectNode().put("key", "CRIT_SAFETY_PROTOCOL").put("label", "Quy trình an toàn"));
+    String rubric = tx.execute(s -> db.createDraft(StemModels.Kind.RUBRIC, "TEST_ONLY-criteria-" + UUID.randomUUID(), 1, null, null, data));
+    String fp = stem.computeScriptFingerprint(projects.findById(project).orElseThrow(), versions.findById(version).orElseThrow());
+
+    // The six built-in keys of the old panel are not this rubric's questions.
+    var foreign = new StemDtos.Assessment(1, 0, null, 1, rubric, List.of(
+        new StemDtos.Criterion("CRIT_OUTCOME_ALIGNMENT", "ADEQUATE", "ok", List.of()),
+        new StemDtos.Criterion("CRIT_SCIENCE_INQUIRY", "ADEQUATE", "ok", List.of())), "criteria-foreign", fp);
+    assertThatThrownBy(() -> tx.execute(s -> scripts.approve(project, new ReviewDecisionRequest("TEST_ONLY approval", foreign), reviewer)))
+        .isInstanceOfSatisfying(ApiException.class, e -> {
+          assertThat(e.getStatus().value()).isEqualTo(400);
+          assertThat(e.getDetails()).containsEntry("field", "criteria.key");
+          assertThat(e.getMessage()).contains("CRIT_SCIENCE_INQUIRY");
+        });
+
+    var partial = new StemDtos.Assessment(1, 0, null, 1, rubric, List.of(
+        new StemDtos.Criterion("CRIT_OUTCOME_ALIGNMENT", "ADEQUATE", "ok", List.of())), "criteria-partial", fp);
+    assertThatThrownBy(() -> tx.execute(s -> scripts.approve(project, new ReviewDecisionRequest("TEST_ONLY approval", partial), reviewer)))
+        .isInstanceOfSatisfying(ApiException.class, e -> {
+          assertThat(e.getStatus().value()).isEqualTo(400);
+          assertThat(e.getDetails()).containsEntry("field", "criteria");
+          assertThat(e.getMessage()).contains("CRIT_SAFETY_PROTOCOL");
+        });
+    assertThat(jdbc.queryForObject("select count(*) from stem_assessments where version_id=?", Integer.class, version)).isZero();
+
+    var exact = new StemDtos.Assessment(1, 0, null, 1, rubric, List.of(
+        new StemDtos.Criterion("CRIT_OUTCOME_ALIGNMENT", "ADEQUATE", "Bám sát YCCĐ", List.of()),
+        new StemDtos.Criterion("CRIT_SAFETY_PROTOCOL", "ADEQUATE", "Có cảnh báo an toàn", List.of())), "criteria-exact", fp);
+    tx.execute(s -> scripts.approve(project, new ReviewDecisionRequest("TEST_ONLY approval", exact), reviewer));
+    assertThat(jdbc.queryForObject("select status from script_versions where id=?", String.class, version)).isEqualTo("APPROVED");
+  }
+
+  /**
    * RF11_RUBRIC_VIDEO: both branches of approveVideo in STRICT mode.
    */
   @Test
@@ -439,6 +487,148 @@ public class StemRf11AcceptanceTest {
 
     assertThat(jdbc.queryForObject("select count(*) from stem_assessments where version_id=? and phase='VIDEO'", Integer.class, vId)).isEqualTo(1);
     verify(renderMock, times(hasClip ? 0 : 1)).renderApproved(pId, reviewer);
+  }
+
+  /**
+   * STRICT video review of a clip that reached QA through a finished render (the render callback), not
+   * through submit-video-review. The callback must leave a review snapshot, so approval does not end in
+   * STEM_FINGERPRINT_STALE every time; a clip stuck in QA without one can still be approved.
+   */
+  @Test
+  void RF11_STRICT_RENDERED_CLIP_APPROVES() {
+    var renderedPath = videoQaFixture("rendered", "RENDERING");
+    var render = renderServiceFor();
+    var job = tx.execute(s -> {
+      var j = com.stemotion.domain.production.entity.RenderJob.builder()
+          .project(projects.findById(renderedPath.project()).orElseThrow())
+          .scriptVersion(versions.findById(renderedPath.version()).orElseThrow())
+          .requestedBy(users.findById(writer).orElseThrow())
+          .status(RenderStatus.PROCESSING).progress(50).attemptCount(1).build();
+      j.setId(UUID.randomUUID().toString());
+      return j;
+    });
+    when(render.jobs().findById(job.getId())).thenReturn(Optional.of(job));
+    tx.executeWithoutResult(s -> render.service().applyCallback("key",
+        new com.stemotion.domain.production.dto.ProductionDtos.RenderCallbackRequest(job.getId(), RenderStatus.COMPLETED, 100,
+            "Done", "https://videos/clip.mp4", null)));
+
+    assertThat(projects.findById(renderedPath.project()).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.IN_QA);
+    assertThat(stem.getCompositionSnapshot(renderedPath.project(), renderedPath.version()))
+        .isEqualTo(stem.computeCompositionFingerprint(projects.findById(renderedPath.project()).orElseThrow(),
+            versions.findById(renderedPath.version()).orElseThrow()));
+
+    approveVideo(renderedPath, "rendered-approve");
+    assertThat(projects.findById(renderedPath.project()).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+    assertThat(auditCount(renderedPath.project(), "STEM_REVIEW_SNAPSHOT_MISSING")).isZero();
+
+    // A clip that reached QA before callbacks took snapshots: approvable against the reviewer's assessment.
+    var stuck = videoQaFixture("stuck", "IN_QA");
+    assertThat(stem.getCompositionSnapshot(stuck.project(), stuck.version())).isNull();
+    approveVideo(stuck, "stuck-approve");
+    assertThat(projects.findById(stuck.project()).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+    assertThat(auditCount(stuck.project(), "STEM_REVIEW_SNAPSHOT_MISSING")).isEqualTo(1);
+
+    // The snapshot check itself still refuses a clip with no snapshot when nobody assessed the composition.
+    var unassessed = videoQaFixture("unassessed", "IN_QA");
+    assertThatThrownBy(() -> stem.checkVideoReviewFingerprint(projects.findById(unassessed.project()).orElseThrow(),
+        versions.findById(unassessed.version()).orElseThrow(), reviewer, "APPROVE_VIDEO", "someone-else-fp"))
+        .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("STEM_FINGERPRINT_STALE"));
+  }
+
+  /**
+   * A clip rendered straight from the approved script, with no saved composition: the reviewer's view still
+   * carries the composition fingerprint (of the script scenes the render drew), so STRICT approval goes through.
+   */
+  @Test
+  void RF11_STRICT_CLIP_WITHOUT_COMPOSITION_APPROVES() {
+    var qa = videoQaFixture("no-composition", "IN_QA", false);
+    assertThat(jdbc.queryForObject("select count(*) from compositions where script_version_id=?", Integer.class, qa.version())).isZero();
+    var view = stem.get(qa.project(), qa.version(), reviewer);
+    assertThat(view.compositionFingerprint()).isNotBlank()
+        .isEqualTo(stem.computeCompositionFingerprint(projects.findById(qa.project()).orElseThrow(), versions.findById(qa.version()).orElseThrow()));
+    stem.saveCompositionSnapshot(qa.project(), qa.version(), view.compositionFingerprint(), writer);
+
+    // The composition API reports an unsaved composition as revision 0; that is what the reviewer sends.
+    var assessment = new StemDtos.Assessment(0, 0, 0, 1, testRubric,
+        List.of(new StemDtos.Criterion("TEST_ONLY", "ADEQUATE", "Video good", List.of())), "no-composition-approve", view.compositionFingerprint());
+    tx.executeWithoutResult(s -> qa.feedback().approveVideo(qa.project(), reviewer, "TEST_ONLY", assessment));
+    assertThat(projects.findById(qa.project()).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+  }
+
+  record VideoQa(String workspace, String project, String version,
+                 com.stemotion.domain.review.service.FeedbackService feedback) {}
+  record RenderHarness(com.stemotion.domain.production.service.RenderService service,
+                       com.stemotion.domain.production.repository.RenderJobRepository jobs) {}
+
+  private int auditCount(String projectId, String event) {
+    return jdbc.queryForObject("select count(*) from stem_audit where target=? and event=?", Integer.class, projectId, event);
+  }
+
+  /** A STRICT workspace whose project has an approved script, a composition and the given video status. */
+  private VideoQa videoQaFixture(String tag, String videoStatus) {
+    return videoQaFixture(tag, videoStatus, true);
+  }
+
+  private VideoQa videoQaFixture(String tag, String videoStatus, boolean savedComposition) {
+    String wsId = tx.execute(s -> {
+      Workspace ws = workspaces.saveAndFlush(Workspace.builder().name("VIDEO_QA_" + UUID.randomUUID()).createdBy(users.findById(admin).orElseThrow()).build());
+      members.saveAndFlush(WorkspaceMember.builder().workspace(ws).user(users.findById(writer).orElseThrow()).role(WorkspaceRole.WRITER).build());
+      members.saveAndFlush(WorkspaceMember.builder().workspace(ws).user(users.findById(reviewer).orElseThrow()).role(WorkspaceRole.REVIEWER).build());
+      return ws.getId();
+    });
+    String pId = tx.execute(s -> {
+      ClipProject cp = projects.saveAndFlush(ClipProject.builder().title("TEST_ONLY Video QA " + tag).subject(StemSubject.Math).gradeLevel("GRADE_7").owner(users.findById(writer).orElseThrow()).workspace(workspaces.findById(wsId).orElseThrow()).build());
+      ScriptVersion sv = versions.saveAndFlush(ScriptVersion.builder().project(cp).title("TEST_ONLY").versionNo(1).createdBy(users.findById(writer).orElseThrow()).build());
+      scenes.saveAndFlush(Scene.builder().scriptVersion(sv).sceneType(SceneType.TITLE_HERO).title("Scene 1").narration("narration").props("{}").orderNo(1).build());
+      return cp.getId();
+    });
+    String vId = versions.findFirstByProjectIdAndIsCurrentTrue(pId).orElseThrow().getId();
+    stem.create(pId, vId, writer, new StemDtos.Create("stem.v1", 0, "video-qa-brief-" + tag));
+    tx.execute(s -> scripts.submitForReview(pId, writer));
+    tx.execute(s -> scripts.approve(pId, new ReviewDecisionRequest("Approved", null), reviewer));
+    String compId = UUID.randomUUID().toString();
+    if (savedComposition) {
+      jdbc.update("insert into compositions(id,script_version_id,project_id,revision,scenes) values(?::uuid,?,?,1,?::jsonb)", compId, vId, pId,
+          "[{\"id\":\"s1\",\"type\":\"TITLE_HERO\",\"title\":\"Scene 1\",\"narration\":\"narration\",\"durationInFrames\":90}]");
+    }
+    jdbc.update("update clip_projects set script_status='APPROVED',video_status=? where id=?", videoStatus, pId);
+    stem.saveSettings(wsId, admin, new StemDtos.Settings(0, "STRICT", List.of(), null, "video-qa-strict-" + tag, null));
+
+    var cpMock = mock(com.stemotion.domain.production.service.CompositionService.class);
+    var composition = com.stemotion.domain.production.entity.Composition.builder().revision(1).build();
+    composition.setId(compId);
+    when(cpMock.ensure(any(), any(), anyString())).thenReturn(composition);
+    var artifactsMock = mock(com.stemotion.domain.production.service.ClipArtifactService.class);
+    when(artifactsMock.findCurrent(any(), anyString())).thenReturn(Optional.empty());
+    AuthService authMock = mock(AuthService.class);
+    when(authMock.findUserOrThrow(anyString())).thenAnswer(i -> users.findById(i.getArgument(0)).orElseThrow());
+    var feedback = new com.stemotion.domain.review.service.FeedbackService(
+        mock(com.stemotion.domain.review.repository.FeedbackCommentRepository.class), scenes, projects, scripts, authMock,
+        artifactsMock, new StatusHistoryService(history), cpMock, mock(com.stemotion.domain.production.service.RenderService.class));
+    ReflectionTestUtils.setField(feedback, "stem", stem);
+    return new VideoQa(wsId, pId, vId, feedback);
+  }
+
+  /** The real render callback over the real project table, with STEM on and no worker. */
+  private RenderHarness renderServiceFor() {
+    var jobs = mock(com.stemotion.domain.production.repository.RenderJobRepository.class);
+    when(jobs.save(any())).thenAnswer(i -> i.getArgument(0));
+    var properties = new com.stemotion.integration.config.IntegrationProperties();
+    properties.getRender().setApiKey("key");
+    var service = new com.stemotion.domain.production.service.RenderService(jobs, projects, mock(ScriptService.class),
+        mock(com.stemotion.domain.production.service.CompositionService.class), json,
+        mock(com.stemotion.integration.client.RenderServiceClient.class), mock(AuthService.class), properties,
+        mock(com.stemotion.domain.production.service.ClipArtifactService.class));
+    ReflectionTestUtils.setField(service, "stemService", stem);
+    return new RenderHarness(service, jobs);
+  }
+
+  /** The reviewer assesses the composition as it is now and approves the clip. */
+  private void approveVideo(VideoQa qa, String key) {
+    String fp = stem.computeCompositionFingerprint(projects.findById(qa.project()).orElseThrow(), versions.findById(qa.version()).orElseThrow());
+    var assessment = new StemDtos.Assessment(0, 0, 1, 1, testRubric,
+        List.of(new StemDtos.Criterion("TEST_ONLY", "ADEQUATE", "Video good", List.of())), key, fp);
+    tx.executeWithoutResult(s -> qa.feedback().approveVideo(qa.project(), reviewer, "TEST_ONLY", assessment));
   }
 
   /**

@@ -98,6 +98,24 @@ public class StemService {
    if(data.hasNonNull("subjectKey")&&!b.subjectKeys().contains(data.path("subjectKey").asText()))throw StemValidator.invalid("brief.subjectKeys","Outcome subject mismatch");
   }
  }
+ /**
+  * The assessment answers exactly the criteria the chosen rubric lists: no criterion from elsewhere, none left out.
+  * A rubric whose data has no criteria list (older catalog rows) accepts any well-formed criteria, as before.
+  */
+ private void checkRubricCriteria(String rubricId,List<Criterion> criteria){
+  if(rubricId==null)return;
+  var rows=db.jdbc().queryForList("select data from stem_catalog where id=? and kind='RUBRIC'",rubricId);
+  if(rows.isEmpty())return;
+  JsonNode listed=db.decode(db.text(rows.get(0),"data"),JsonNode.class).path("criteria");
+  if(!listed.isArray())return;
+  Set<String> rubricKeys=new LinkedHashSet<>();
+  listed.forEach(c->{String k=c.path("key").asText("").trim();if(!k.isEmpty())rubricKeys.add(k);});
+  if(rubricKeys.isEmpty())return;
+  Set<String> sent=new LinkedHashSet<>();
+  for(Criterion c:criteria)sent.add(c.key());
+  for(String k:sent)if(!rubricKeys.contains(k))throw StemValidator.invalid("criteria.key","Criterion "+k+" is not in the chosen rubric");
+  for(String k:rubricKeys)if(!sent.contains(k))throw StemValidator.invalid("criteria","The chosen rubric's criterion "+k+" is not assessed");
+ }
  private void checkKind(String id,String kind){if(id!=null){validator.key(id,kind+"Id");if(db.jdbc().queryForObject("select count(*) from stem_catalog where id=? and kind=?",Integer.class,id,kind)!=1)throw StemValidator.invalid("catalog."+kind,"Missing or wrong catalog kind");}}
  private View view(String version){var v=versions.findById(version).orElseThrow();var mode=db.settings(v.getProject().getWorkspace().getId());var r=db.brief(version);if(r==null)return new View("stem.v1",null,version,0,"UNVERIFIED","LEGACY_UNMAPPED",mode.mode(),mode.revision(),null,List.of(),List.of(),null,null,null);
   Brief b=db.decode(db.text(r,"payload"),Brief.class);var evidence=db.evidence(db.text(r,"id"));var findings=new ArrayList<>(validator.check(b,evidence));
@@ -105,7 +123,10 @@ public class StemService {
   if(b.policyVersionId()!=null&&!mode.policyIds().contains(b.policyVersionId()))findings.add(new Finding("TECH-POLICY","brief.policyVersionId","ERROR","Pinned policy is unavailable"));
   String scriptFingerprint=computeScriptFingerprint(v.getProject(),v);
   var compRows=db.jdbc().queryForList("select id from compositions where script_version_id=?",version);
-  String compositionFingerprint=compRows.isEmpty()?null:computeCompositionFingerprint(v.getProject(),v);
+  // Once the script is approved a render draws the script scenes when no composition was saved, and the
+  // video review checks that same fingerprint; without it the reviewer could not approve such a clip in STRICT.
+  boolean production=v.getProject().getScriptStatus()==com.stemotion.core.enums.StemEnums.ScriptStatus.APPROVED;
+  String compositionFingerprint=compRows.isEmpty()&&!production?null:computeCompositionFingerprint(v.getProject(),v);
   return new View("stem.v1",db.text(r,"id"),version,db.number(r,"revision"),"UNVERIFIED",b.rawLegacy()!=null&&!b.rawLegacy().isBlank()&&b.context().primary()==null?"LEGACY_UNMAPPED":findings.stream().anyMatch(f->f.severity().equals("ERROR"))?"INCOMPLETE":db.text(r,"readiness"),mode.mode(),mode.revision(),b,evidence,findings,legacy(b),scriptFingerprint,compositionFingerprint);
  }
  private LegacySuggestion legacy(Brief b){
@@ -141,7 +162,7 @@ public class StemService {
   if("VIDEO".equals(request.phase()))compositionRevision(version,request.expectedCompositionRevision());View result=view(version);db.jdbc().update("insert into stem_validation_runs(id,brief_id,phase,brief_revision,script_revision,mode_revision,findings) values(?,?,?,?,?,?,?::jsonb)",db.id(),db.text(r,"id"),request.phase(),result.revision(),v.getDraftRevision(),result.modeRevision(),db.encode(result.findings()));return result;
  }
  private void phase(String phase){if(!Set.of("SCRIPT","VIDEO").contains(Objects.toString(phase,"")))throw StemValidator.invalid("phase","Expected SCRIPT/VIDEO");}
- private void compositionRevision(String version,Integer expected){validator.rev(expected,"expectedCompositionRevision");var r=db.jdbc().queryForList("select revision from compositions where script_version_id=? for update",version);if(r.isEmpty())throw ApiException.conflict("Composition missing");revision(expected,db.number(r.get(0),"revision"),"COMPOSITION");}
+ private void compositionRevision(String version,Integer expected){validator.rev(expected,"expectedCompositionRevision");var r=db.jdbc().queryForList("select revision from compositions where script_version_id=? for update",version);revision(expected,r.isEmpty()?0:db.number(r.get(0),"revision"),"COMPOSITION");}/* No saved composition: the render drew the script scenes, which the composition API reports as revision 0. */
  public void onScriptMutation(String version){if(db.brief(version)!=null)invalidate(version);}
  private void invalidate(String version){db.jdbc().update("update stem_briefs set readiness='NEEDS_REVIEW' where version_id=?",version);db.jdbc().update("update stem_assessments set freshness='NEEDS_REVIEW' where version_id=?",version);}
  public void submission(ClipProject project,ScriptVersion version){
@@ -189,6 +210,7 @@ public class StemService {
   Set<String> ids=new HashSet<>();db.evidence(db.text(r,"id")).forEach(e->ids.add(e.id()));
   for(Criterion c:a.criteria())if(!ids.containsAll(c.evidenceIds()))throw StemValidator.invalid("criteria.evidenceIds","Evidence outside brief");
   checkKind(a.rubricVersionId(),"RUBRIC");
+  checkRubricCriteria(a.rubricVersionId(),a.criteria());
   if(r.get("policy_id")!=null){
    var pRows=db.jdbc().queryForList("select data from stem_catalog where id=?",db.text(r,"policy_id"));
    if(!pRows.isEmpty()){
@@ -350,7 +372,29 @@ public class StemService {
   }
   saveCompositionSnapshot(project.getId(),version.getId(),currentFp,actor);
  }
+ /**
+  * Records what a finished render put in front of the reviewer. A render callback moves the clip to IN_QA
+  * without going through submit-video-review, so without this the clip has no review snapshot and STRICT
+  * approval fails with STEM_FINGERPRINT_STALE every time. Never throws: a callback must not fail over it.
+  */
+ @Transactional(noRollbackFor=RuntimeException.class)
+ public void snapshotRenderedForReview(ClipProject project,ScriptVersion version,String actor){
+  try{
+   var mode=db.settings(project.getWorkspace().getId());
+   if("OFF".equals(mode.mode())||db.brief(version.getId())==null)return;
+   saveCompositionSnapshot(project.getId(),version.getId(),computeCompositionFingerprint(project,version),actor);
+  }catch(RuntimeException ex){
+   org.slf4j.LoggerFactory.getLogger(StemService.class).warn("Review snapshot skipped for project {}: {}",project.getId(),ex.getMessage());
+  }
+ }
  public void checkVideoReviewFingerprint(ClipProject project,ScriptVersion version,String actor,String stage){
+  checkVideoReviewFingerprint(project,version,actor,stage,null);
+ }
+ /**
+  * @param reviewerFingerprint the composition fingerprint the reviewer assessed; prepare() has already
+  *        checked it against the current composition in STRICT mode
+  */
+ public void checkVideoReviewFingerprint(ClipProject project,ScriptVersion version,String actor,String stage,String reviewerFingerprint){
   var mode=db.settings(project.getWorkspace().getId());
   if("OFF".equals(mode.mode())||db.brief(version.getId())==null)return;
   String actual=computeCompositionFingerprint(project,version);
@@ -361,8 +405,20 @@ public class StemService {
    }
    return;
   }
+  boolean noSnapshot=expected==null||expected.isBlank();
+  if("STRICT".equals(mode.mode())&&noSnapshot&&actual.equals(reviewerFingerprint)){
+   // Clips rendered before render callbacks took a snapshot have none, and nothing can create one while
+   // they are in QA (the composition is locked, submit-video-review refuses IN_QA). The reviewer assessed
+   // exactly the current composition, so that assessment is the baseline; record it so the gap is visible.
+   db.audit(actor,project.getId(),"STEM_REVIEW_SNAPSHOT_MISSING",Map.of("stage",stage,"versionId",version.getId(),"actual",actual));
+   saveCompositionSnapshot(project.getId(),version.getId(),actual,actor);
+   return;
+  }
   if("STRICT".equals(mode.mode())){
-   if(expected==null||expected.isBlank()||!actual.equals(expected)){
+   if(noSnapshot){
+    throw new ApiException(HttpStatus.CONFLICT,"STEM_FINGERPRINT_STALE","Composition fingerprint does not match review snapshot",Map.of("expected","","actual",actual));
+   }
+   if(!actual.equals(expected)){
     throw new ApiException(HttpStatus.CONFLICT,"STEM_FINGERPRINT_STALE","Composition fingerprint does not match review snapshot",Map.of("expected",Objects.toString(expected,""),"actual",actual));
    }
   }else if(expected!=null&&!expected.isBlank()&&!actual.equals(expected)){
