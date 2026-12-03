@@ -507,6 +507,8 @@ public class StemRf11AcceptanceTest {
       j.setId(UUID.randomUUID().toString());
       return j;
     });
+    // The callback locks the project row before it loads the job, so it looks the project id up first.
+    when(render.jobs().findProjectIdById(job.getId())).thenReturn(Optional.of(renderedPath.project()));
     when(render.jobs().findById(job.getId())).thenReturn(Optional.of(job));
     tx.executeWithoutResult(s -> render.service().applyCallback("key",
         new com.stemotion.domain.production.dto.ProductionDtos.RenderCallbackRequest(job.getId(), RenderStatus.COMPLETED, 100,
