@@ -68,7 +68,7 @@ class WebFirstReviewTest {
         composition.setId("composition");
         reviewer = User.builder().fullName("Reviewer").systemRole(SystemRole.USER).build();
         reviewer.setId("reviewer");
-        when(scripts.getOrThrow("project")).thenReturn(project);
+        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.lockOrThrow("project")).thenReturn(project);
         when(scripts.currentVersion(project)).thenReturn(version);
         when(auth.findUserOrThrow(anyString())).thenReturn(reviewer);
         when(compositions.ensure(eq(project), eq(version), anyString())).thenReturn(composition);

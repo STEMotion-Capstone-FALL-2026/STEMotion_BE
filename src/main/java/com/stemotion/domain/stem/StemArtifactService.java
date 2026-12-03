@@ -30,8 +30,13 @@ public class StemArtifactService {
     private Map<String,Object> one(String sql,Object...args){return db.jdbc().queryForList(sql,args).stream().findFirst().orElse(null);}
     public record Capture(String project,String version,String workspace,String composition,Integer revision,JsonNode payload,JsonNode scenes,StemFingerprint.Result hashes) {}
 
-    /** Same leading lock order as P3: script version -> workspace -> composition -> project. */
+    /**
+     * Lock order shared by every project change: project -> script version -> workspace ->
+     * composition. The project row is taken first so this never waits in the opposite order to a
+     * decision that already holds it (BR-NEW-C); taking it again at the end is a no-op.
+     */
     public void lock(ClipProject project){
+        db.jdbc().queryForList("select id from clip_projects where id=? for update",project.getId());
         var rows=db.jdbc().queryForList("select id from script_versions where project_id=? and is_current=true for update",project.getId());
         if(rows.size()!=1)throw conflict("REVIEW_TARGET_CHANGED");
         db.jdbc().queryForList("select id from workspaces where id=? for update",project.getWorkspace().getId());

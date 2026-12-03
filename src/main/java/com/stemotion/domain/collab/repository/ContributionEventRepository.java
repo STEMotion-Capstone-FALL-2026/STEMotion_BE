@@ -11,4 +11,11 @@ public interface ContributionEventRepository extends JpaRepository<ContributionE
     List<ContributionEvent> findByProjectIdOrderByOccurredAtDesc(String projectId);
 
     Page<ContributionEvent> findByProjectIdOrderByOccurredAtDesc(String projectId, Pageable pageable);
+
+    /** Everyone who recorded one of these kinds of contribution on the project. */
+    @org.springframework.data.jpa.repository.Query("select distinct e.actorId from ContributionEvent e "
+        + "where e.projectId = :projectId and e.eventType in :types")
+    List<String> findActorIds(@org.springframework.data.repository.query.Param("projectId") String projectId,
+                              @org.springframework.data.repository.query.Param("types")
+                              java.util.Collection<com.stemotion.domain.collab.entity.CollabEnums.ContributionType> types);
 }

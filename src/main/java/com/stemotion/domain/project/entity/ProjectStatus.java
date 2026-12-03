@@ -7,5 +7,7 @@ public enum ProjectStatus {
     IN_PRODUCTION,
     CLIP_REVIEW,
     PUBLISHED,
-    ARCHIVED
+    ARCHIVED,
+    /** BR-NEW-E: a published clip taken back, with a reason; nothing leaves this state but archiving. */
+    WITHDRAWN
 }

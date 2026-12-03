@@ -44,7 +44,7 @@ class SceneIdentityTest {
         var project = ClipProject.builder().title("Test").subject(StemSubject.Math).fps(30).scriptStatus(ScriptStatus.DRAFT)
             .videoStatus(VideoStatus.NOT_RENDERED).workspace(workspace).owner(owner).build();
         project.setId("project");
-        when(projects.findById("project")).thenReturn(Optional.of(project));
+        when(projects.findById("project")).thenReturn(Optional.of(project));when(projects.lockById("project")).thenReturn(Optional.of(project));
         when(versions.findFirstByProjectIdAndIsCurrentTrue("project")).thenReturn(Optional.of(version));
         var one = mapper.toEntity(request(null, "One"), 1, version); one.setId(first);
         var two = mapper.toEntity(request(null, "Two"), 2, version); two.setId(second);

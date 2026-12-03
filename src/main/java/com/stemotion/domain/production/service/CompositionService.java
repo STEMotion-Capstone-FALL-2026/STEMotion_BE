@@ -78,7 +78,9 @@ public class CompositionService {
 
     @Transactional
     public CompositionResponse update(String projectId, UpdateCompositionRequest request, String userId) {
-        ClipProject project = scriptService.getOrThrow(projectId);
+        // Project first, then composition: the frozen check below reads the state a concurrent
+        // submit-for-review left, not a stale copy.
+        ClipProject project = scriptService.lockOrThrow(projectId);
         scriptService.requireActive(project);
         requireApproved(project);
         String locked = lockedReason(project);
@@ -147,7 +149,7 @@ public class CompositionService {
     @Transactional
     public CompositionResponse applyMeasured(String projectId, String measuredVersionId, int baseRevision, Map<String, Integer> framesBySceneId,
                                              Map<String, Object> captionWordsBySceneId, String userId) {
-        ClipProject project = scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.lockOrThrow(projectId);
         scriptService.requireActive(project);
         requireApproved(project);
         String locked = lockedReason(project);
@@ -252,6 +254,7 @@ public class CompositionService {
             case RENDERING -> "A render is running; edit the composition after it finishes";
             case IN_QA -> "The clip is in review; it can change after the reviewer sends it back to production";
             case APPROVED, PUBLISHED -> "The clip is approved; its composition is final";
+            case WITHDRAWN -> "The clip was withdrawn; archive this project and start a new one to fix it";
         };
     }
 

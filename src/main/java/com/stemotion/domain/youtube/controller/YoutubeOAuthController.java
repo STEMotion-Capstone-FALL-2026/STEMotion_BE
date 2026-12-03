@@ -33,6 +33,7 @@ public class YoutubeOAuthController {
             @AuthenticationPrincipal UserDetails principal
     ) {
         workspaceAccess.requireWorkspace(workspaceId, principal.getUsername(), false);
+        workspaceAccess.requireWritableWorkspace(workspaceId); // BR-NEW-D; disconnecting stays possible
         ConnectResponse response = oauthService.buildAuthorizationUrl(workspaceId, principal.getUsername());
         return ResponseEntity.ok(response);
     }

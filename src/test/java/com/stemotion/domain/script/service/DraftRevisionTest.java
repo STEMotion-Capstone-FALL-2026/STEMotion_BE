@@ -46,7 +46,7 @@ class DraftRevisionTest {
         project.setId("project");
         version = ScriptVersion.builder().versionNo(1).title("Original").draftRevision(4).build();
         version.setId("version");
-        when(projects.findById("project")).thenReturn(Optional.of(project));
+        when(projects.findById("project")).thenReturn(Optional.of(project));when(projects.lockById("project")).thenReturn(Optional.of(project));
         when(versions.lockCurrentByProjectId("project")).thenReturn(Optional.of(version));
         when(scenes.findByScriptVersionIdOrderByOrderNoAsc("version")).thenReturn(List.of());
         when(scenes.findForUpdateByScriptVersionId("version")).thenReturn(List.of());

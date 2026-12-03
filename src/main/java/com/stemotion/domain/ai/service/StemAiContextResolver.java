@@ -22,6 +22,9 @@ public class StemAiContextResolver {
     public record Resolved(Target target,JsonNode context,String digest,String topic,String subject,String grade,String text){}
     private final StemRepository db;private final StemService stem;private final StemValidator validator;private final WorkspaceAccess access;private final ScriptVersionRepository versions;
     public StemAiContextResolver(StemRepository db,StemService stem,StemValidator validator,WorkspaceAccess access,ScriptVersionRepository versions){this.db=db;this.stem=stem;this.validator=validator;this.access=access;this.versions=versions;}
+    /** BR-NEW-D: no AI call on a project of an INACTIVE or ARCHIVED workspace. */
+    @Transactional(readOnly=true)
+    public void requireWritable(String project){access.requireWritableProject(project);}
     @Transactional(readOnly=true)
     public Resolved resolve(String project,String actor,Target target){
         if(target==null)throw StemValidator.invalid("target","Grounding target is required");

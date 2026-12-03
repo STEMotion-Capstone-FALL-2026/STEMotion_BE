@@ -46,6 +46,10 @@ public interface RenderJobRepository extends JpaRepository<RenderJob, String> {
 
     Optional<RenderJob> findByExternalJobId(String externalJobId);
 
+    /** The project of a job named by the worker's id, read before the project row is locked. */
+    @Query("select j.project.id from RenderJob j where j.externalJobId = :externalJobId")
+    Optional<String> findProjectIdByExternalJobId(@Param("externalJobId") String externalJobId);
+
     boolean existsByProjectIdAndStatusIn(String projectId, java.util.Collection<RenderStatus> statuses);
 
     /**

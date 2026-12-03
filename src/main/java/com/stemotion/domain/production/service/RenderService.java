@@ -103,7 +103,7 @@ public class RenderService {
     }
 
     private ClipProject requireRenderable(String projectId) {
-        ClipProject project = scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.lockOrThrow(projectId);
         scriptService.requireActive(project);
 
         if (project.getScriptStatus() != ScriptStatus.APPROVED) {
@@ -113,6 +113,9 @@ public class RenderService {
         }
         if (project.getVideoStatus() == VideoStatus.PUBLISHED) {
             throw ApiException.conflict("The clip is already published");
+        }
+        if (project.getVideoStatus() == VideoStatus.WITHDRAWN) {
+            throw PublicationWithdrawalService.withdrawnProject(project.getId());
         }
         if (project.getVideoStatus() == VideoStatus.RENDERING || renderJobRepository.existsByProjectIdAndStatusIn(
                 project.getId(), List.of(RenderStatus.QUEUED, RenderStatus.PROCESSING))) {
@@ -236,6 +239,12 @@ public class RenderService {
     public RenderJobResponse applyCallback(String apiKey, RenderCallbackRequest callback) {
         validateRenderApiKey(apiKey);
 
+        // Project row first (shared lock order), then the job, loaded fresh after the wait. A
+        // callback is accepted even in a read-only workspace (BR-NEW-D): a result is never lost.
+        String projectId = renderJobRepository.findProjectIdById(callback.jobId())
+            .or(() -> renderJobRepository.findProjectIdByExternalJobId(callback.jobId()))
+            .orElseThrow(() -> ApiException.notFound("RenderJob", callback.jobId()));
+        scriptService.lockIgnoringWorkspaceStatus(projectId);
         RenderJob job = renderJobRepository.findById(callback.jobId())
             .or(() -> renderJobRepository.findByExternalJobId(callback.jobId()))
             .orElseThrow(() -> ApiException.notFound("RenderJob", callback.jobId()));
@@ -368,6 +377,7 @@ public class RenderService {
     /** Re-queues a failed job manually, outside the automatic budget. */
     @Transactional
     public RenderJobResponse retry(String jobId, String currentUserId) {
+        lockProjectOfJob(jobId);
         RenderJob failed = getOrThrow(jobId);
         if (failed.getStatus() != RenderStatus.FAILED) {
             throw ApiException.badRequest("Only a failed job can be retried");
@@ -392,6 +402,9 @@ public class RenderService {
 
     @Transactional
     public void cancel(String jobId) {
+        // Stopping a render stays possible in a read-only workspace (BR-NEW-D).
+        scriptService.lockIgnoringWorkspaceStatus(renderJobRepository.findProjectIdById(jobId)
+            .orElseThrow(() -> ApiException.notFound("RenderJob", jobId)));
         RenderJob job = getOrThrow(jobId);
         if (job.getStatus() == RenderStatus.COMPLETED) {
             throw ApiException.badRequest("A completed render cannot be cancelled");
@@ -404,6 +417,12 @@ public class RenderService {
         renderJobRepository.save(job);
 
         moveProduction(job.getProject(), VideoStatus.NOT_RENDERED);
+    }
+
+    /** Locks the project a job belongs to before the job is read (lock order: project, then job). */
+    private void lockProjectOfJob(String jobId) {
+        scriptService.lockOrThrow(renderJobRepository.findProjectIdById(jobId)
+            .orElseThrow(() -> ApiException.notFound("RenderJob", jobId)));
     }
 
     private RenderJob getOrThrow(String jobId) {

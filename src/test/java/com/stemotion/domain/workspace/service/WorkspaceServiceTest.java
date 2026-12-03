@@ -155,13 +155,21 @@ class WorkspaceServiceTest {
         return list;
     }
 
+    /** BR-NEW-A (replaces the old "a leader assigns roles", TC-120): nobody changes a role. */
     @Test
-    void aLeaderAssignsRolesButCannotChangeStatusOrLeadership() {
+    void nobodyChangesARoleAndALeaderCannotChangeStatusOrLeadership() {
         coveredTeam(true);
-        var changed = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.PRODUCER, null, null), "leader-id");
-        assertThat(changed.role()).isEqualTo(WorkspaceRole.PRODUCER);
-        // Sending the unchanged status and flag back with the role is not a status change.
-        service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.ACTIVE, false), "leader-id");
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
+            new UpdateMemberRequest(WorkspaceRole.PRODUCER, null, null), "leader-id"))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("ROLE_LOCKED");
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
+            new UpdateMemberRequest(WorkspaceRole.REVIEWER, null, null), "admin-id"))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("ROLE_LOCKED");
+        verify(members, never()).save(any());
+        // Sending the member back unchanged (same role, status and flag) is not a change.
+        var same = service.updateMember("ws-1", "s-teacher",
+            new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.ACTIVE, false), "leader-id");
+        assertThat(same.role()).isEqualTo(WorkspaceRole.WRITER);
 
         assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
             new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "leader-id"))
@@ -182,9 +190,6 @@ class WorkspaceServiceTest {
         assertThatThrownBy(() -> service.updateMember("ws-1", "s-producer",
             new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "admin-id"))
             .isInstanceOf(ApiException.class).hasMessageContaining("[PRODUCER]");
-        assertThatThrownBy(() -> service.updateMember("ws-1", "s-leader",
-            new UpdateMemberRequest(WorkspaceRole.REVIEWER, null, null), "leader-id"))
-            .isInstanceOf(ApiException.class).hasMessageContaining("[WRITER]");
         verify(members, never()).delete(any());
         verify(members, never()).save(any());
     }
@@ -200,8 +205,40 @@ class WorkspaceServiceTest {
         WorkspaceMember first = seatOf("s-first", leader, WorkspaceRole.WRITER, true);
         WorkspaceMember second = seatOf("s-second", teacher, WorkspaceRole.WRITER, false);
         when(members.findWithUserByWorkspaceId("ws-1")).thenReturn(List.of(first, second));
-        var res = service.updateMember("ws-1", "s-second", new UpdateMemberRequest(WorkspaceRole.PRODUCER, null, null), "leader-id");
-        assertThat(res.role()).isEqualTo(WorkspaceRole.PRODUCER);
+        var res = service.updateMember("ws-1", "s-second", new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "admin-id");
+        assertThat(res.status()).isEqualTo(MemberStatus.INACTIVE);
+        assertThat(res.role()).isEqualTo(WorkspaceRole.WRITER);
+    }
+
+    @Test
+    void anAdministratorStillChangesStatusAndLeadershipWithTheRoleSentBack() {
+        coveredTeam(true);
+        when(members.countByWorkspaceIdAndIsLeaderTrueAndStatus("ws-1", MemberStatus.ACTIVE)).thenReturn(2L);
+        var leaderNow = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.WRITER, null, true), "admin-id");
+        assertThat(leaderNow.isLeader()).isTrue();
+        var inactive = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.INACTIVE, true), "admin-id");
+        assertThat(inactive.status()).isEqualTo(MemberStatus.INACTIVE);
+        assertThat(inactive.role()).isEqualTo(WorkspaceRole.WRITER);
+    }
+
+    /** Removing and adding back corrects a wrong role only before the person has acted (BR-NEW-A). */
+    @Test
+    void addingBackSomeoneWhoActedNeedsTheRoleTheyActedWith() {
+        when(members.findActivityRoles("teacher-id", "ws-1")).thenReturn(List.of("WRITER", "UNKNOWN"));
+        assertThatThrownBy(() -> service.addMember("ws-1", new AddMemberRequest("teacher-id", WorkspaceRole.REVIEWER, false)))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("ROLE_HISTORY_CONFLICT");
+        verify(members, never()).save(any());
+        assertThat(service.addMember("ws-1", new AddMemberRequest("teacher-id", WorkspaceRole.WRITER, false)).role())
+            .isEqualTo(WorkspaceRole.WRITER);
+
+        // Activity that shows no role cannot prove the role is the same.
+        when(members.findActivityRoles("producer-id", "ws-1")).thenReturn(List.of("UNKNOWN"));
+        assertThatThrownBy(() -> service.addMember("ws-1", new AddMemberRequest("producer-id", WorkspaceRole.PRODUCER, false)))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("ROLE_HISTORY_CONFLICT");
+        // Somebody who acted in two roles comes back in neither.
+        when(members.findActivityRoles("reviewer-id", "ws-1")).thenReturn(List.of("WRITER", "REVIEWER"));
+        assertThatThrownBy(() -> service.addMember("ws-1", new AddMemberRequest("reviewer-id", WorkspaceRole.REVIEWER, false)))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("ROLE_HISTORY_CONFLICT");
     }
 
     @Test

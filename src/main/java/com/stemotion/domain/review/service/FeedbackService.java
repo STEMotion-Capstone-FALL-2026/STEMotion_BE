@@ -63,6 +63,9 @@ public class FeedbackService {
     private com.stemotion.core.security.WorkspaceAccess workspaceAccess;
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
+    /** Reviewer != producer (BR-NEW-B); optional only so unit tests can build the service bare. */
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private ReviewIndependenceGuard reviewGuard;
 
 
     @org.springframework.beans.factory.annotation.Autowired(required=false)
@@ -137,6 +140,7 @@ public class FeedbackService {
     @Transactional
     public FeedbackResponse create(String projectId, FeedbackRequest request, String authorId) {
         ClipProject project = scriptService.getOrThrow(projectId);
+        requireWritable(project);
 
         Scene scene = null;
         if (request.sceneId() != null) {
@@ -176,6 +180,7 @@ public class FeedbackService {
     @Transactional
     public FeedbackResponse reply(String commentId, String content, String authorId) {
         FeedbackComment parent = getOrThrow(commentId);
+        requireWritable(parent.getProject());
         FeedbackComment root = parent.getParent() == null ? parent : parent.getParent();
         FeedbackComment reply = feedbackRepository.save(FeedbackComment.builder()
             .project(root.getProject())
@@ -220,6 +225,7 @@ public class FeedbackService {
     @Transactional
     public void delete(String commentId, String actorId) {
         FeedbackComment comment = getOrThrow(commentId);
+        requireWritable(comment.getProject());
         User actor = authService.findUserOrThrow(actorId);
         boolean author = comment.getAuthor() != null && comment.getAuthor().getId().equals(actorId);
         if (!author && actor.getSystemRole() != SystemRole.ADMIN) {
@@ -235,7 +241,7 @@ public class FeedbackService {
      */
     @Transactional
     public ScriptResponse submitForVideoReview(String projectId, String producerId) {
-        ClipProject project = scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.lockOrThrow(projectId);
         scriptService.requireActive(project);
         if (project.getScriptStatus() != ScriptStatus.APPROVED) {
             throw ApiException.badRequest("Only a project with an approved script can be sent for clip review");
@@ -268,9 +274,10 @@ public class FeedbackService {
     @Transactional
     public void approveVideo(String projectId, String reviewerId, String reason, com.stemotion.domain.stem.StemDtos.Assessment assessment) {
         if(stem==null && assessment!=null)throw ApiException.badRequest("STEM is disabled");
-        ClipProject project = scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.lockOrThrow(projectId);
         scriptService.requireActive(project);
         if (workspaceAccess != null) workspaceAccess.requireReviewerNotAdminBypass(projectId, reviewerId);
+        requireIndependentReviewer(project, reviewerId);
         var stemTicket=stem==null?null:stem.prepare(project,scriptService.currentVersion(project),reviewerId,"VIDEO",assessment,reason);
         if(stem!=null)stem.checkVideoReviewFingerprint(project,scriptService.currentVersion(project),reviewerId,"APPROVE_VIDEO");
         if(stemTicket!=null && stemTicket.replay())return;
@@ -317,9 +324,10 @@ public class FeedbackService {
     @Transactional
     public void sendBackToProduction(String projectId, String reviewerId, String note) {
         String reason = ScriptService.requireReason(note);
-        ClipProject project = scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.lockOrThrow(projectId);
         scriptService.requireActive(project);
         if (workspaceAccess != null) workspaceAccess.requireReviewerNotAdminBypass(projectId, reviewerId);
+        requireIndependentReviewer(project, reviewerId);
         if(stem!=null)stem.checkVideoReviewFingerprint(project,scriptService.currentVersion(project),reviewerId,"SEND_BACK");
         if (project.getVideoStatus() != VideoStatus.IN_QA) {
             throw ApiException.badRequest("Only a clip in QA can be sent back to production");
@@ -339,6 +347,15 @@ public class FeedbackService {
                 composition.getId(), StatusHistory.Decision.REJECTED, reason, revisionNote(composition));
         }
         if (contributions != null) contributions.record(projectId, reviewerId, com.stemotion.domain.collab.entity.CollabEnums.ContributionType.REVIEW_DECIDED, version.getId());
+    }
+
+    /** The reviewer must not be among those who produced the clip (BR-NEW-B). */
+    private void requireIndependentReviewer(ClipProject project, String reviewerId) {
+        if (reviewGuard == null) return;
+        String requester = currentClip(project, scriptService.currentVersion(project))
+            .map(Clip::getRenderJob).map(job -> job.getRequestedBy() == null ? null : job.getRequestedBy().getId())
+            .orElse(null);
+        reviewGuard.requireIndependentVideoReviewer(project, reviewerId, requester);
     }
 
     /**
@@ -366,8 +383,16 @@ public class FeedbackService {
         return "compositionRevision=" + composition.getRevision();
     }
 
+    /** BR-NEW-D: notes are not written, resolved or deleted in an INACTIVE or ARCHIVED workspace. */
+    private void requireWritable(ClipProject project) {
+        if (scriptService != null) {
+            scriptService.requireWritableWorkspace(project);
+        }
+    }
+
     private FeedbackComment requireNote(String commentId) {
         FeedbackComment comment = getOrThrow(commentId);
+        requireWritable(comment.getProject());
         if (comment.getParent() != null) {
             throw ApiException.badRequest("A reply is not resolved on its own; resolve the note it answers");
         }

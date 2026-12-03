@@ -41,4 +41,18 @@ public class Publication extends BaseEntity {
     @Column(name="attempts", nullable=false)
     @Builder.Default
     private Integer attempts = 0;
+
+    /** BR-NEW-E: set when the clip is withdrawn; the row stays, so the history stays. */
+    @Column(name="withdrawn_at")
+    private LocalDateTime withdrawnAt;
+
+    @Column(name="withdrawn_by", length=36)
+    private String withdrawnBy;
+
+    @Column(name="withdraw_reason", columnDefinition="text")
+    private String withdrawReason;
+
+    public boolean withdrawn() {
+        return withdrawnAt != null;
+    }
 }

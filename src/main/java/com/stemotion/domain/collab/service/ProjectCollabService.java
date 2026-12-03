@@ -62,6 +62,7 @@ public class ProjectCollabService {
     @Transactional
     public ProposalResponse propose(String workspaceId, ProposeRequest request, String userId) {
         access.requireWorkspaceRole(workspaceId, userId, Set.of(WorkspaceRole.WRITER));
+        scripts.requireWritableWorkspace(workspaceId);
         ProjectProposal saved = proposals.save(ProjectProposal.builder()
             .workspaceId(workspaceId).proposerId(userId).title(request.title().trim())
             .subject(request.subject()).gradeLevel(blankToNull(request.gradeLevel())).build());
@@ -81,6 +82,7 @@ public class ProjectCollabService {
         ProjectProposal proposal = proposals.lockById(proposalId).orElseThrow(() -> ApiException.notFound("Proposal", proposalId));
         access.requireLeaderOrAdmin(proposal.getWorkspaceId(), userId);
         requirePending(proposal);
+        // scripts.create locks the workspace and refuses a read-only one (BR-NEW-D).
         var created = scripts.create(proposal.getWorkspaceId(),
             new CreateScriptRequest(proposal.getTitle(), proposal.getSubject(), proposal.getGradeLevel(), null, List.of()),
             proposal.getProposerId());
@@ -100,6 +102,7 @@ public class ProjectCollabService {
         ProjectProposal proposal = proposals.lockById(proposalId).orElseThrow(() -> ApiException.notFound("Proposal", proposalId));
         access.requireLeaderOrAdmin(proposal.getWorkspaceId(), userId);
         requirePending(proposal);
+        scripts.requireWritableWorkspace(proposal.getWorkspaceId());
         proposal.setStatus(ProposalStatus.REJECTED);
         proposal.setDecisionReason(reason.trim());
         proposal.setDecidedBy(userId);
@@ -124,6 +127,7 @@ public class ProjectCollabService {
         ClipProject project = project(projectId);
         String workspaceId = project.getWorkspace().getId();
         if (!access.canRead(workspaceId, userId)) throw ApiException.forbidden("You are not a member of this workspace");
+        scripts.requireWritableWorkspace(project);
         if (!access.usesProjectRoles(projectId)) {
             throw new ApiException(HttpStatus.CONFLICT, "PROJECT_USES_WORKSPACE_ROLES",
                 "This project was created before project roles; its team follows the workspace roles");
@@ -134,7 +138,9 @@ public class ProjectCollabService {
         if (joins.existsByProjectIdAndUserIdAndStatus(projectId, userId, JoinRequestStatus.PENDING)) {
             throw new ApiException(HttpStatus.CONFLICT, "JOIN_REQUEST_PENDING", "Your request to join is already waiting for a Leader");
         }
-        ProjectJoinRequest saved = joins.save(ProjectJoinRequest.builder().projectId(projectId).userId(userId).role(role).build());
+        WorkspaceRole workspaceRole = requireWorkspaceRole(workspaceId, userId, role);
+        requireSameRoleAsBefore(projectId, userId, workspaceRole);
+        ProjectJoinRequest saved = joins.save(ProjectJoinRequest.builder().projectId(projectId).userId(userId).role(workspaceRole).build());
         return JoinRequestResponse.of(saved, project.getTitle(), names(List.of(userId)).get(userId));
     }
 
@@ -155,9 +161,13 @@ public class ProjectCollabService {
         ClipProject project = project(request.getProjectId());
         access.requireLeaderOrAdmin(project.getWorkspace().getId(), userId);
         requirePending(request);
+        scripts.requireWritableWorkspace(project);
+        // A request filed before BR-NEW-A may name another role than the workspace seat.
+        requireWorkspaceRole(project.getWorkspace().getId(), request.getUserId(), request.getRole());
+        requireSameRoleAsBefore(request.getProjectId(), request.getUserId(), request.getRole());
         ProjectMember member = members.findByProjectIdAndUserId(request.getProjectId(), request.getUserId())
-            .orElseGet(() -> ProjectMember.builder().projectId(request.getProjectId()).userId(request.getUserId()).build());
-        member.setRole(request.getRole());
+            .orElseGet(() -> ProjectMember.builder().projectId(request.getProjectId()).userId(request.getUserId())
+                .role(request.getRole()).build());
         member.setStatus(MemberStatus.ACTIVE);
         member.setRevokedBy(null);
         member.setRevokedAt(null);
@@ -175,6 +185,7 @@ public class ProjectCollabService {
         ClipProject project = project(request.getProjectId());
         access.requireLeaderOrAdmin(project.getWorkspace().getId(), userId);
         requirePending(request);
+        scripts.requireWritableWorkspace(project);
         request.setStatus(JoinRequestStatus.REJECTED);
         request.setReason(blankToNull(reason));
         request.setDecidedBy(userId);
@@ -188,6 +199,7 @@ public class ProjectCollabService {
     public ProjectTeamResponse revoke(String projectId, String memberUserId, String userId) {
         ClipProject project = project(projectId);
         access.requireLeaderOrAdmin(project.getWorkspace().getId(), userId);
+        scripts.requireWritableWorkspace(project);
         ProjectMember member = members.findByProjectIdAndUserId(projectId, memberUserId)
             .filter(ProjectMember::active)
             .orElseThrow(() -> ApiException.notFound("ProjectMember", memberUserId));
@@ -200,6 +212,40 @@ public class ProjectCollabService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * A revoked member comes back with the role they held in this project, never another one
+     * (BR-NEW-A, BR-32): revoking and asking again must not turn a writer into the reviewer of
+     * their own script.
+     */
+    private void requireSameRoleAsBefore(String projectId, String userId, WorkspaceRole role) {
+        members.findByProjectIdAndUserId(projectId, userId)
+            .filter(previous -> previous.getRole() != role)
+            .ifPresent(previous -> {
+                throw com.stemotion.domain.workspace.service.WorkspaceService.roleLocked(
+                    "This member held the " + previous.getRole() + " role in this project; they can only "
+                        + "rejoin with that role");
+            });
+    }
+
+    /**
+     * A project role is the member's workspace role (BR-NEW-A): someone seated as a Writer cannot
+     * join a project as its Reviewer. Returns the workspace role; a requested role that differs is
+     * 409 ROLE_LOCKED, and without an active seat there is no role to join with (403).
+     */
+    private WorkspaceRole requireWorkspaceRole(String workspaceId, String userId, WorkspaceRole requested) {
+        WorkspaceRole seat = access.memberships(userId).stream()
+            .filter(m -> m.active() && m.workspaceId().equals(workspaceId))
+            .map(com.stemotion.core.security.Membership::role)
+            .findFirst()
+            .orElseThrow(() -> ApiException.forbidden(
+                "Joining a project needs an active seat in its workspace; the project role is the workspace role"));
+        if (requested != null && requested != seat) {
+            throw com.stemotion.domain.workspace.service.WorkspaceService.roleLocked(
+                "Your workspace role is " + seat + "; you can only join a project as " + seat);
+        }
+        return seat;
+    }
 
     private ClipProject project(String projectId) {
         return projects.findById(projectId).orElseThrow(() -> ApiException.notFound("Script", projectId));

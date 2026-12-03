@@ -202,6 +202,11 @@ public final class ProductionDtos {
             );
         }
 
+        /** BR-NEW-E: the same record without its LMS embed code, for a withdrawn clip. */
+        public PublishResponse withoutEmbedCode() {
+            return new PublishResponse(id, projectId, null, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId);
+        }
+
         public static PublishResponse from(com.stemotion.domain.production.entity.Publication pub) {
             return new PublishResponse(
                 pub.getId(),
@@ -215,6 +220,31 @@ public final class ProductionDtos {
             );
         }
     }
+
+    // ------------------------------------------------------------- withdrawal
+
+    /** BR-NEW-E: the reason is required; the service answers 400 WITHDRAW_REASON_REQUIRED without it. */
+    public record WithdrawRequest(String reason) {}
+
+    /**
+     * One publication after the withdrawal. manualActionRequired: a YouTube video exists (or may
+     * still appear from an upload in flight) and must be removed by hand on the channel, because the
+     * connected scope cannot delete or hide it.
+     */
+    public record WithdrawnPublication(
+        String platform,
+        String uploadStatus,
+        String externalUrl,
+        boolean manualActionRequired
+    ) {}
+
+    public record WithdrawResponse(
+        String projectId,
+        com.stemotion.core.enums.StemEnums.VideoStatus videoStatus,
+        LocalDateTime withdrawnAt,
+        String reason,
+        List<WithdrawnPublication> publications
+    ) {}
 
     // --------------------------------------------------------------- template
 

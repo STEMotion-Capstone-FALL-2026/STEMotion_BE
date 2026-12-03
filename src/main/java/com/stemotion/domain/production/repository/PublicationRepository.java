@@ -8,10 +8,23 @@ public interface PublicationRepository extends JpaRepository<Publication,String>
     Optional<Publication> findByProjectIdAndPlatform(String projectId,Publication.Platform platform);
     boolean existsByProjectIdAndPlatform(String projectId,Publication.Platform platform);
 
+    /** BR-NEW-E: the publications of a project, row-locked, in a stable order. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select pub from Publication pub where pub.project.id = :projectId order by pub.platform")
+    java.util.List<Publication> lockByProjectId(@org.springframework.data.repository.query.Param("projectId") String projectId);
+
+    /**
+     * One publication, row-locked: the YouTube worker writes its result under this lock, so a
+     * withdrawal committed meanwhile is seen and never overwritten.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select pub from Publication pub where pub.id = :id")
+    Optional<Publication> lockById(@org.springframework.data.repository.query.Param("id") String id);
+
     /** Library rows: publication, clip, project, owner and workspace in one query, newest project first. */
     String LIBRARY = "select pub from Publication pub join fetch pub.clip join fetch pub.project p "
         + "join fetch p.owner join fetch p.workspace where pub.platform = :platform and p.videoStatus = :published "
-        + "and (p.archived is null or p.archived = false) ";
+        + "and (p.archived is null or p.archived = false) and pub.withdrawnAt is null ";
 
     /**
      * Same rows as LIBRARY (the clip join excludes publications without a clip) with optional
@@ -20,12 +33,14 @@ public interface PublicationRepository extends JpaRepository<Publication,String>
      */
     String LIBRARY_FROM = "from Publication pub join pub.clip clip join pub.project p "
         + "where pub.platform = :platform and p.videoStatus = :published and (p.archived is null or p.archived = false) "
+        + "and pub.withdrawnAt is null "
         + "and (:anySubject = true or p.subject = :subject) "
         + "and (:anyGrade = true or lower(p.gradeLevel) = :grade) ";
 
     @org.springframework.data.jpa.repository.Query(value = "select pub from Publication pub join fetch pub.clip join fetch pub.project p "
             + "join fetch p.owner join fetch p.workspace "
             + "where pub.platform = :platform and p.videoStatus = :published and (p.archived is null or p.archived = false) "
+            + "and pub.withdrawnAt is null "
             + "and (:anySubject = true or p.subject = :subject) "
             + "and (:anyGrade = true or lower(p.gradeLevel) = :grade) order by p.createdAt desc",
         countQuery = "select count(pub) " + LIBRARY_FROM)
@@ -37,7 +52,8 @@ public interface PublicationRepository extends JpaRepository<Publication,String>
 
     /** Subjects present in the library, without loading the rows. */
     @org.springframework.data.jpa.repository.Query("select distinct p.subject from Publication pub join pub.clip clip join pub.project p "
-        + "where pub.platform = :platform and p.videoStatus = :published and (p.archived is null or p.archived = false)")
+        + "where pub.platform = :platform and p.videoStatus = :published and (p.archived is null or p.archived = false) "
+        + "and pub.withdrawnAt is null")
     java.util.List<com.stemotion.core.enums.StemEnums.StemSubject> findLibrarySubjects(
         @org.springframework.data.repository.query.Param("platform") Publication.Platform platform,
         @org.springframework.data.repository.query.Param("published") com.stemotion.core.enums.StemEnums.VideoStatus published);
@@ -45,7 +61,7 @@ public interface PublicationRepository extends JpaRepository<Publication,String>
     /** Grade levels present in the library, without loading the rows. */
     @org.springframework.data.jpa.repository.Query("select distinct p.gradeLevel from Publication pub join pub.clip clip join pub.project p "
         + "where pub.platform = :platform and p.videoStatus = :published and (p.archived is null or p.archived = false) "
-        + "and p.gradeLevel is not null")
+        + "and pub.withdrawnAt is null and p.gradeLevel is not null")
     java.util.List<String> findLibraryGrades(@org.springframework.data.repository.query.Param("platform") Publication.Platform platform,
         @org.springframework.data.repository.query.Param("published") com.stemotion.core.enums.StemEnums.VideoStatus published);
 

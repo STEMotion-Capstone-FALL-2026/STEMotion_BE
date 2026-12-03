@@ -1,0 +1,419 @@
+package com.stemotion.domain.production;
+
+import com.stemotion.core.enums.StemEnums.MemberStatus;
+import com.stemotion.core.enums.StemEnums.SceneType;
+import com.stemotion.core.enums.StemEnums.ScriptStatus;
+import com.stemotion.core.enums.StemEnums.StemSubject;
+import com.stemotion.core.enums.StemEnums.VideoStatus;
+import com.stemotion.core.exception.ApiException;
+import com.stemotion.core.security.WorkspaceAccess;
+import com.stemotion.domain.auth.entity.SystemRole;
+import com.stemotion.domain.auth.entity.User;
+import com.stemotion.domain.auth.repository.UserRepository;
+import com.stemotion.domain.auth.service.AuthService;
+import com.stemotion.domain.collab.repository.ContributionEventRepository;
+import com.stemotion.domain.collab.repository.ProjectMemberRepository;
+import com.stemotion.domain.collab.service.ContributionService;
+import com.stemotion.domain.production.dto.ProductionDtos.WithdrawRequest;
+import com.stemotion.domain.production.dto.ProductionDtos.WithdrawResponse;
+import com.stemotion.domain.production.dto.ProductionDtos.WithdrawnPublication;
+import com.stemotion.domain.production.entity.Publication;
+import com.stemotion.domain.production.repository.PublicationRepository;
+import com.stemotion.domain.production.repository.PublishRecordRepository;
+import com.stemotion.domain.production.repository.RenderJobRepository;
+import com.stemotion.domain.production.service.PublicationWithdrawalService;
+import com.stemotion.domain.project.entity.ClipProject;
+import com.stemotion.domain.project.entity.ProjectStatus;
+import com.stemotion.domain.project.repository.ClipProjectRepository;
+import com.stemotion.domain.project.repository.StatusHistoryRepository;
+import com.stemotion.domain.project.service.StatusHistoryService;
+import com.stemotion.domain.review.repository.FeedbackCommentRepository;
+import com.stemotion.domain.script.entity.Scene;
+import com.stemotion.domain.script.entity.ScriptVersion;
+import com.stemotion.domain.script.mapper.SceneMapper;
+import com.stemotion.domain.script.mapper.ScenePropsValidator;
+import com.stemotion.domain.script.repository.SceneRepository;
+import com.stemotion.domain.script.repository.ScriptVersionRepository;
+import com.stemotion.domain.script.service.ScriptService;
+import com.stemotion.domain.workspace.entity.Workspace;
+import com.stemotion.domain.workspace.entity.WorkspaceMember;
+import com.stemotion.domain.workspace.entity.WorkspaceRole;
+import com.stemotion.domain.workspace.repository.WorkspaceMemberRepository;
+import com.stemotion.domain.workspace.repository.WorkspaceRepository;
+import com.stemotion.domain.workspace.service.WorkspaceService;
+import com.stemotion.domain.youtube.config.YoutubeProperties;
+import com.stemotion.domain.youtube.repository.YoutubeChannelConnectionRepository;
+import com.stemotion.domain.youtube.service.TokenEncryptionService;
+import com.stemotion.domain.youtube.service.YoutubeUploadService;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import javax.sql.DataSource;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * BR-NEW-E on a real Postgres built by the Flyway migrations (V31 included): a published clip is
+ * withdrawn with a reason by a Reviewer of the project, the Leader or an Admin; WITHDRAWN is final;
+ * the publication rows stay and carry who, when and why; the library drops the clip; a YouTube
+ * video is flagged for removal by hand, including one whose upload was still in flight.
+ */
+@DataJpaTest(properties = {
+    "spring.flyway.enabled=true",
+    "spring.flyway.locations=classpath:db/migration,classpath:db/auth-v2-e2e",
+    "spring.jpa.hibernate.ddl-auto=validate",
+    "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect"
+})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Transactional(propagation = Propagation.NOT_SUPPORTED) // each call commits its own transaction
+class PublicationWithdrawalPostgresTest {
+
+    private static EmbeddedPostgres postgres;
+
+    private static synchronized EmbeddedPostgres postgres() throws Exception {
+        if (postgres == null) postgres = EmbeddedPostgres.builder().start();
+        return postgres;
+    }
+
+    @AfterAll
+    static void stop() throws Exception {
+        if (postgres != null) postgres.close();
+        postgres = null;
+    }
+
+    @TestConfiguration
+    static class Pg {
+        @Bean
+        DataSource dataSource() throws Exception {
+            return postgres().getDatabase("postgres", "postgres", Map.of("stringtype", "unspecified"));
+        }
+    }
+
+    @Autowired PlatformTransactionManager transactions;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired UserRepository users;
+    @Autowired WorkspaceRepository workspaces;
+    @Autowired WorkspaceMemberRepository seats;
+    @Autowired ClipProjectRepository projects;
+    @Autowired ScriptVersionRepository versions;
+    @Autowired SceneRepository scenes;
+    @Autowired RenderJobRepository jobs;
+    @Autowired FeedbackCommentRepository comments;
+    @Autowired ProjectMemberRepository projectMembers;
+    @Autowired ContributionEventRepository events;
+    @Autowired StatusHistoryRepository history;
+    @Autowired PublicationRepository publications;
+    @Autowired PublishRecordRepository records;
+
+    TransactionTemplate tx;
+    WorkspaceAccess access;
+    StatusHistoryService statuses;
+    ScriptService scripts;
+    PublicationWithdrawalService withdrawals;
+    User admin, writer, reviewer, producer, leader, outsider;
+    Workspace ws;
+
+    @BeforeEach
+    void wire() {
+        tx = new TransactionTemplate(transactions);
+        access = new WorkspaceAccess(users, seats, projects, jobs, comments, projectMembers);
+        AuthService auth = mock(AuthService.class);
+        when(auth.findUserOrThrow(anyString())).thenAnswer(inv -> users.findById(inv.getArgument(0)).orElseThrow());
+        statuses = new StatusHistoryService(history);
+        WorkspaceService workspaceService = new WorkspaceService(workspaces, seats, projects, users);
+        scripts = new ScriptService(projects, versions, scenes,
+            new SceneMapper(new com.fasterxml.jackson.databind.ObjectMapper(), new ScenePropsValidator()),
+            auth, workspaceService, statuses, access);
+        withdrawals = new PublicationWithdrawalService(scripts, projects, publications, statuses, auth);
+        ReflectionTestUtils.setField(withdrawals, "contributions", new ContributionService(events, access, users));
+
+        admin = user("admin", SystemRole.ADMIN);
+        writer = user("writer", SystemRole.USER);
+        reviewer = user("reviewer", SystemRole.USER);
+        producer = user("producer", SystemRole.USER);
+        leader = user("leader", SystemRole.USER);
+        outsider = user("outsider", SystemRole.USER);
+        ws = workspaces.save(Workspace.builder().name("Withdrawal " + UUID.randomUUID()).createdBy(admin).build());
+        seat(writer, WorkspaceRole.WRITER, false);
+        seat(reviewer, WorkspaceRole.REVIEWER, false);
+        seat(producer, WorkspaceRole.PRODUCER, false);
+        // D08: the Leader also writes; the Leader flag, not the role, lets them withdraw.
+        seat(leader, WorkspaceRole.WRITER, true);
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: a published clip is withdrawn with its reason; rows stay, history and contribution are written, the library drops it")
+    void aPublishedClipIsWithdrawnWithItsReasonAndHistory() {
+        String project = published();
+        String clip = clipOf(project);
+        String library = publication(project, clip, "INTERNAL_LIBRARY", null, null);
+        String youtube = publication(project, clip, "YOUTUBE", "UPLOADED", "https://www.youtube.com/watch?v=TEST_ONLY");
+        assertThat(libraryCount()).isEqualTo(1);
+
+        WithdrawResponse response = tx.execute(s -> withdrawals.withdraw(project,
+            new WithdrawRequest("  Sai công thức ở cảnh 3  "), reviewer.getId()));
+
+        assertThat(response.videoStatus()).isEqualTo(VideoStatus.WITHDRAWN);
+        assertThat(response.reason()).isEqualTo("Sai công thức ở cảnh 3");
+        WithdrawnPublication onYoutube = response.publications().stream()
+            .filter(p -> p.platform().equals("YOUTUBE")).findFirst().orElseThrow();
+        WithdrawnPublication inLibrary = response.publications().stream()
+            .filter(p -> p.platform().equals("INTERNAL_LIBRARY")).findFirst().orElseThrow();
+        assertThat(onYoutube.uploadStatus()).isEqualTo(PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED);
+        assertThat(onYoutube.externalUrl()).isEqualTo("https://www.youtube.com/watch?v=TEST_ONLY");
+        assertThat(onYoutube.manualActionRequired()).isTrue();
+        assertThat(inLibrary.manualActionRequired()).isFalse();
+
+        assertThat(jdbc.queryForObject("select video_status from clip_projects where id = ?", String.class, project))
+            .isEqualTo("WITHDRAWN");
+        // Both rows are kept (UNIQUE(project_id, platform) still holds), each with who, when and why.
+        List<Map<String, Object>> rows = jdbc.queryForList(
+            "select id::text as id, withdrawn_at, withdrawn_by, withdraw_reason, upload_status from publications where project_id = ?", project);
+        assertThat(rows).hasSize(2);
+        assertThat(rows).allSatisfy(row -> {
+            assertThat(row.get("withdrawn_at")).isNotNull();
+            assertThat(row.get("withdrawn_by")).isEqualTo(reviewer.getId());
+            assertThat(row.get("withdraw_reason")).isEqualTo("Sai công thức ở cảnh 3");
+        });
+        assertThat(rows.stream().filter(r -> r.get("id").equals(youtube)).findFirst().orElseThrow().get("upload_status"))
+            .isEqualTo("WITHDRAW_MANUAL_REQUIRED");
+        assertThat(rows.stream().filter(r -> r.get("id").equals(library)).findFirst().orElseThrow().get("upload_status"))
+            .isNull();
+
+        // History: a PIPELINE_TRANSITION PUBLISHED -> WITHDRAWN with the reason and the actor (decision e).
+        Map<String, Object> event = jdbc.queryForMap("select event_type, from_status, to_status, reason, changed_by "
+            + "from status_histories where project_id = ? and to_status = 'WITHDRAWN'", project);
+        assertThat(event.get("event_type")).isEqualTo("PIPELINE_TRANSITION");
+        assertThat(event.get("from_status")).isEqualTo("PUBLISHED");
+        assertThat(event.get("reason")).isEqualTo("Sai công thức ở cảnh 3");
+        assertThat(event.get("changed_by")).isEqualTo(reviewer.getId());
+        Integer contributions = jdbc.queryForObject("select count(*) from contribution_events where project_id = ? "
+            + "and event_type = 'PUBLICATION_WITHDRAWN' and actor_id = ?", Integer.class, project, reviewer.getId());
+        assertThat(contributions).isEqualTo(1);
+
+        // The internal library no longer lists, finds or offers filters for the clip.
+        assertThat(libraryCount()).isZero();
+        Boolean entryFound = tx.execute(s -> publications.findLibraryEntry(project,
+            Publication.Platform.INTERNAL_LIBRARY, VideoStatus.PUBLISHED).isPresent());
+        assertThat(entryFound).isFalse();
+        List<StemSubject> subjects = tx.execute(s -> publications.findLibrarySubjects(
+            Publication.Platform.INTERNAL_LIBRARY, VideoStatus.PUBLISHED));
+        assertThat(subjects).isEmpty();
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: a reason is required, and nothing changes without one")
+    void aReasonIsRequired() {
+        String project = published();
+        publication(project, clipOf(project), "INTERNAL_LIBRARY", null, null);
+
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, null, reviewer.getId())), 400,
+            PublicationWithdrawalService.REASON_REQUIRED);
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest(null), reviewer.getId())), 400,
+            PublicationWithdrawalService.REASON_REQUIRED);
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("   "), reviewer.getId())), 400,
+            PublicationWithdrawalService.REASON_REQUIRED);
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("x".repeat(2001)), reviewer.getId())),
+            400, PublicationWithdrawalService.REASON_REQUIRED);
+
+        assertThat(jdbc.queryForObject("select video_status from clip_projects where id = ?", String.class, project))
+            .isEqualTo("PUBLISHED");
+        assertThat(jdbc.queryForObject("select count(*) from publications where project_id = ? and withdrawn_at is not null",
+            Integer.class, project)).isZero();
+        assertThat(libraryCount()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: only a published clip is withdrawn, once; WITHDRAWN only leads to archiving")
+    void onlyAPublishedClipIsWithdrawnAndOnlyOnce() {
+        String approved = published();
+        jdbc.update("update clip_projects set video_status = 'APPROVED' where id = ?", approved);
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(approved, new WithdrawRequest("Sai"), admin.getId())), 409,
+            PublicationWithdrawalService.NOT_PUBLISHED);
+
+        String project = published();
+        tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Sai số liệu"), admin.getId()));
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Lần nữa"), admin.getId())), 409,
+            PublicationWithdrawalService.WITHDRAWN);
+        ProjectStatus pipeline = tx.execute(s -> projects.findById(project).orElseThrow().getPipelineStatus());
+        assertThat(pipeline).isEqualTo(ProjectStatus.WITHDRAWN);
+
+        // The way to fix a withdrawn clip: archive the project (and start a new one).
+        tx.executeWithoutResult(s -> scripts.delete(project, writer.getId()));
+        ProjectStatus archived = tx.execute(s -> projects.findById(project).orElseThrow().getPipelineStatus());
+        assertThat(archived).isEqualTo(ProjectStatus.ARCHIVED);
+        assertCode(() -> tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Sai"), admin.getId())), 409, null);
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: a Reviewer of the project, the Leader and an Admin withdraw; the Writer, the Producer and outsiders do not")
+    void whoMayWithdraw() {
+        String project = published();
+        assertThat(access.canWithdrawPublication(project, reviewer.getId())).isTrue();
+        assertThat(access.canWithdrawPublication(project, leader.getId())).isTrue();
+        assertThat(access.canWithdrawPublication(project, admin.getId())).isTrue();
+        assertThat(access.canWithdrawPublication(project, writer.getId())).isFalse();
+        assertThat(access.canWithdrawPublication(project, producer.getId())).isFalse();
+        assertThat(access.canWithdrawPublication(project, outsider.getId())).isFalse();
+        // A missing project is left to the service (404), not refused here as 403.
+        assertThat(access.canWithdrawPublication(UUID.randomUUID().toString(), writer.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: an upload in flight is settled by the worker as withdrawn: on the channel → by hand; never started → nothing to do")
+    void anUploadInFlightIsSettledAsWithdrawn() {
+        String uploading = published();
+        String uploadingPub = publication(uploading, clipOf(uploading), "YOUTUBE", "UPLOADING", null);
+        String pending = published();
+        String pendingPub = publication(pending, clipOf(pending), "YOUTUBE", "PENDING", null);
+        String failed = published();
+        String failedPub = publication(failed, clipOf(failed), "YOUTUBE", "FAILED", null);
+
+        WithdrawResponse inFlight = tx.execute(s -> withdrawals.withdraw(uploading, new WithdrawRequest("Sai"), reviewer.getId()));
+        tx.execute(s -> withdrawals.withdraw(pending, new WithdrawRequest("Sai"), reviewer.getId()));
+        WithdrawResponse nothingUploaded = tx.execute(s -> withdrawals.withdraw(failed, new WithdrawRequest("Sai"), reviewer.getId()));
+        // While the worker still holds the upload, the response already warns about the channel.
+        assertThat(inFlight.publications().get(0).uploadStatus()).isEqualTo("UPLOADING");
+        assertThat(inFlight.publications().get(0).manualActionRequired()).isTrue();
+        assertThat(nothingUploaded.publications().get(0).uploadStatus()).isEqualTo(PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+        assertThat(nothingUploaded.publications().get(0).manualActionRequired()).isFalse();
+
+        // The interrupted-upload sweep settles both under the row lock, without losing the withdrawal.
+        YoutubeUploadService worker = new YoutubeUploadService(mock(YoutubeProperties.class), mock(TokenEncryptionService.class),
+            mock(YoutubeChannelConnectionRepository.class), publications, records, projects, tx,
+            new com.fasterxml.jackson.databind.ObjectMapper());
+        worker.cleanupStaleUploads(LocalDateTime.now().plusMinutes(1));
+
+        assertThat(uploadStatus(uploadingPub)).isEqualTo(PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED);
+        assertThat(uploadStatus(pendingPub)).isEqualTo(PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+        assertThat(uploadStatus(failedPub)).isEqualTo(PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+        Integer stillWithdrawn = jdbc.queryForObject("select count(*) from publications where id::text in (?, ?, ?) "
+            + "and withdrawn_at is not null", Integer.class, uploadingPub, pendingPub, failedPub);
+        assertThat(stillWithdrawn).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: V31 lets the database hold WITHDRAWN and PUBLICATION_WITHDRAWN, and nothing else new")
+    void theDatabaseAcceptsTheNewValuesOnly() {
+        String project = published();
+        jdbc.update("update clip_projects set video_status = 'WITHDRAWN' where id = ?", project);
+        assertThatThrownBy(() -> jdbc.update("update clip_projects set video_status = 'REVOKED' where id = ?", project))
+            .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("insert into contribution_events(id, project_id, actor_id, project_role, event_type) "
+            + "values (?, ?, ?, 'REVIEWER', 'UNPUBLISHED')", UUID.randomUUID().toString(), project, reviewer.getId()))
+            .isInstanceOf(DataIntegrityViolationException.class);
+        Integer constraints = jdbc.queryForObject("select count(*) from pg_constraint where conname in "
+            + "('clip_projects_video_status_check', 'status_histories_from_check', 'status_histories_to_check', 'ck_contribution_type')",
+            Integer.class);
+        assertThat(constraints).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The hand-applied production scripts V30 and V31 run cleanly, twice, on a database that already has them")
+    void theProductionScriptsAreSafeToRunAgain() {
+        String project = published();
+        jdbc.update("update clip_projects set video_status = 'WITHDRAWN' where id = ?", project);
+        for (int run = 0; run < 2; run++) {
+            for (String script : List.of("V30_apply_production.sql", "V31_apply_production.sql")) {
+                var populator = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                    new org.springframework.core.io.FileSystemResource("docs/business-hardening/" + script));
+                populator.setSeparator(org.springframework.jdbc.datasource.init.ScriptUtils.EOF_STATEMENT_SEPARATOR);
+                populator.execute(jdbc.getDataSource());
+            }
+        }
+        assertThat(jdbc.queryForObject("select video_status from clip_projects where id = ?", String.class, project))
+            .isEqualTo("WITHDRAWN");
+        Integer checks = jdbc.queryForObject("select count(*) from pg_constraint c join pg_attribute a "
+            + "on a.attrelid = c.conrelid and a.attnum = c.conkey[1] where c.contype = 'c' and array_length(c.conkey, 1) = 1 "
+            + "and c.conrelid = 'clip_projects'::regclass and a.attname = 'video_status'", Integer.class);
+        assertThat(checks).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select confdeltype::text from pg_constraint where contype = 'f' "
+            + "and conrelid = 'clip_projects'::regclass and confrelid = 'workspaces'::regclass", String.class)).isEqualTo("r");
+    }
+
+    // ------------------------------------------------------------------ fixtures
+
+    /** A project whose approved script produced a clip that reached PUBLISHED. */
+    private String published() {
+        return tx.execute(s -> {
+            ClipProject project = projects.save(ClipProject.builder().title("Clip " + UUID.randomUUID())
+                .subject(StemSubject.Physics).owner(writer).workspace(ws)
+                .scriptStatus(ScriptStatus.APPROVED).videoStatus(VideoStatus.PUBLISHED).build());
+            ScriptVersion version = versions.save(ScriptVersion.builder().versionNo(1).title(project.getTitle())
+                .status(ScriptStatus.APPROVED).isCurrent(true).project(project).createdBy(writer).build());
+            scenes.save(Scene.builder().scriptVersion(version).sceneType(SceneType.TITLE_HERO).title("Mở đầu")
+                .narration("Lời dẫn").props("{}").orderNo(1).build());
+            return project.getId();
+        });
+    }
+
+    private String clipOf(String project) {
+        String version = jdbc.queryForObject("select id from script_versions where project_id = ?", String.class, project);
+        String job = UUID.randomUUID().toString();
+        String clip = UUID.randomUUID().toString();
+        jdbc.update("insert into render_jobs(id, created_at, updated_at, project_id, version_id, requested_by, status, resolution, fps) "
+            + "values (?, current_timestamp, current_timestamp, ?, ?, ?, 'COMPLETED', 'RES_1080P', 30)", job, project, version, producer.getId());
+        jdbc.update("insert into clips(id, render_job_id, video_url) values (?::uuid, ?, ?)", clip, job,
+            "https://127.0.0.1/TEST_ONLY-not-real.mp4");
+        return clip;
+    }
+
+    private String publication(String project, String clip, String platform, String uploadStatus, String externalUrl) {
+        String id = UUID.randomUUID().toString();
+        jdbc.update("insert into publications(id, clip_id, publisher_id, platform, project_id, upload_status, external_url, "
+            + "published_at, updated_at) values (?::uuid, ?::uuid, ?, ?, ?, ?, ?, now(), current_timestamp - interval '1 hour')",
+            id, clip, producer.getId(), platform, project, uploadStatus, externalUrl);
+        return id;
+    }
+
+    private long libraryCount() {
+        Long count = tx.execute(s -> publications.findLibrary(Publication.Platform.INTERNAL_LIBRARY, VideoStatus.PUBLISHED,
+            true, StemSubject.Physics, true, "", Pageable.unpaged()).getTotalElements());
+        return count == null ? -1 : count;
+    }
+
+    private String uploadStatus(String publication) {
+        return jdbc.queryForObject("select upload_status from publications where id::text = ?", String.class, publication);
+    }
+
+    private User user(String name, SystemRole role) {
+        return users.save(User.builder().fullName(name).email(name + "-" + UUID.randomUUID() + "@test.invalid")
+            .systemRole(role).status(User.UserStatus.ACTIVE).build());
+    }
+
+    private WorkspaceMember seat(User user, WorkspaceRole role, boolean leader) {
+        return seats.save(WorkspaceMember.builder().workspace(ws).user(user).role(role).isLeader(leader)
+            .status(MemberStatus.ACTIVE).build());
+    }
+
+    private static void assertCode(Runnable call, int status, String code) {
+        assertThatThrownBy(call::run).isInstanceOfSatisfying(ApiException.class, ex -> {
+            assertThat(ex.getStatus().value()).isEqualTo(status);
+            if (code != null) assertThat(ex.getCode()).isEqualTo(code);
+        });
+    }
+}

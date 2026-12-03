@@ -100,6 +100,29 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
 
     long countByWorkspaceId(String workspaceId);
 
+    long countByWorkspaceIdAndVideoStatus(String workspaceId, VideoStatus videoStatus);
+
+    /** Status of a workspace (BR-NEW-D), for checks that hold no Workspace entity. */
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+        "select status from workspaces where cast(id as text) = :workspaceId")
+    java.util.Optional<String> workspaceStatus(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+
+    /** Status of the workspace a project belongs to (BR-NEW-D). */
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+        "select w.status from clip_projects p join workspaces w on cast(w.id as text) = cast(p.workspace_id as text) "
+            + "where cast(p.id as text) = :projectId")
+    java.util.Optional<String> workspaceStatusOfProject(@org.springframework.data.repository.query.Param("projectId") String projectId);
+
+    /**
+     * Locks every project of a workspace (BR-NEW-D) before its status changes, in id order and
+     * before the workspace row, which keeps the lock order project, workspace used everywhere: a
+     * write already holding one of these projects finishes first, and one that comes after reads
+     * the new status.
+     */
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+        "select cast(id as text) from clip_projects where cast(workspace_id as text) = :workspaceId order by id for update")
+    List<String> lockIdsOfWorkspace(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+
     /** Projects per subject: rows of (subject, count). */
     @org.springframework.data.jpa.repository.Query("select p.subject, count(p) from ClipProject p group by p.subject")
     List<Object[]> countBySubject();
@@ -108,6 +131,23 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
     @org.springframework.data.jpa.repository.Query("select p.workspace.id, count(p) from ClipProject p where p.workspace.id in :ids group by p.workspace.id")
     List<Object[]> countByWorkspaceIds(@org.springframework.data.repository.query.Param("ids") java.util.Collection<String> ids);
 
+
+    /**
+     * SELECT ... FOR UPDATE on one project: the lock every change of scriptStatus, videoStatus or
+     * archived takes first, so two decisions on a project run one after the other (BR-NEW-C).
+     * Must be the first load of the project in the transaction, or the managed copy stays stale.
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from ClipProject p where p.id = :id")
+    java.util.Optional<ClipProject> lockById(@Param("id") String id);
+
+    /**
+     * Bounds how long this transaction waits for a row lock (SET LOCAL lock_timeout). Hibernate's
+     * lock-timeout hint is ignored on PostgreSQL except for NOWAIT, so the bound is set here; it
+     * ends with the transaction, which keeps it safe behind the Supabase transaction pooler.
+     */
+    @Query(value = "select set_config('lock_timeout', :timeout, true)", nativeQuery = true)
+    String setLocalLockTimeout(@Param("timeout") String timeout);
 
     /** Frees a project whose render could not be handed to the worker; runs after the start request committed. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)

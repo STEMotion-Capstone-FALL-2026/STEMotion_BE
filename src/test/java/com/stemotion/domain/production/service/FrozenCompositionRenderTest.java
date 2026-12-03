@@ -57,7 +57,7 @@ class FrozenCompositionRenderTest {
             .scriptStatus(ScriptStatus.APPROVED).videoStatus(VideoStatus.APPROVED).build();
         project.setId("project");
         version = new ScriptVersion();
-        when(scripts.getOrThrow("project")).thenReturn(project);
+        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.lockOrThrow("project")).thenReturn(project);
         when(scripts.currentVersion(project)).thenReturn(version);
         Composition composition = Composition.builder().revision(4).visualTheme("cyber").scenes("[]").build();
         Map<String, Object> scene = new LinkedHashMap<>(Map.of("id", "s1", "type", "TITLE_HERO", "title", "Ohm",
@@ -93,7 +93,7 @@ class FrozenCompositionRenderTest {
         RenderJob job = RenderJob.builder().project(project).scriptVersion(version).status(RenderStatus.PROCESSING)
             .progress(50).attemptCount(1).build();
         job.setId("job");
-        when(jobs.findById("job")).thenReturn(Optional.of(job));
+        when(jobs.findById("job")).thenReturn(Optional.of(job));when(jobs.findProjectIdById("job")).thenReturn(Optional.of("project"));
         service.applyCallback("key", new RenderCallbackRequest("job", RenderStatus.COMPLETED, 100, "Done",
             "https://videos/clip.mp4", null));
         assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.APPROVED);

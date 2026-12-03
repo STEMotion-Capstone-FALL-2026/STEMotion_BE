@@ -286,6 +286,7 @@ public class YoutubePublishAcceptanceTest {
         when(authService.findUserOrThrow(anyString())).thenAnswer(inv -> users.findById(inv.getArgument(0)).orElseThrow());
         when(clipQaService.run(anyString())).thenAnswer(inv -> new QaReport(inv.getArgument(0), true, 0, 0, List.of()));
         when(scriptService.getOrThrow(anyString())).thenAnswer(inv -> projects.findById(inv.getArgument(0)).orElseThrow());
+        when(scriptService.lockOrThrow(anyString())).thenAnswer(inv -> projects.findById(inv.getArgument(0)).orElseThrow());
         when(scriptService.currentVersion(any())).thenAnswer(inv -> versions.findById(versionId).orElseThrow());
 
         tx.executeWithoutResult(status -> {
@@ -815,6 +816,14 @@ public class YoutubePublishAcceptanceTest {
             // V28 (collaboration, 22/11/2026) is applied by script so that only V27 is missing here.
             new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                 new org.springframework.core.io.ClassPathResource("db/migration/V28__collaboration_and_ai_settings.sql")).execute(ds);
+            // V30 (workspace lifecycle) and V31 (publication withdrawal), 03/12/2026, too; their DO
+            // blocks are sent whole, not split on ";".
+            for (String later : List.of("V30__workspace_lifecycle.sql", "V31__publication_withdrawal.sql")) {
+                org.springframework.jdbc.datasource.init.ResourceDatabasePopulator script = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                    new org.springframework.core.io.ClassPathResource("db/migration/" + later));
+                script.setSeparator(org.springframework.jdbc.datasource.init.ScriptUtils.EOF_STATEMENT_SEPARATOR);
+                script.execute(ds);
+            }
 
             // Try validating JPA schema without V27 -> must fail because publications table is missing V27 columns
             org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean emfb =

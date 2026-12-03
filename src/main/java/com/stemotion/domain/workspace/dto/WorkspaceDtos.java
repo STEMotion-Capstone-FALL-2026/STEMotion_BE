@@ -5,6 +5,7 @@ import com.stemotion.domain.workspace.entity.WorkspaceRole;
 import com.fasterxml.jackson.annotation.JsonAlias;
 
 import com.stemotion.core.enums.StemEnums.MemberStatus;
+import com.stemotion.core.enums.StemEnums.WorkspaceStatus;
 import com.stemotion.domain.auth.entity.User;
 import com.stemotion.domain.workspace.entity.WorkspaceMember;
 import jakarta.validation.constraints.NotBlank;
@@ -37,7 +38,20 @@ public final class WorkspaceDtos {
         long membersCount,
         long activeProjects,
         WorkspaceRole myRole,
-        Boolean isLeader
+        Boolean isLeader,
+        WorkspaceStatus status,
+        String statusReason,
+        java.time.LocalDateTime statusChangedAt
+    ) {}
+
+    /**
+     * BR-NEW-D, administrators only. A reason is required for INACTIVE, ARCHIVED and for
+     * reopening an ARCHIVED workspace; INACTIVE back to ACTIVE may leave it out.
+     */
+    public record ChangeWorkspaceStatusRequest(
+        @NotNull(message = "status is required")
+        WorkspaceStatus status,
+        String reason
     ) {}
 
     public record AddMemberRequest(

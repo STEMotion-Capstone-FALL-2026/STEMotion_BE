@@ -78,6 +78,18 @@ public class WorkspaceAccess {
         return project(projectId).flatMap(ref -> activeSeat(ref.workspaceId(), userId)).map(Membership::role);
     }
 
+    /** BR-NEW-D: 409 WORKSPACE_READ_ONLY when the workspace is INACTIVE or ARCHIVED. */
+    public void requireWritableWorkspace(String workspaceId) {
+        com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceId,
+            projects.workspaceStatus(workspaceId).orElseThrow(() -> ApiException.notFound("Workspace", workspaceId)));
+    }
+
+    /** BR-NEW-D for a write that starts from a project. */
+    public void requireWritableProject(String projectId) {
+        com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceOf(projectId),
+            projects.workspaceStatusOfProject(projectId).orElseThrow(() -> ApiException.notFound("Script", projectId)));
+    }
+
     public String workspaceOf(String projectId) {
         return project(projectId).map(ProjectRef::workspaceId).orElseThrow(() -> ApiException.notFound("Script", projectId));
     }
@@ -134,6 +146,18 @@ public class WorkspaceAccess {
         if (isAdmin(userId)) return true;
         return project(projectId)
             .map(ref -> ref.ownerId().equals(userId) || isLeader(ref.workspaceId(), userId))
+            // A missing project is reported as 404 by the service, not as 403 here.
+            .orElse(true);
+    }
+
+    /**
+     * BR-NEW-E (decision b of P0): a published clip is withdrawn by a Reviewer of the project, the
+     * workspace Leader or an Admin; never by its Writer or Producer as such.
+     */
+    public boolean canWithdrawPublication(String projectId, String userId) {
+        if (isAdmin(userId)) return true;
+        return project(projectId)
+            .map(ref -> isLeader(ref.workspaceId(), userId) || hasProjectRole(projectId, userId, "REVIEWER"))
             // A missing project is reported as 404 by the service, not as 403 here.
             .orElse(true);
     }

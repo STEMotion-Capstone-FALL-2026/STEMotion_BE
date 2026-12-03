@@ -218,8 +218,8 @@ class PostgresConcurrencyTest {
     }
 
     @Test
-    @DisplayName("deactivating one reviewer while re-roling the other at once never leaves zero reviewers")
-    void concurrentDeactivateAndRoleChangeKeepCoverage() throws Exception {
+    @DisplayName("deactivating both reviewers at once never leaves zero reviewers (roles are fixed, BR-NEW-A)")
+    void concurrentDeactivationsKeepCoverage() throws Exception {
         User admin = user("admin", SystemRole.ADMIN);
         Workspace workspace = workspaces.save(Workspace.builder().name("Race " + UUID.randomUUID()).createdBy(admin).build());
         seat(workspace, user("writer", WorkspaceRole.WRITER), WorkspaceRole.WRITER, true);
@@ -231,7 +231,7 @@ class PostgresConcurrencyTest {
             () -> workspaceService.updateMember(workspace.getId(), first.getId(),
                 new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), admin.getId()),
             () -> workspaceService.updateMember(workspace.getId(), second.getId(),
-                new UpdateMemberRequest(WorkspaceRole.PRODUCER, null, null), admin.getId()));
+                new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), admin.getId()));
 
         assertThat(outcomes).filteredOn(t -> t == null).hasSize(1);
         assertThat(jdbc.queryForObject("select count(*) from workspace_members where workspace_id = ? and role = 'REVIEWER' "

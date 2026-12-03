@@ -72,6 +72,19 @@ public class GlobalExceptionHandler {
             "Dữ liệu vừa được lưu bởi một yêu cầu khác. Vui lòng tải lại và thử lại.");
     }
 
+    /**
+     * Another decision held the project row longer than the lock timeout, or two transactions
+     * waited on each other and Postgres cancelled one (40P01). Nothing was changed; the client
+     * reloads and tries again (BR-NEW-C).
+     */
+    @ExceptionHandler({org.springframework.dao.PessimisticLockingFailureException.class,
+        jakarta.persistence.PessimisticLockException.class, jakarta.persistence.LockTimeoutException.class})
+    public ResponseEntity<ErrorResponse> handleBusyProject(RuntimeException ex) {
+        log.warn("Lock wait refused: {}", ex.getMessage());
+        return build(HttpStatus.CONFLICT, "PROJECT_BUSY",
+            "Dự án đang được xử lý bởi một thao tác khác. Vui lòng tải lại và thử lại.");
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();

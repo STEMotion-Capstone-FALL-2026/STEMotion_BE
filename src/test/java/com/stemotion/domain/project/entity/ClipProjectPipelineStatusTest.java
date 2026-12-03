@@ -73,6 +73,13 @@ class ClipProjectPipelineStatusTest {
     }
 
     @Test
+    @DisplayName("BR-NEW-E: a withdrawn clip reads as WITHDRAWN")
+    void withdrawn() {
+        assertThat(project(ScriptStatus.APPROVED, VideoStatus.WITHDRAWN).getPipelineStatus())
+            .isEqualTo(ProjectStatus.WITHDRAWN);
+    }
+
+    @Test
     @DisplayName("archiving overrides every other state")
     void archivedWins() {
         ClipProject archived = project(ScriptStatus.APPROVED, VideoStatus.PUBLISHED);

@@ -34,6 +34,8 @@ public class StemService {
   return v;
  }
  private void lock(ScriptVersion v){
+  // Project row first: the lock order every project change shares (project, version, workspace, composition).
+  db.jdbc().queryForList("select id from clip_projects where id=? for update",v.getProject().getId());
   var row=db.jdbc().queryForList("select id from script_versions where id=? for update",v.getId());if(row.isEmpty())throw ApiException.conflict("Version changed");
   if(em!=null){em.refresh(v);em.refresh(v.getProject());}
   db.jdbc().queryForList("select id from workspaces where id=? for update",v.getProject().getWorkspace().getId());
@@ -60,7 +62,7 @@ public class StemService {
   return StemVideoOverlay.of(b,db.evidence(db.text(r,"id")));
  }
  public View create(String project,String version,String actor,Create request){validator.limits(db.json().valueToTree(request),0);
-  validator.schema(request.schemaVersion());validator.rev(request.expectedScriptRevision(),"expectedScriptRevision");var v=target(project,version,actor,true);lock(v);
+  validator.schema(request.schemaVersion());validator.rev(request.expectedScriptRevision(),"expectedScriptRevision");var v=target(project,version,actor,true);lock(v);writable(v);
   String replay=receipt(actor,"CREATE",version,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,View.class);
   editable(v);revision(request.expectedScriptRevision(),v.getDraftRevision(),"SCRIPT_DRAFT");if(db.brief(version)!=null)throw ApiException.conflict("Brief already exists");
   db.jdbc().update("insert into stem_briefs(id,version_id,payload) values(?,?,?::jsonb)",db.id(),version,db.encode(StemDtos.empty()));
@@ -68,7 +70,7 @@ public class StemService {
  }
  public View save(String project,String version,String actor,Save request){validator.limits(db.json().valueToTree(request),0);
   validator.schema(request.schemaVersion());validator.rev(request.baseRevision(),"baseRevision");validator.rev(request.expectedScriptRevision(),"expectedScriptRevision");
-  var v=target(project,version,actor,true);lock(v);String replay=receipt(actor,"SAVE",version,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,View.class);
+  var v=target(project,version,actor,true);lock(v);writable(v);String replay=receipt(actor,"SAVE",version,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,View.class);
   editable(v);revision(request.expectedScriptRevision(),v.getDraftRevision(),"SCRIPT_DRAFT");var row=requiredBrief(version);revision(request.baseRevision(),db.number(row,"revision"),"STEM_BRIEF");
   validator.check(request.brief(),request.evidence());catalogReferences(request.brief(),v.getProject().getWorkspace().getId(),db.decode(db.text(row,"payload"),Brief.class));
   Set<String> existing=new HashSet<>();for(Evidence e:db.evidence(db.text(row,"id")))existing.add(e.id());
@@ -114,9 +116,13 @@ public class StemService {
   return new LegacySuggestion(null,List.of(),true,"Unknown/multiple legacy values: Writer choice or separate variant required");
  }
  public StemModels.WorkspaceMode settings(String workspace,String actor){access.requireWorkspace(workspace,actor,false);workspace(workspace);return db.settings(workspace);}
+ /** BR-NEW-D: a brief is not edited in an INACTIVE or ARCHIVED workspace. Validation stays open (it only reads). */
+ private void writable(ScriptVersion v){String ws=v.getProject().getWorkspace().getId();
+  com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(ws,db.jdbc().queryForObject("select status from workspaces where id=?",String.class,ws));}
  private void workspace(String id){if(db.jdbc().queryForObject("select count(*) from workspaces where id=?",Integer.class,id)!=1)throw ApiException.notFound("Workspace",id);db.jdbc().queryForList("select id from workspaces where id=? for update",id);}
  public StemModels.WorkspaceMode saveSettings(String workspace,String actor,Settings request){validator.limits(db.json().valueToTree(request),0);
-  if(!access.isAdmin(actor))throw ApiException.forbidden("Only Admin assigns STEM framework");workspace(workspace);validator.rev(request.baseRevision(),"baseRevision");validator.list(request.policyVersionIds(),100,"policyVersionIds");
+  if(!access.isAdmin(actor))throw ApiException.forbidden("Only Admin assigns STEM framework");workspace(workspace);
+  com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspace,db.jdbc().queryForObject("select status from workspaces where id=?",String.class,workspace));validator.rev(request.baseRevision(),"baseRevision");validator.list(request.policyVersionIds(),100,"policyVersionIds");
   if(!Set.of("OFF","ADVISORY","STRICT").contains(Objects.toString(request.mode(),"")))throw StemValidator.invalid("mode","Expected OFF/ADVISORY/STRICT");
   String replay=receipt(actor,"SETTINGS",workspace,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,StemModels.WorkspaceMode.class);
   var old=db.settings(workspace);revision(request.baseRevision(),old.revision(),"STEM_MODE");for(String policy:request.policyVersionIds())checkKind(policy,"POLICY");

@@ -33,4 +33,27 @@ class PublishAvailabilityTest {
                 ex -> assertThat(ex.getCode()).isEqualTo("PUBLISH_TARGET_UNAVAILABLE"));
         verifyNoInteractions(records, projects, qa);
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("BR-NEW-E: a withdrawn clip is not published again, to any target")
+    void aWithdrawnClipIsNotPublishedAgain() {
+        var projects = mock(ClipProjectRepository.class);
+        var records = mock(PublishRecordRepository.class);
+        var publications = mock(com.stemotion.domain.production.repository.PublicationRepository.class);
+        var scripts = mock(ScriptService.class);
+        var qa = mock(ClipQaService.class);
+        ClipProject withdrawn = ClipProject.builder()
+            .videoStatus(com.stemotion.core.enums.StemEnums.VideoStatus.WITHDRAWN).build();
+        withdrawn.setId("project");
+        when(scripts.lockOrThrow("project")).thenReturn(withdrawn);
+        var service = new PublishService(records, projects, scripts, mock(AuthService.class), qa, publications,
+            mock(ClipArtifactService.class), new com.fasterxml.jackson.databind.ObjectMapper());
+        assertThatThrownBy(() -> service.publish("project", new PublishRequest(
+            List.of(PublishTarget.INTERNAL_LIBRARY), "Video", "Description"), "user"))
+            .isInstanceOfSatisfying(ApiException.class, ex -> {
+                assertThat(ex.getStatus().value()).isEqualTo(409);
+                assertThat(ex.getCode()).isEqualTo(PublicationWithdrawalService.WITHDRAWN);
+            });
+        verifyNoInteractions(records, projects, qa, publications);
+    }
 }

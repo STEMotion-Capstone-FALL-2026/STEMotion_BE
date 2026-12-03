@@ -87,10 +87,12 @@ public class CollabController {
     }
 
     @PostMapping("/projects/{id}/join-requests")
-    @Operation(summary = "Ask to join a project with a role")
-    public ResponseEntity<JoinRequestResponse> requestJoin(@PathVariable String id, @Valid @RequestBody JoinRequest request,
+    @Operation(summary = "Ask to join a project with one's workspace role (the role may be left out; another role is 409 ROLE_LOCKED)")
+    public ResponseEntity<JoinRequestResponse> requestJoin(@PathVariable String id,
+                                                           @Valid @RequestBody(required = false) JoinRequest request,
                                                            @AuthenticationPrincipal UserDetails me) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(collab.requestJoin(id, request.role(), me.getUsername()));
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(collab.requestJoin(id, request == null ? null : request.role(), me.getUsername()));
     }
 
     @GetMapping("/projects/{id}/join-requests")

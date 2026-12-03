@@ -33,7 +33,7 @@ public class StemLibraryQuery {
     // A frozen edition can supply a level only for this grade. Never infer it from mutable catalogs or a numeric legacy label.
     private static final String LEVEL="(select case when count(distinct e->'data'->>'educationLevel')=1 then min(e->'data'->>'educationLevel') end from jsonb_array_elements(coalesce(s.payload->'editions','[]'::jsonb)) e where e->'data'->>'educationLevel' in ('PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY') and (e->'data'->>'gradeKey')=("+BRIEF+"->>'gradeKey'))";
     private static final String FROM=" from publications pub join clips clip on clip.id=pub.clip_id join clip_projects p on p.id=pub.project_id join users u on u.id=p.owner_id join workspaces w on w.id=p.workspace_id left join stem_p5_snapshots s on s.publication_id=pub.id and s.stage='PUBLICATION' ";
-    private static final String BASE="pub.platform::text='INTERNAL_LIBRARY' and p.video_status::text='PUBLISHED' and (p.archived is null or p.archived=false)";
+    private static final String BASE="pub.platform::text='INTERNAL_LIBRARY' and p.video_status::text='PUBLISHED' and pub.withdrawn_at is null and (p.archived is null or p.archived=false)";
     private record Predicate(String sql,Map<String,Object> values){}
     private String key(String value,String field){if(value==null||value.isBlank())return null;if(value.length()>128)throw ApiException.badRequest(field+" exceeds128");return value.trim();}
     private String choice(String value,String field,Set<String> allowed){String v=key(value,field);if(v!=null&&!allowed.contains(v))throw ApiException.badRequest("Invalid "+field);return v;}

@@ -85,7 +85,7 @@ class CompositionServiceTest {
         version.setId("version");
         version.setVersionNo(3);
         version.setStatus(ScriptStatus.APPROVED);
-        when(scripts.getOrThrow("project")).thenReturn(project);
+        when(scripts.getOrThrow("project")).thenReturn(project);when(scripts.lockOrThrow("project")).thenReturn(project);
         when(scripts.currentVersion(project)).thenReturn(version);
         when(scripts.lockVersionForMeasurement(project)).thenReturn(version);
         when(scripts.scenesOf(version)).thenReturn(List.of(scene("s1", SceneType.STEM_QUIZ,

@@ -38,6 +38,7 @@ public class EditLeaseService {
     @Transactional
     public LeaseResponse acquire(LeaseResource type, String projectId, String userId) {
         requireEditor(type, projectId, userId);
+        access.requireWritableProject(projectId); // BR-NEW-D; releasing stays possible
         LocalDateTime now = LocalDateTime.now();
         EditLease lease = leases.lockByResource(type, projectId).orElse(null);
         if (lease != null && lease.validAt(now) && !lease.getHolderId().equals(userId)) throw held(lease);
