@@ -535,6 +535,26 @@ public class StemRf11AcceptanceTest {
         .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("STEM_FINGERPRINT_STALE"));
   }
 
+  /**
+   * A clip rendered straight from the approved script, with no saved composition: the reviewer's view still
+   * carries the composition fingerprint (of the script scenes the render drew), so STRICT approval goes through.
+   */
+  @Test
+  void RF11_STRICT_CLIP_WITHOUT_COMPOSITION_APPROVES() {
+    var qa = videoQaFixture("no-composition", "IN_QA", false);
+    assertThat(jdbc.queryForObject("select count(*) from compositions where script_version_id=?", Integer.class, qa.version())).isZero();
+    var view = stem.get(qa.project(), qa.version(), reviewer);
+    assertThat(view.compositionFingerprint()).isNotBlank()
+        .isEqualTo(stem.computeCompositionFingerprint(projects.findById(qa.project()).orElseThrow(), versions.findById(qa.version()).orElseThrow()));
+    stem.saveCompositionSnapshot(qa.project(), qa.version(), view.compositionFingerprint(), writer);
+
+    // The composition API reports an unsaved composition as revision 0; that is what the reviewer sends.
+    var assessment = new StemDtos.Assessment(0, 0, 0, 1, testRubric,
+        List.of(new StemDtos.Criterion("TEST_ONLY", "ADEQUATE", "Video good", List.of())), "no-composition-approve", view.compositionFingerprint());
+    tx.executeWithoutResult(s -> qa.feedback().approveVideo(qa.project(), reviewer, "TEST_ONLY", assessment));
+    assertThat(projects.findById(qa.project()).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+  }
+
   record VideoQa(String workspace, String project, String version,
                  com.stemotion.domain.review.service.FeedbackService feedback) {}
   record RenderHarness(com.stemotion.domain.production.service.RenderService service,
@@ -546,6 +566,10 @@ public class StemRf11AcceptanceTest {
 
   /** A STRICT workspace whose project has an approved script, a composition and the given video status. */
   private VideoQa videoQaFixture(String tag, String videoStatus) {
+    return videoQaFixture(tag, videoStatus, true);
+  }
+
+  private VideoQa videoQaFixture(String tag, String videoStatus, boolean savedComposition) {
     String wsId = tx.execute(s -> {
       Workspace ws = workspaces.saveAndFlush(Workspace.builder().name("VIDEO_QA_" + UUID.randomUUID()).createdBy(users.findById(admin).orElseThrow()).build());
       members.saveAndFlush(WorkspaceMember.builder().workspace(ws).user(users.findById(writer).orElseThrow()).role(WorkspaceRole.WRITER).build());
@@ -563,8 +587,10 @@ public class StemRf11AcceptanceTest {
     tx.execute(s -> scripts.submitForReview(pId, writer));
     tx.execute(s -> scripts.approve(pId, new ReviewDecisionRequest("Approved", null), reviewer));
     String compId = UUID.randomUUID().toString();
-    jdbc.update("insert into compositions(id,script_version_id,project_id,revision,scenes) values(?::uuid,?,?,1,?::jsonb)", compId, vId, pId,
-        "[{\"id\":\"s1\",\"type\":\"TITLE_HERO\",\"title\":\"Scene 1\",\"narration\":\"narration\",\"durationInFrames\":90}]");
+    if (savedComposition) {
+      jdbc.update("insert into compositions(id,script_version_id,project_id,revision,scenes) values(?::uuid,?,?,1,?::jsonb)", compId, vId, pId,
+          "[{\"id\":\"s1\",\"type\":\"TITLE_HERO\",\"title\":\"Scene 1\",\"narration\":\"narration\",\"durationInFrames\":90}]");
+    }
     jdbc.update("update clip_projects set script_status='APPROVED',video_status=? where id=?", videoStatus, pId);
     stem.saveSettings(wsId, admin, new StemDtos.Settings(0, "STRICT", List.of(), null, "video-qa-strict-" + tag, null));
 

@@ -121,7 +121,10 @@ public class StemService {
   if(b.policyVersionId()!=null&&!mode.policyIds().contains(b.policyVersionId()))findings.add(new Finding("TECH-POLICY","brief.policyVersionId","ERROR","Pinned policy is unavailable"));
   String scriptFingerprint=computeScriptFingerprint(v.getProject(),v);
   var compRows=db.jdbc().queryForList("select id from compositions where script_version_id=?",version);
-  String compositionFingerprint=compRows.isEmpty()?null:computeCompositionFingerprint(v.getProject(),v);
+  // Once the script is approved a render draws the script scenes when no composition was saved, and the
+  // video review checks that same fingerprint; without it the reviewer could not approve such a clip in STRICT.
+  boolean production=v.getProject().getScriptStatus()==com.stemotion.core.enums.StemEnums.ScriptStatus.APPROVED;
+  String compositionFingerprint=compRows.isEmpty()&&!production?null:computeCompositionFingerprint(v.getProject(),v);
   return new View("stem.v1",db.text(r,"id"),version,db.number(r,"revision"),"UNVERIFIED",b.rawLegacy()!=null&&!b.rawLegacy().isBlank()&&b.context().primary()==null?"LEGACY_UNMAPPED":findings.stream().anyMatch(f->f.severity().equals("ERROR"))?"INCOMPLETE":db.text(r,"readiness"),mode.mode(),mode.revision(),b,evidence,findings,legacy(b),scriptFingerprint,compositionFingerprint);
  }
  private LegacySuggestion legacy(Brief b){
@@ -153,7 +156,7 @@ public class StemService {
   if("VIDEO".equals(request.phase()))compositionRevision(version,request.expectedCompositionRevision());View result=view(version);db.jdbc().update("insert into stem_validation_runs(id,brief_id,phase,brief_revision,script_revision,mode_revision,findings) values(?,?,?,?,?,?,?::jsonb)",db.id(),db.text(r,"id"),request.phase(),result.revision(),v.getDraftRevision(),result.modeRevision(),db.encode(result.findings()));return result;
  }
  private void phase(String phase){if(!Set.of("SCRIPT","VIDEO").contains(Objects.toString(phase,"")))throw StemValidator.invalid("phase","Expected SCRIPT/VIDEO");}
- private void compositionRevision(String version,Integer expected){validator.rev(expected,"expectedCompositionRevision");var r=db.jdbc().queryForList("select revision from compositions where script_version_id=? for update",version);if(r.isEmpty())throw ApiException.conflict("Composition missing");revision(expected,db.number(r.get(0),"revision"),"COMPOSITION");}
+ private void compositionRevision(String version,Integer expected){validator.rev(expected,"expectedCompositionRevision");var r=db.jdbc().queryForList("select revision from compositions where script_version_id=? for update",version);revision(expected,r.isEmpty()?0:db.number(r.get(0),"revision"),"COMPOSITION");}/* No saved composition: the render drew the script scenes, which the composition API reports as revision 0. */
  public void onScriptMutation(String version){if(db.brief(version)!=null)invalidate(version);}
  private void invalidate(String version){db.jdbc().update("update stem_briefs set readiness='NEEDS_REVIEW' where version_id=?",version);db.jdbc().update("update stem_assessments set freshness='NEEDS_REVIEW' where version_id=?",version);}
  public void submission(ClipProject project,ScriptVersion version){
