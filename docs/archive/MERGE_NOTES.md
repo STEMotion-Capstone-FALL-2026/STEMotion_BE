@@ -9,7 +9,7 @@ Ngày: 2026-10-16. Trạng thái: chờ Nemo review, chưa đưa vào main/produ
 - Merge hai parent, một chiều; commit message: `merge: integrate origin/main into feat/ai-microservice for review`.
 - Không checkout main, không merge ngược, không deploy/apply migration production. FE/RENDER không sửa.
 - `.gitignore` local có sẵn được stash riêng rồi phục hồi; không nằm trong commit này.
-- Căn cứ: `docs/REQUIREMENTS.md` mục 3–4 (Writer kiểm soát AI, bộ template chuẩn, FastAPI/LangChain), `docs/AI_NARRATIVE_ARC_CONTRACT.md`, `docs/AI_PHASE3_2026-10-15.md`, và code source main. Đây là đối chiếu tài liệu trong repo, không tuyên bố đã duyệt lại PDF đề cương.
+- Căn cứ: `docs/REQUIREMENTS.md` mục 3–4 (Writer kiểm soát AI, bộ template chuẩn, FastAPI/LangChain), `docs/AI_NARRATIVE_ARC_CONTRACT.md`, `docs/archive/2026-10/AI_PHASE3_2026-10-15.md`, và code source main. Đây là đối chiếu tài liệu trong repo, không tuyên bố đã duyệt lại PDF đề cương.
 - Tài liệu narrative cũ nói chưa dùng LEGO; chỉ dẫn hiện tại của Lê Trần xác nhận team đã đồng ý LEGO nên giữ implementation composed của Nemo.
 
 ## 10 file conflict và cách resolve

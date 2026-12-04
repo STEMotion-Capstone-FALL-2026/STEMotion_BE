@@ -355,7 +355,7 @@ Artifact visual local đang có để tham khảo, không render lại trong aud
 Đường dẫn tính từ workspace ba repo:
 
 - Chuẩn/approval: PDF gốc; `Diagram/Phase0/*`; `STEMotion_BE/docs/PHASE0_APPROVAL_AND_AI_PLACEMENT.md`.
-- Schema/rollback: `BE/src/main/resources/db/migration/V10...V14`; `BE/docs/rollback/*`; `BE/src/test/database/*.mjs`; `BE/docs/PHASE1_SCHEMA_2026-10-10.md`.
+- Schema/rollback: `BE/src/main/resources/db/migration/V10...V14`; `BE/docs/rollback/*`; `BE/src/test/database/*.mjs`; `BE/docs/PHASE1_SCHEMA_2026-10-10.md` (vẫn ở docs/).
 - Security: `BE/core/config/SecurityConfig`, `core/security/{WorkspaceAccess,ResourceAccessInterceptor,JwtAuthenticationFilter,CustomUserDetailsService}`; controller tests account provisioning/draft roles.
 - Workflow: `BE/domain/script/service/ScriptService`, `domain/project/service/StatusHistoryService`, `domain/review/{controller,service}/Feedback*`.
 - AI: `BE/domain/ai/{entity,repository,service}`, `integration/client/AiGateway`, `GeminiClient`, `services/ai/app/main.py`; `FE/src/services/scriptService.ts`.
