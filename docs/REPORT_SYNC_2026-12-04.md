@@ -465,3 +465,40 @@ Claude của Nemo đã đối chiếu tài liệu này với bản Report và sl
 Câu trả lời gợi ý khi bị hỏi "180 giây lấy ở đâu":
 
 > "Đơn đăng ký yêu cầu QA kiểm tra giới hạn thời lượng và nhắm clip 60–90 giây, nhưng không cho con số. Nhóm chọn tối thiểu 20 giây là bắt buộc, còn 180 giây là mức khuyến nghị: gấp đôi mục tiêu, để chừa chỗ cho bài nhiều bước mà vẫn giữ thời gian render trên một worker. Clip dài hơn chỉ bị cảnh báo, người duyệt vẫn quyết định."
+
+## 10. TC-113 chạy thật trong CI (chiều 04/12/2026)
+
+### Lỗi
+
+TC-113 là test main path của F-17, Report 5 ghi "Auto" và trỏ `StemP6HttpTest.AI01RealJavaPythonGroundingIsUnverifiedAndDoesNotWriteDraft`.
+
+Trong CI, lớp này **chạy 0 test**:
+- Job backend không có Python, nên `assumeTrue` ở `@BeforeAll` bỏ qua cả lớp.
+- Log ghi `Tests run: 0`. Lớp không bị tính là skip, nên con số 17 skip không lộ ra lỗi này.
+
+Hệ quả: F-17 thực tế không có test main path chạy trong CI, trái với câu "every mandatory feature has a passing main-path test" của Report 5.
+
+### Sửa
+
+- **`.github/workflows/ci.yml`:**
+  - Job backend cài Python 3.12 và `services/ai/requirements.lock`, giống job AI.
+  - Đặt `P6_PYTHON` trỏ tới Python đó.
+- **`StemP6HttpTest`:** nếu `P6_PYTHON` được đặt mà không phải file thì báo lỗi, không im lặng bỏ qua. Máy local không đặt biến thì vẫn bỏ qua như cũ.
+
+### Lỗ hổng thứ hai: TC-078 (main path F-12)
+
+TC-078 trỏ "live P6 library card and combined paging come from frozen BE projection". Test này nằm trong `STEMotion_FE/src/components/stem/StemFlow.p6-live.test.tsx`.
+
+- Vitest của FE loại các file `*live.test.tsx`.
+- Chỉ test Java `P6FrontendIntegrationUsesThisRealBackendAndPython` chạy nó, qua một đường dẫn cứng `phase-04/STEMotion_FE`.
+- Vì vậy TC-078 cũng chưa từng chạy trong CI.
+
+Sửa:
+- CI backend checkout `STEMotion_FE` (nhánh `main`, repo public), cài Node 24, chạy `npm ci`, rồi đặt `P6_FE_DIR`.
+- Test đọc `P6_FE_DIR`. Nếu biến có đặt mà sai thì báo lỗi. Nếu không đặt mà không tìm thấy FE thì skip, và lần này có tính vào số skip.
+
+### Report cần sửa
+
+- **Report 5 mục 3, câu "Test runs":** sau khi CI xanh, ghi số test BE mới và nói rõ `StemP6HttpTest` chạy trong CI. Câu "the skipped tests are the local-only Supabase and studio E2E classes" vẫn đúng.
+- **TC-113 và TC-078:** giữ nguyên "Auto".
+- **Lưu ý:** CI của BE chạy suite live trên FE `main`. Một thay đổi ở FE có thể làm đỏ CI của BE.

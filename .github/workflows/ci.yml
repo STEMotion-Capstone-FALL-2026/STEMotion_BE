@@ -57,6 +57,42 @@ jobs:
           distribution: temurin
           cache: maven
 
+      # StemP6HttpTest (TC-113, F-17 main path) starts the real AI service routes with a
+      # fake model. Without this Python it skips, so F-17 would have no main-path test in CI.
+      - name: Set up Python 3.12 for the AI service
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/ai/requirements.lock
+
+      - name: Install AI service dependencies
+        run: |
+          pip install -r services/ai/requirements.lock
+          echo "P6_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+
+      # The same test runs the web app's live suite (TC-078, F-12 main path) against this
+      # backend, so it needs the public STEMotion_FE main branch with its packages installed.
+      - name: Check out STEMotion_FE for the P6 live suite
+        uses: actions/checkout@v4
+        with:
+          repository: STEMotion-Capstone-FALL-2026/STEMotion_FE
+          ref: main
+          path: STEMotion_FE
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: STEMotion_FE/package-lock.json
+
+      - name: Install STEMotion_FE packages
+        working-directory: STEMotion_FE
+        run: |
+          npm ci
+          echo "P6_FE_DIR=$GITHUB_WORKSPACE/STEMotion_FE" >> "$GITHUB_ENV"
+
       - name: Compile
         run: mvn -B -ntp compile
 
