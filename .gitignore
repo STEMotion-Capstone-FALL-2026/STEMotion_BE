@@ -1,8 +1,5 @@
-# === Agent ===
+# === Agent / editor ===
 .agent
-node_modules
-
-# === IDE ===
 .idea/
 *.iml
 .vscode/
@@ -10,63 +7,50 @@ node_modules
 .classpath
 .settings/
 
-# === Maven Build ===
+# === Build output ===
 target/
-.local-backups/
-.venv/
-__pycache__/
-.pytest_cache/
-
-# === Java ===
+.build-codex/
+/${stemotion.build-directory}/
+node_modules
 *.class
 *.jar
 *.war
+*.tsbuildinfo
 
-# === OS ===
-.DS_Store
-Thumbs.db
-
-# === Environment ===
-.env
-*.env.local
-.env.*
-gha-creds-*.json
-
-# === Logs ===
-*.log
-logs/
-
-# Local diagnostics and generated test artifacts
-.audit/
-.local-backups/
-.pytest_cache/
-__pycache__/
-*.py[cod]
+# === Python ===
 .venv/
 venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 .mypy_cache/
 .ruff_cache/
 coverage/
 htmlcov/
 .coverage
 .coverage.*
-*.tsbuildinfo
+
+# === OS ===
+.DS_Store
+Thumbs.db
+
+# === Private environment; share templates only ===
+.env
+.env.*
+*.env.local
+!.env.example
+!.env.*.example
+gha-creds-*.json
+
+# === Logs, local diagnostics and backups ===
 *.log
 logs/
 *.tmp
 *.bak
 *.bkp
-
-# Private environment; share templates only
-.env
-.env.*
-!.env.example
-!.env.*.example
+.audit/
+.local-backups/
 
 # Local Whisper weight mount; provision separately, never commit model binaries.
 /models/
 /deploy/hetzner/releases/
-
-# Isolated CLI and IDE build output
-.build-codex/
-/${stemotion.build-directory}/

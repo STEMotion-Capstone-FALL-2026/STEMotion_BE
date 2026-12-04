@@ -1,7 +1,7 @@
 # BE completion + video quality implementation plan
 
 Ngày: 30/10/2026. Baseline: BE `7f207bb`, FE `aa4d722`, worker `7e5aeea`.
-Nguồn đối chiếu: master_update_plan.md M01–M17; TEAMMATE_TASKS_2026-10-27 T01–T12;
+Nguồn đối chiếu: archive/master_update_plan.md M01–M17; TEAMMATE_TASKS_2026-10-27 T01–T12;
 Nemo DESIGN_MEMBERSHIP_APPROVAL_2026-10-26 và VISUAL_QUALITY_PLAN_2026-10-29 P0–P5.
 
 ## 1. Mục tiêu và ranh giới

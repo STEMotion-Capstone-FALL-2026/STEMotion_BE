@@ -1,7 +1,7 @@
 # Thiết kế giai đoạn 3: thành viên project, duyệt, khóa chỉnh sửa, đóng góp
 
 Tạo: **26/10/2026**. Cập nhật: **29/10/2026** theo `TEAMMATE_TASKS_2026-10-27` (T01–T12) và phản hồi của teammate.
-Nguồn: `master_update_plan.md` (biên bản mentor 26/10), mục M10–M17, D08–D21.
+Nguồn: `archive/master_update_plan.md` (biên bản mentor 26/10), mục M10–M17, D08–D21.
 
 | Phần | Nội dung | Trạng thái |
 |---|---|---|
