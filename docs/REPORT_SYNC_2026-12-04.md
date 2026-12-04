@@ -84,7 +84,7 @@ Mục 8 của `BUSINESS_HARDENING` có 12 rủi ro nghiệp vụ (#1 – #12) v�
 
 | # | Rủi ro | Trạng thái | Cần ghi vào Report? |
 |---|---|---|---|
-| 1 | Mã nhúng LMS đã dán vẫn phát | **Đã xử lý** (Phase C): worker cách ly file. Còn lại: file trên MinIO (URL ký có hạn) không bị chặn, chỉ hết hạn theo URL | Có: BR-14, FR-NEW-B; MinIO vào giới hạn |
+| 1 | Mã nhúng LMS đã dán vẫn phát | **Đã xử lý** (Phase C): worker cách ly file. Hệ thống đang chạy không dùng MinIO (`USE_MINIO=false`, video nằm trên đĩa worker), nên không còn đường phát nào khác | Có: BR-14, FR-NEW-B |
 | 2 | Video YouTube phải gỡ tay | **Đã xử lý** (Phase C): tự chuyển private. Kênh kết nối trước 04/12 phải kết nối lại một lần | Có: BR-14, Report 6, slide 24 |
 | 3 | Gỡ xuất bản vẫn được khi workspace chỉ đọc | **Giữ có chủ ý**: gỡ chỉ thu hẹp phạm vi phát hành | Có: ngoại lệ ở BR-16, FR-NEW-A |
 | 4 | Project đã lưu trữ không gỡ được | **Đã xử lý** (Phase A) | Có: FR-NEW-B, UC-NEW-B |
@@ -101,7 +101,7 @@ Mục 8 của `BUSINESS_HARDENING` có 12 rủi ro nghiệp vụ (#1 – #12) v�
 
 **Phát hiện thêm, còn mở** (nên khai báo trung thực ở Report 5 mục Defect và slide 24):
 
-- **Lỗi có sẵn từ trước, chưa sửa.** `YoutubeUploadService.fetchVideoBytes` trả nội dung giả khi không đọc được file video, rồi tải nội dung đó lên YouTube. Nên ghi vào Defect Summary là 1 defect mở (đề xuất Major), hoặc sửa trước buổi bảo vệ.
+- **Lỗi có sẵn từ trước, đã sửa chiều 04/12 (mục 8).** `YoutubeUploadService.fetchVideoBytes` từng trả nội dung giả khi không đọc được file video, rồi tải nội dung đó lên YouTube. Nay upload chuyển `FAILED` kèm lý do và không gửi gì lên kênh.
 - **Kết quả cách ly file không lưu vào DB.** Mở lại trang thì nút "Thử lại" vẫn hiện; bấm lại vô hại.
 - **Worker có nhiều máy hoặc đĩa không bền.** Cách ly chỉ đúng khi mọi worker dùng chung một đĩa. Hiện có một worker nên chưa ảnh hưởng.
 
@@ -268,7 +268,7 @@ Giữ nguyên các số cam kết Review 2 (149 TC, 17 feature, 4 WF, 18 transit
 | Câu tổng | Thêm sau câu "… 18 state transitions and 8 NFRs of the Review 2 Commitment": "Beyond the Commitment, the business hardening of 03–04/12/2026 adds 3 clip transitions (1 valid, 2 forbidden) and the workspace lifecycle (5 valid, 2 forbidden); they are tested but not counted against the Commitment." | [4LH] |
 | Workbook `Report5_Test Cases.xlsx` | Thêm **TC-NEW-01 → TC-NEW-43** (mục 6.1, 11.2, 12.3, 13.5 của `BUSINESS_HARDENING`): 01–29 cho 4 lỗ hổng, 30–33 Phase A, 34–36 Phase B, 37–43 Phase C. Cộng TC của PR #18. Cập nhật tổng và tỉ lệ ở Test Statistics | [4LH] + **[Δ ABC]** (30–43) |
 | Table 3, Test runs | Số cũ: BE c469204 658 test; FE 5d4a2c8 Vitest 300, Playwright 34 + 3; RENDER b5c2073 36. Thay bằng lượt CI trên `main` mới: BE `126a942`, FE `a215425`, RENDER `b7a58c2` (local: BE 756, FE 428, RENDER 40, Playwright 34 qua + 3 skip) | [Δ ABC] |
-| Table 4, Defect Summary | Thêm defect phát hiện 03–04/12, lần này ghi mức độ: 4 lỗ hổng nghiệp vụ (Major, đã sửa); `LazyInitializationException` ở sync-durations (Major, phát hiện ở P4, đã sửa); lỗi cổng QA (PR #18). **Còn mở:** `fetchVideoBytes` tải nội dung giả lên YouTube (Major, có từ trước). Câu "no open defect" phải đổi, trừ khi sửa trước khi nộp | [Δ ABC] |
+| Table 4, Defect Summary | Thêm defect phát hiện 03–04/12, lần này ghi mức độ: 4 lỗ hổng nghiệp vụ (Major, đã sửa); `LazyInitializationException` ở sync-durations (Major, phát hiện ở P4, đã sửa); lỗi cổng QA (PR #18); `fetchVideoBytes` tải nội dung giả lên YouTube (Major, có từ trước, đã sửa 04/12, mục 8). Khi PR sửa lỗi này đã merge thì giữ được câu "no open defect" | [Δ ABC] |
 | Table 6, Coverage | BR-02, BR-04, BR-14, BR-16, BR-30, BR-32 thêm TC-NEW tương ứng (BR-14 thêm 30, 31, 37–43; BR-16 thêm 32–36) | [4LH] + [Δ ABC] |
 | Mục 7, câu "all 18 transitions of Report 3 section 4.4 (11 valid, 7 forbidden)" | Giữ; thêm "and the 3 clip and 7 workspace transitions added on 03/12/2026" | [4LH] |
 | Mục 6 Validation, "Changes after feedback" | Thêm: "A business review after the report (03/12/2026) found four rule gaps (role change leading to self-approval, hard delete of a workspace, simultaneous decisions, no way to withdraw a clip); all four are fixed and tested." | [4LH] |
@@ -331,7 +331,7 @@ Giữ nguyên các số cam kết Review 2 (149 TC, 17 feature, 4 WF, 18 transit
 | Phần I mục 10, Table 9 (Changes from register) | – | Dòng mới: "Business rules \| Leader changes roles; workspace hard delete; no withdrawal \| Fixed roles and self-review check; workspace lifecycle; publication withdrawal (YouTube private, embed blocked) \| Found in the business review of 03/12/2026 \| *(ngày nhóm báo thầy)*" | [4LH] + [Δ ABC] |
 | Phần II mục 6, R-04 | The YouTube OAuth app is not verified: uploads stay private and the channel token expires after about 7 days | Giữ; Mitigation thêm "a channel connected before 04/12/2026 is reconnected once to grant the youtube.force-ssl scope used by withdrawals" | [Δ ABC] |
 | Phần II mục 6, rủi ro mới (tuỳ chọn) | – | "R-09 Rules in the reports drift from the code after late fixes \| Medium \| Medium \| One change list per fix (`docs/REPORT_SYNC_2026-12-04.md`), reports checked against it before submission \| A report sentence contradicts an API answer" | [Δ ABC] |
-| Phần I mục 5.3 Limitations | LI-01 → LI-10 | Không bắt buộc đổi. Nếu cần, thêm các giới hạn ở 5.6 (MinIO, lịch sử workspace) | [Δ ABC] |
+| Phần I mục 5.3 Limitations | LI-01 → LI-10 | Không bắt buộc đổi. Nếu cần, thêm các giới hạn ở 5.6 (kênh cũ phải kết nối lại, lịch sử workspace) | [Δ ABC] |
 
 ### 5.6 Slide `Defense Slides_FA26SE054.pptx`
 
@@ -348,15 +348,15 @@ Giữ nguyên các số cam kết Review 2 (149 TC, 17 feature, 4 WF, 18 transit
 | 17 Demo Plan | WF-01 \| Admin creates the team; Leader assigns roles \| workspace | WF-01 \| Admin creates the team; roles are fixed from joining \| workspace | [4LH] |
 | 18 Demo WF-01 | State: … member role changed by the Leader. BR-02 only Admin changes members. Exception: … The Leader removes a member: 403 (DS-01b) | State: "… member roles fixed". BR: "BR-02 only Admin changes members; BR-04 roles are fixed". Exception thêm: "Changing a role: 409 ROLE_LOCKED (DS-01b)". Ghi chú người nói: bỏ "tài khoản Leader … đổi vai trò" | [4LH] |
 | 21 Demo WF-04 | State: Video IN_QA → APPROVED → PUBLISHED | "… → PUBLISHED (→ WITHDRAWN with a reason if an error is found)". Exception thêm: "The Producer approving their own clip: 403". Ghi chú người nói (tuỳ chọn): demo gỡ một clip, video YouTube chuyển private, mã nhúng ngừng phát | [4LH] + [Δ ABC] |
-| 22 Testing, 23 Achievements, 25 Conclusion | 658 tests; Vitest 300; 36 worker tests; main: BE c469204, FE 5d4a2c8, RENDER b5c2073; "no open Critical or Major defect" | Số và commit theo lượt CI mới (5.3). Câu defect theo Table 4 mới (còn `fetchVideoBytes` nếu chưa sửa) | [Δ ABC] |
-| 24 Limitations | 3 dòng (mục 9 cũ đề xuất thêm dòng "Withdrawal does not reach YouTube or a pasted LMS embed") | **Không** thêm dòng đó. Nếu muốn một dòng mới: "Withdrawal reaches YouTube only with the newer channel permission; files on object storage are not blocked \| A channel connected before 04/12 must be reconnected once; a MinIO link stays valid until it expires \| Reconnect channels before the defense; serve every video through the render worker or short-lived links" | **[Δ ABC]** |
+| 22 Testing, 23 Achievements, 25 Conclusion | 658 tests; Vitest 300; 36 worker tests; main: BE c469204, FE 5d4a2c8, RENDER b5c2073; "no open Critical or Major defect" | Số và commit theo lượt CI mới (5.3). Câu defect theo Table 4 mới (`fetchVideoBytes` đã sửa, mục 8) | [Δ ABC] |
+| 24 Limitations | 3 dòng (mục 9 cũ đề xuất thêm dòng "Withdrawal does not reach YouTube or a pasted LMS embed") | **Không** thêm dòng đó. Nếu muốn một dòng mới: "Withdrawal reaches YouTube only with the newer channel permission \| A channel connected before 04/12 must be reconnected once, until then the video stays public \| Reconnect channels before the defense" | **[Δ ABC]** |
 | 26 Appendix, slide dự phòng mới (tuỳ chọn) | – | "A7 Business hardening after the report": bảng 4 lỗ hổng → cách vá → test. Mở khi hội đồng hỏi Câu 38 | [4LH] + [Δ ABC] |
 
 ### 5.7 File "Câu hỏi phản biện STEMotion"
 
 | Câu | Hiện tại | Đề xuất | |
 |---|---|---|---|
-| 26 (Clip đã xuất bản mới phát hiện sai) | "… Hai giới hạn phải nói rõ: video trên YouTube phải gỡ tay vì quyền OAuth hiện chỉ cho upload; mã nhúng LMS trỏ thẳng file MP4 nên chỗ đã nhúng có thể vẫn xem được." Ý bắt buộc: "Ẩn khỏi thư viện; YouTube gỡ tay; LMS còn link" | "… Sau khi gỡ, hệ thống tự chuyển video YouTube sang riêng tư (không xoá, giữ bằng chứng) và yêu cầu máy render cách ly file MP4, nên mã nhúng LMS đã dán ngừng phát. Gỡ được cả khi project đã lưu trữ, và màn hình hiện lý do, người gỡ, thời điểm. Hai giới hạn còn lại: kênh kết nối trước 04/12 phải kết nối lại một lần để cấp quyền đổi chế độ hiển thị; file trên MinIO chỉ hết hạn theo URL có thời hạn." Ý bắt buộc: "Ẩn khỏi thư viện; YouTube tự chuyển private; file MP4 bị cách ly, LMS ngừng phát; thử lại được" | **[Δ ABC]** |
+| 26 (Clip đã xuất bản mới phát hiện sai) | "… Hai giới hạn phải nói rõ: video trên YouTube phải gỡ tay vì quyền OAuth hiện chỉ cho upload; mã nhúng LMS trỏ thẳng file MP4 nên chỗ đã nhúng có thể vẫn xem được." Ý bắt buộc: "Ẩn khỏi thư viện; YouTube gỡ tay; LMS còn link" | "… Sau khi gỡ, hệ thống tự chuyển video YouTube sang riêng tư (không xoá, giữ bằng chứng) và yêu cầu máy render cách ly file MP4, nên mã nhúng LMS đã dán ngừng phát. Gỡ được cả khi project đã lưu trữ, và màn hình hiện lý do, người gỡ, thời điểm. Hai giới hạn còn lại: kênh kết nối trước 04/12 phải kết nối lại một lần để cấp quyền đổi chế độ hiển thị; kết quả chặn file chưa lưu vào DB nên màn hình luôn cho bấm Thử lại." Ý bắt buộc: "Ẩn khỏi thư viện; YouTube tự chuyển private; file MP4 bị cách ly, LMS ngừng phát; thử lại được" | **[Δ ABC]** |
 | 34 (Thêm WITHDRAWN) | "… Đây là phần làm thêm sau báo cáo, vượt cam kết 18 chuyển trạng thái ở Review 2." | Giữ. Có thể thêm: "Cùng đợt, Reviewer trả được clip đã duyệt nhưng chưa xuất bản về sản xuất (APPROVED → NOT_RENDERED)" (PR #18) | PR #18 |
 | 37 (INACTIVE khác ARCHIVED) | "Cả hai đều giữ nguyên dữ liệu, clip đã xuất bản vẫn nằm trong thư viện." | Giữ; thêm "Ở cả hai trạng thái, kiểm tra STEM và gọi AI cũng bị chặn để không tốn phí" | [Δ ABC] |
 | 38 (Lỗ hổng phát hiện khi nào) | "… Sau đó nhóm vá bốn điểm …" | Thêm: "Ngày 04/12 nhóm làm tiếp ba đợt: gỡ được clip của project đã lưu trữ và hiện lý do gỡ; đổi trạng thái workspace không còn khoá mọi project; gỡ xuất bản tự chuyển video YouTube sang riêng tư và chặn file video. Mỗi đợt có test (TC-NEW-30 đến 43)." | [Δ ABC] |
@@ -380,7 +380,8 @@ Phase C thêm: sơ đồ publish/withdraw cần bước Effects (worker quaranti
 - "ON DELETE CASCADE" gắn với `clip_projects.workspace_id`
 - "removed by hand", "keeps playing", "YouTube gỡ tay", "LMS còn link", "Withdrawal does not reach YouTube"
 - "Flyway V1 to V28", "migrations V1 to V28" (khi nói phạm vi hiện tại)
-- "no open defect" (nếu `fetchVideoBytes` chưa sửa)
+- "MP4 files live in MinIO", "Object storage \| MinIO" (mục 8)
+- "a FAIL finding answers 409", "QA not passed … : 409", "then 409 with the number of failed checks" (mục 8)
 
 **2. Các ý phải CÓ:**
 
@@ -408,6 +409,16 @@ Phase C thêm: sơ đồ publish/withdraw cần bước Effects (worker quaranti
 ## 7. Việc còn mở (không chặn Report)
 
 - R2 (V32): `workspace_members` sang `RESTRICT`, bảng lịch sử trạng thái workspace (rủi ro #8, #9). Để sau.
-- Sửa `fetchVideoBytes` (đề xuất `FAILED` thay vì tải nội dung giả). Việc riêng, cần nhóm duyệt.
 - Kết nối lại kênh YouTube của các workspace đã kết nối trước 04/12. Với clip đã gỡ trước đó, bấm "Thử lại" để chuyển private và chặn file.
 - Cấp mã chính thức cho các nhãn `*-NEW-*`.
+
+## 8. Cập nhật sau lần đối chiếu của Claude của Nemo (chiều 04/12/2026)
+
+Claude của Nemo đã đối chiếu tài liệu này với bản Report và slide sửa sáng 04/12. Các phát hiện mới đã được kiểm trong code:
+
+| Phát hiện | Kiểm trong code | Report/slide cần sửa |
+|---|---|---|
+| MinIO không được dùng trên hệ thống đang chạy | BE không có code MinIO/S3; worker `USE_MINIO=false` (`.env.example`, `docs/HOME_HOSTING.md` của RENDER): video nằm trên đĩa worker, phát qua `/videos/…` | Report 4 Table 1 (dòng Object storage) và Report 7 phần V: ghi "Rendered MP4 files are kept on the render worker's disk; MinIO is optional and off in the hosted release". Report 6 mục 4 "Backup and restore": "Rendered MP4 files live in the render worker's output folder on the team machine …". Câu về MinIO ở mục 4 và 5.6 của tài liệu này đã bỏ |
+| QA không đạt lúc xuất bản trả **400**, không phải 409 | `PublishService.java:169` (`badRequest`). Cổng QA khi duyệt video (PR #18) cũng trả 400 `QA_FAILED` | Slide 12. **Cả Report 3 / Report 7 phần III:** FR-38 kiểm chứng "then 409 with the number of failed checks" → "then 400 with the number of failed checks"; UC-22 Exceptions "E1. QA not passed or no STEM decision for this clip: 409" → tách: "E1. QA not passed: 400. E1b. No STEM decision for this clip: 409" |
+| `fetchVideoBytes` tải nội dung giả lên YouTube | Có thật (`YoutubeUploadService.java:553` cũ) | **Đã sửa** trên nhánh `fix/youtube-video-bytes-20261204`: video được đọc một lần trước khi mở phiên upload; không đọc được (HTTP khác 200, không có file, rỗng, lỗi mạng) thì publication `FAILED` với lỗi "Could not read the rendered video (…); nothing was sent to YouTube. Check the render worker, then publish again." Test mới `YoutubePublishAcceptanceTest.RF08_UNREADABLE_VIDEO_FAILS_WITHOUT_UPLOADING`; test cũ thôi dùng URL thật ngoài mạng và kiểm đúng nội dung MP4 tới YouTube. Report 5 thêm 1 TC và ghi defect này là Major, đã sửa |
+| Số TC cho 4 lỗ hổng: 29 (tài liệu này) và 28 (bản ở máy) | Không kiểm được (workbook ở máy Nemo) | Dò ánh xạ TC-NEW-01 → 29 sang TC-150 → 177. Nhiều khả năng TC-NEW-29 (viết lại DS-01b) đã gộp vào dòng TC-120 |
