@@ -485,7 +485,20 @@ Hệ quả: F-17 thực tế không có test main path chạy trong CI, trái v�
   - Đặt `P6_PYTHON` trỏ tới Python đó.
 - **`StemP6HttpTest`:** nếu `P6_PYTHON` được đặt mà không phải file thì báo lỗi, không im lặng bỏ qua. Máy local không đặt biến thì vẫn bỏ qua như cũ.
 
+### Lỗ hổng thứ hai: TC-078 (main path F-12)
+
+TC-078 trỏ "live P6 library card and combined paging come from frozen BE projection". Test này nằm trong `STEMotion_FE/src/components/stem/StemFlow.p6-live.test.tsx`.
+
+- Vitest của FE loại các file `*live.test.tsx`.
+- Chỉ test Java `P6FrontendIntegrationUsesThisRealBackendAndPython` chạy nó, qua một đường dẫn cứng `phase-04/STEMotion_FE`.
+- Vì vậy TC-078 cũng chưa từng chạy trong CI.
+
+Sửa:
+- CI backend checkout `STEMotion_FE` (nhánh `main`, repo public), cài Node 24, chạy `npm ci`, rồi đặt `P6_FE_DIR`.
+- Test đọc `P6_FE_DIR`. Nếu biến có đặt mà sai thì báo lỗi. Nếu không đặt mà không tìm thấy FE thì skip, và lần này có tính vào số skip.
+
 ### Report cần sửa
 
 - **Report 5 mục 3, câu "Test runs":** sau khi CI xanh, ghi số test BE mới và nói rõ `StemP6HttpTest` chạy trong CI. Câu "the skipped tests are the local-only Supabase and studio E2E classes" vẫn đúng.
-- **TC-113:** giữ nguyên "Auto".
+- **TC-113 và TC-078:** giữ nguyên "Auto".
+- **Lưu ý:** CI của BE chạy suite live trên FE `main`. Một thay đổi ở FE có thể làm đỏ CI của BE.

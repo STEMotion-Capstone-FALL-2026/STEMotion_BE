@@ -71,6 +71,28 @@ jobs:
           pip install -r services/ai/requirements.lock
           echo "P6_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
 
+      # The same test runs the web app's live suite (TC-078, F-12 main path) against this
+      # backend, so it needs the public STEMotion_FE main branch with its packages installed.
+      - name: Check out STEMotion_FE for the P6 live suite
+        uses: actions/checkout@v4
+        with:
+          repository: STEMotion-Capstone-FALL-2026/STEMotion_FE
+          ref: main
+          path: STEMotion_FE
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: STEMotion_FE/package-lock.json
+
+      - name: Install STEMotion_FE packages
+        working-directory: STEMotion_FE
+        run: |
+          npm ci
+          echo "P6_FE_DIR=$GITHUB_WORKSPACE/STEMotion_FE" >> "$GITHUB_ENV"
+
       - name: Compile
         run: mvn -B -ntp compile
 

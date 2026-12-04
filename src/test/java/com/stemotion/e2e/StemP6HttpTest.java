@@ -49,6 +49,24 @@ class StemP6HttpTest {
         if (Files.isRegularFile(unix)) return unix;
         return null;
     }
+    /**
+     * The STEMotion_FE checkout whose live suite (TC-078) runs against this backend. CI sets
+     * P6_FE_DIR, so a wrong path fails; without it the old local audit layout is tried and the
+     * test is skipped when that is missing.
+     */
+    static Path resolveFrontendDir(Path repo) {
+        String dir = System.getenv("P6_FE_DIR");
+        if (dir != null && !dir.isBlank()) {
+            Path fe = Path.of(dir);
+            if (!Files.isRegularFile(fe.resolve("node_modules/vitest/vitest.mjs")))
+                throw new IllegalStateException("P6_FE_DIR is set but has no installed vitest: " + dir);
+            return fe;
+        }
+        Path fe = repo.getParent().getParent().resolve("phase-04/STEMotion_FE");
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(fe.resolve("node_modules/vitest/vitest.mjs")),
+            "STEMotion_FE checkout not found; set P6_FE_DIR to run the P6 frontend live suite");
+        return fe;
+    }
     static void startPython(Path pythonBinary)throws Exception{
         Path repo=Path.of(System.getProperty("user.dir")),audit=repo.resolve(".audit/stem-p6/http-ai-"+System.getenv().getOrDefault("P6_RUN_NAME","new"));Files.createDirectories(audit);
         int port;try(var socket=new java.net.ServerSocket(0,0,InetAddress.getByName("127.0.0.1"))){port=socket.getLocalPort();}
@@ -151,7 +169,7 @@ class StemP6HttpTest {
     @Test void L02LegacyRemainsReadableAndCannotMatchCurriculumFilter()throws Exception{db.update("delete from stem_briefs where version_id=?",fixture.version);publish();var item=node(call("GET","/library/clips/"+fixture.project,null,writer));assertThat(item.path("verificationStatus").asText()).isEqualTo("LEGACY_UNMAPPED");assertThat(item.path("videoUrl").asText()).isNotBlank();assertThat(item.path("learningCard").path("gradeKey").isMissingNode()).isTrue();}
     @Test void P6FrontendIntegrationUsesThisRealBackendAndPython()throws Exception{
         publish();String publishedOutcome=outcome;prepare();draft();
-        Path repo=Path.of(System.getProperty("user.dir")),fe=repo.getParent().getParent().resolve("phase-04/STEMotion_FE");
+        Path repo=Path.of(System.getProperty("user.dir")),fe=resolveFrontendDir(repo);
         Path out=repo.resolve(".audit/stem-p6/fe-live-"+System.getenv().getOrDefault("P6_RUN_NAME","new"));Files.createDirectories(out);
         String config="import react from "+JSON.writeValueAsString(fe.resolve("node_modules/@vitejs/plugin-react/dist/index.js").toUri().toString())+";\nexport default {plugins:[react()],root:"+JSON.writeValueAsString(fe.toString())+",envDir:false,cacheDir:"+JSON.writeValueAsString(out.resolve("cache").toString())+",test:{environment:'jsdom',globals:true,cache:false,fsModuleCache:false,maxWorkers:1,fileParallelism:false,include:['src/components/stem/StemFlow.p6-live.test.tsx'],reporters:['default','json'],outputFile:{json:"+JSON.writeValueAsString(out.resolve("results.json").toString())+"}}};";
         Path configPath=out.resolve("vitest.config.mjs");Files.writeString(configPath,config);
