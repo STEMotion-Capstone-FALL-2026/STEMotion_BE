@@ -62,13 +62,27 @@ public class ClipQaService {
 
     @Transactional(readOnly = true)
     public QaReport run(String projectId) {
+        return run(projectId, true);
+    }
+
+    /**
+     * QA of the composition itself, before any MP4 of it exists: what a reviewer approves in the
+     * web player. A render of an earlier revision may still be the project's video, so nothing of
+     * a render is read; the checks that need one (freshness, caption sync) run when it is published.
+     */
+    @Transactional(readOnly = true)
+    public QaReport runOnComposition(String projectId) {
+        return run(projectId, false);
+    }
+
+    private QaReport run(String projectId, boolean useRender) {
         ClipProject project = scriptService.getOrThrow(projectId);
         // The clip as rendered: the producer's composition when there is one.
         var version=scriptService.currentVersion(project);
         List<Scene> scenes = compositionService.renderScenes(version);
         Integer frozenFps=null;
         java.util.Map<String,String> evaluatedAgainst=null;
-        if(stemArtifacts!=null){
+        if(useRender && stemArtifacts!=null){
             var current=clipRepository.findCurrentArtifacts(project.getId(),version.getId(),project.getVideoUrl());
             if(current.size()==1){
                 var frozen=stemArtifacts.frozenScenes(current.get(0));
@@ -93,7 +107,7 @@ public class ClipQaService {
 
         checkStructure(scenes, findings);
         checkClipDuration(scenes, fps, findings);
-        Map<String, Double> renderedSpeech = renderedSpeechEnd(project);
+        Map<String, Double> renderedSpeech = useRender ? renderedSpeechEnd(project) : Map.of();
 
         for (Scene scene : scenes) {
             SceneResponse dto = sceneMapper.toResponse(scene);
@@ -105,8 +119,10 @@ public class ClipQaService {
             checkContrast(scene, dto, findings);
         }
 
-        checkRenderFreshness(project, findings);
-        checkCaptionSync(project, findings);
+        if (useRender) {
+            checkRenderFreshness(project, findings);
+            checkCaptionSync(project, findings);
+        }
 
         long fails = findings.stream().filter(f -> f.severity() == QaSeverity.FAIL).count();
         long warns = findings.stream().filter(f -> f.severity() == QaSeverity.WARN).count();
@@ -223,10 +239,11 @@ public class ClipQaService {
                 "Kéo dài các phân cảnh hoặc bổ sung nội dung."
             ));
         } else if (totalSeconds > MAX_CLIP_SECONDS) {
+            // BR-08: a clip is 20 to 180 seconds long to pass QA (Report 3), as the studio already shows.
             findings.add(new QaFinding(
-                QaCheck.DURATION_BOUNDS, QaSeverity.WARN, null,
-                "Clip dài %ds, vượt mức khuyến nghị %ds.".formatted(totalSeconds, MAX_CLIP_SECONDS),
-                "Cân nhắc tách thành nhiều clip ngắn."
+                QaCheck.DURATION_BOUNDS, QaSeverity.FAIL, null,
+                "Clip dài %ds, vượt mức tối đa %ds.".formatted(totalSeconds, MAX_CLIP_SECONDS),
+                "Rút ngắn các phân cảnh hoặc tách thành nhiều clip ngắn."
             ));
         }
     }

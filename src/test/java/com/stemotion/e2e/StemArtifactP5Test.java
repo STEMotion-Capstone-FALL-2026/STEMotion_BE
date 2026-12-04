@@ -129,9 +129,23 @@ class StemArtifactP5Test {
         var r=call("POST",path("publish"),body,producer);assertThat(r.statusCode()).isEqualTo(503);assertThat(r.body()).contains("PUBLISH_TARGET_UNAVAILABLE");assertThat(count("PUBLICATION")).isZero();
     }
     @Test void G05ExistingMediaFailHardBlocksOffMode()throws Exception{
-        db.update("update scenes set duration_in_frames=1 where version_id=?",version);String job=compositionApproved();callback(job,manifest(job),"https://example.invalid/"+project+".mp4");
+        // A failure that only the rendered media shows (captions past their scene) still blocks publishing.
+        String job=compositionApproved();callback(job,manifest(job),"https://example.invalid/"+project+".mp4");
+        db.update("update clips set qa_report=? where video_url=?","{\"captionSync\":{\"status\":\"ALIGNED\",\"scenes\":[{\"sceneId\":\"TEST_ONLY\",\"status\":\"ALIGNED\",\"narrationWords\":1,\"alignedWords\":1,\"sceneSec\":10.0,\"lastWordEnd\":12.0}]}}","https://example.invalid/"+project+".mp4");
         var qa=call("GET",path("qa-report"),null,producer);assertThat(qa.statusCode()).isEqualTo(200);assertThat(node(qa).path("passed").asBoolean()).isFalse();
         assertThat(call("POST",path("publish"),publishBody(true),producer).statusCode()).isEqualTo(400);assertThat(count("PUBLICATION")).isZero();
+    }
+    @Test void G05bFailingCompositionIsNeverApproved()throws Exception{
+        db.update("update scenes set duration_in_frames=1 where version_id=?",version);
+        var submit=call("POST",path("submit-video-review"),Map.of(),producer);assertThat(submit.statusCode()).as(submit.body()).isEqualTo(200);
+        var approve=call("POST",path("approve-video"),Map.of("note","TEST_ONLY"),reviewer);assertThat(approve.statusCode()).as(approve.body()).isEqualTo(400);
+        assertThat(approve.body()).contains("QA_FAILED").contains("\"findings\"");
+        assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("IN_QA");
+        assertThat(db.queryForObject("select count(*) from render_jobs where project_id=?",Integer.class,project)).isZero();
+        assertThat(count("APPROVAL")).isZero();
+        // The reviewer sends it back; the producer fixes it and the approval goes through.
+        var back=call("POST",path("send-back"),Map.of("note","TEST_ONLY clip quá ngắn"),reviewer);assertThat(back.statusCode()).as(back.body()).isIn(200,204);
+        assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("NOT_RENDERED");
     }
     @Test void B04SendBackDoesNotRequireStemPass()throws Exception{
         assertThat(call("POST",path("submit-video-review"),Map.of(),producer).statusCode()).isEqualTo(200);

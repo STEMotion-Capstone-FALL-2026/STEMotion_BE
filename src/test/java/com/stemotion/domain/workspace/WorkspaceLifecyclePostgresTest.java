@@ -132,6 +132,7 @@ class WorkspaceLifecyclePostgresTest {
     @Autowired ProjectMemberRepository projectMembers;
     @Autowired ContributionEventRepository events;
     @Autowired StatusHistoryRepository history;
+    @Autowired com.stemotion.domain.production.repository.PublicationRepository publications;
 
     TransactionTemplate tx;
     WorkspaceService workspaceService;
@@ -162,7 +163,7 @@ class WorkspaceLifecyclePostgresTest {
         ClipArtifactService artifacts = mock(ClipArtifactService.class);
         when(artifacts.findCurrent(any(), anyString())).thenReturn(Optional.empty());
         feedback = new FeedbackService(comments, scenes, projects, scripts, auth, artifacts, statuses, compositions,
-            mock(RenderService.class));
+            mock(RenderService.class), com.stemotion.domain.review.service.ClipQaServiceStubs.passing(), publications);
         ReflectionTestUtils.setField(feedback, "workspaceAccess", access);
 
         admin = user("admin", SystemRole.ADMIN);

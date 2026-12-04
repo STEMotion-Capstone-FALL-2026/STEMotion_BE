@@ -12,6 +12,11 @@ import com.stemotion.domain.auth.service.AuthService;
 import com.stemotion.domain.production.entity.Clip;
 import com.stemotion.domain.production.entity.Composition;
 import com.stemotion.domain.production.entity.RenderJob;
+import com.stemotion.domain.production.repository.PublicationRepository;
+import com.stemotion.domain.review.dto.QaDtos.QaCheck;
+import com.stemotion.domain.review.dto.QaDtos.QaFinding;
+import com.stemotion.domain.review.dto.QaDtos.QaReport;
+import com.stemotion.domain.review.dto.QaDtos.QaSeverity;
 import com.stemotion.domain.production.service.ClipArtifactService;
 import com.stemotion.domain.production.service.CompositionService;
 import com.stemotion.domain.production.service.RenderService;
@@ -49,8 +54,10 @@ class WebFirstReviewTest {
     final StatusHistoryService history = mock(StatusHistoryService.class);
     final CompositionService compositions = mock(CompositionService.class);
     final RenderService renders = mock(RenderService.class);
+    final ClipQaService qa = ClipQaServiceStubs.passing();
+    final PublicationRepository publications = mock(PublicationRepository.class);
     final FeedbackService service = new FeedbackService(comments, mock(SceneRepository.class), projects, scripts,
-        auth, clips, history, compositions, renders);
+        auth, clips, history, compositions, renders, qa, publications);
 
     ClipProject project;
     ScriptVersion version;
@@ -149,6 +156,120 @@ class WebFirstReviewTest {
         assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
         verify(history).recordReview(eq(project), any(), eq(reviewer), eq(StatusHistory.TargetType.COMPOSITION),
             eq("composition"), eq(StatusHistory.Decision.REJECTED), eq("Sai đơn vị ở cảnh 2"), eq("compositionRevision=3"));
+    }
+
+    private static QaReport failing(QaFinding... fails) {
+        return new QaReport("project", false, fails.length, 0, List.of(fails));
+    }
+
+    private static final QaFinding TOO_LONG = new QaFinding(QaCheck.DURATION_BOUNDS, QaSeverity.FAIL, null,
+        "Clip dài 184 giây, quá 180 giây.", "Rút ngắn clip.");
+
+    private void assertNothingDecided() {
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.IN_QA);
+        verify(projects, never()).save(any());
+        verify(history, never()).recordReview(any(), any(), any(), any(), any(), any(), any());
+        verify(history, never()).recordReview(any(), any(), any(), any(), any(), any(), any(), any());
+        verifyNoInteractions(renders);
+    }
+
+    @Test
+    @DisplayName("a composition failing QA (184 s > 180 s) is not approved: 400 QA_FAILED with the findings, nothing changes")
+    void approvalRefusedWhenTheCompositionFailsQa() {
+        project.setVideoStatus(VideoStatus.IN_QA);
+        when(qa.runOnComposition("project")).thenReturn(failing(TOO_LONG,
+            new QaFinding(QaCheck.CONTRAST_READABILITY, QaSeverity.WARN, "s1", "Màu nhạt.", null)));
+        assertThatThrownBy(() -> service.approveVideo("project", "reviewer", "Đạt"))
+            .isInstanceOfSatisfying(ApiException.class, e -> {
+                assertThat(e.getStatus()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+                assertThat(e.getCode()).isEqualTo("QA_FAILED");
+                assertThat(e.getMessage()).contains("1 lỗi");
+                assertThat(e.getDetails()).containsEntry("failCount", 1);
+                @SuppressWarnings("unchecked")
+                List<java.util.Map<String, Object>> findings = (List<java.util.Map<String, Object>>) e.getDetails().get("findings");
+                assertThat(findings).singleElement().satisfies(f -> {
+                    assertThat(f).containsEntry("check", "DURATION_BOUNDS");
+                    assertThat(f).containsEntry("message", "Clip dài 184 giây, quá 180 giây.");
+                    assertThat(f).containsEntry("suggestion", "Rút ngắn clip.");
+                });
+            });
+        assertNothingDecided();
+        verify(qa, never()).run(anyString());
+    }
+
+    @Test
+    @DisplayName("approving in the web player checks the composition; a missing MP4 does not block")
+    void webFirstApprovalIgnoresTheMissingRender() {
+        project.setVideoStatus(VideoStatus.IN_QA);
+        when(qa.runOnComposition("project")).thenReturn(failing(new QaFinding(QaCheck.RENDER_FRESHNESS, QaSeverity.FAIL,
+            null, "Dự án chưa có video đã kết xuất.", "Chạy render trước khi xuất bản.")));
+        service.approveVideo("project", "reviewer", "Đạt");
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+        verify(renders).renderApproved("project", "reviewer");
+    }
+
+    @Test
+    @DisplayName("a rendered clip is checked as rendered: a caption FAIL blocks its approval")
+    void renderedClipFailingQaIsNotApproved() {
+        project.setVideoStatus(VideoStatus.IN_QA);
+        when(clips.findCurrent(project, "version")).thenReturn(Optional.of(clipOfRevision(3)));
+        when(qa.run("project")).thenReturn(failing(new QaFinding(QaCheck.CAPTION_SYNC, QaSeverity.FAIL, "s2",
+            "Phụ đề kéo dài 4.6s, quá thời lượng phân cảnh 4.0s.", "Tăng thời lượng phân cảnh.")));
+        assertThatThrownBy(() -> service.approveVideo("project", "reviewer", null))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("QA_FAILED"));
+        assertNothingDecided();
+        verify(qa, never()).runOnComposition(anyString());
+    }
+
+    @Test
+    @DisplayName("an approved clip that cannot be published is sent back to production with the reason")
+    void sendBackFromApproved() {
+        project.setVideoStatus(VideoStatus.APPROVED);
+        when(clips.findCurrent(project, "version")).thenReturn(Optional.of(clipOfRevision(3)));
+        service.sendBackToProduction("project", "reviewer", "Clip dài 184 giây, cần rút ngắn");
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
+        verify(projects).save(project);
+        verify(history).recordReview(eq(project), any(), eq(reviewer), eq(StatusHistory.TargetType.CLIP),
+            eq("clip-3"), eq(StatusHistory.Decision.REJECTED), eq("Clip dài 184 giây, cần rút ngắn"));
+    }
+
+    @Test
+    @DisplayName("an approved clip is not sent back while its MP4 renders: the render would put it back in QA")
+    void sendBackWaitsForTheApprovedRender() {
+        project.setVideoStatus(VideoStatus.APPROVED);
+        when(renders.hasActiveRender("project")).thenReturn(true);
+        assertThatThrownBy(() -> service.sendBackToProduction("project", "reviewer", "Sai"))
+            .isInstanceOfSatisfying(ApiException.class, e -> {
+                assertThat(e.getStatus()).isEqualTo(org.springframework.http.HttpStatus.CONFLICT);
+                assertThat(e.getCode()).isEqualTo("RENDER_IN_PROGRESS");
+            });
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+        verify(projects, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("an approved clip that already has a publication is not sent back")
+    void sendBackRefusedOnceAPublicationExists() {
+        project.setVideoStatus(VideoStatus.APPROVED);
+        when(publications.existsByProjectId("project")).thenReturn(true);
+        assertThatThrownBy(() -> service.sendBackToProduction("project", "reviewer", "Sai"))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("ALREADY_PUBLISHED"));
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+    }
+
+    @Test
+    @DisplayName("published, withdrawn or not yet submitted clips are still not sent back")
+    void sendBackOnlyFromQaOrApproved() {
+        for (VideoStatus status : List.of(VideoStatus.PUBLISHED, VideoStatus.WITHDRAWN, VideoStatus.NOT_RENDERED, VideoStatus.RENDERING)) {
+            project.setVideoStatus(status);
+            assertThatThrownBy(() -> service.sendBackToProduction("project", "reviewer", "Sai"))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+                    assertThat(e.getMessage()).contains("chưa xuất bản");
+                });
+            assertThat(project.getVideoStatus()).isEqualTo(status);
+        }
+        verify(projects, never()).save(any());
     }
 
     @Test

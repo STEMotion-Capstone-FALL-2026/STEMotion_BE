@@ -131,6 +131,7 @@ class ReviewIntegrityPostgresTest {
     @Autowired ProjectMemberRepository projectMembers;
     @Autowired ContributionEventRepository events;
     @Autowired StatusHistoryRepository history;
+    @Autowired com.stemotion.domain.production.repository.PublicationRepository publications;
 
     TransactionTemplate tx;
     ScriptService scripts;
@@ -164,7 +165,8 @@ class ReviewIntegrityPostgresTest {
         ClipArtifactService artifacts = mock(ClipArtifactService.class);
         when(artifacts.findCurrent(any(), anyString())).thenReturn(Optional.empty());
         render = mock(RenderService.class);
-        feedback = new FeedbackService(comments, scenes, projects, scripts, auth, artifacts, statuses, compositions, render);
+        feedback = new FeedbackService(comments, scenes, projects, scripts, auth, artifacts, statuses, compositions, render,
+            com.stemotion.domain.review.service.ClipQaServiceStubs.passing(), publications);
         ReflectionTestUtils.setField(feedback, "contributions", contributions);
         ReflectionTestUtils.setField(feedback, "workspaceAccess", access);
         ReflectionTestUtils.setField(feedback, "reviewGuard", guard);
@@ -277,6 +279,15 @@ class ReviewIntegrityPostgresTest {
 
         tx.executeWithoutResult(s -> feedback.approveVideo(project, reviewer1.getId(), "ok"));
         assertThat(projects.findById(project).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+
+        // An approved clip can be sent back while unpublished, by an independent reviewer only.
+        assertCode(() -> tx.executeWithoutResult(s -> feedback.sendBackToProduction(project, producer.getId(), "sửa")),
+            403, ReviewIndependenceGuard.CODE);
+        assertThat(projects.findById(project).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+        tx.executeWithoutResult(s -> feedback.sendBackToProduction(project, reviewer1.getId(), "Clip dài quá 180 giây"));
+        assertThat(projects.findById(project).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
+        assertThat(jdbc.queryForList("select decision from status_histories where project_id = ? and event_type = 'REVIEW_DECISION' "
+            + "order by created_at", String.class, project)).containsExactly("APPROVED", "REJECTED");
     }
 
     // ------------------------------------------------------------------ BR-NEW-C
@@ -345,14 +356,22 @@ class ReviewIntegrityPostgresTest {
     }
 
     @Test
-    @DisplayName("BR-NEW-C: approve-video and send-back at once: one wins")
+    @DisplayName("BR-NEW-C: approve-video and send-back at once run one after the other; each reads the state the other left")
     void approveVideoAndSendBackAtOnce() throws Exception {
         String project = clipInReview();
         List<Throwable> outcomes = race(
             () -> { feedback.approveVideo(project, reviewer1.getId(), "ok"); return null; },
             () -> { feedback.sendBackToProduction(project, reviewer2.getId(), "sửa"); return null; });
-        assertThat(outcomes).filteredOn(t -> t == null).hasSize(1);
-        assertThat(decisions(project)).isEqualTo(1);
+        // The send-back always applies: from IN_QA, or from APPROVED (the clip is not published).
+        assertThat(outcomes.get(1)).isNull();
+        // The approval applies only if it ran first; after a send-back it reads NOT_RENDERED and is refused.
+        int expected = outcomes.get(0) == null ? 2 : 1;
+        assertThat(decisions(project)).isEqualTo(expected);
+        assertThat(projects.findById(project).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
+        if (outcomes.get(0) != null) {
+            assertThat(outcomes.get(0)).isInstanceOf(com.stemotion.core.exception.ApiException.class)
+                .hasMessageContaining("only a clip in QA can be approved");
+        }
     }
 
     @Test

@@ -108,7 +108,7 @@ class ProjectAndNoteGuardsTest {
     @DisplayName("only the author or an admin deletes a QA note")
     void notesAreDeletedByTheirAuthorOnly() {
         AuthService auth = mock(AuthService.class);
-        FeedbackService service = new FeedbackService(comments, null, projects, null, auth, null, null, null, null);
+        FeedbackService service = new FeedbackService(comments, null, projects, null, auth, null, null, null, null, null, null);
         FeedbackComment note = FeedbackComment.builder().project(project).author(user("reviewer", WorkspaceRole.WRITER)).build();
         when(comments.findById("note")).thenReturn(Optional.of(note));
         when(auth.findUserOrThrow("producer")).thenReturn(user("producer", WorkspaceRole.WRITER));

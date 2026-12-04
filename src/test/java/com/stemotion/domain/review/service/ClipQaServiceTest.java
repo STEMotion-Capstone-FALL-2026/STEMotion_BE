@@ -142,6 +142,31 @@ class ClipQaServiceTest {
     }
 
     @Test
+    @DisplayName("a clip over 180 seconds fails (BR-08), so it is never approved or published")
+    void catchesTooLongClip() {
+        QaReport report = runWith(List.of(
+            scene(SceneType.TITLE_HERO, "Mo dau", "Hom nay chung ta hoc dinh ly Pythagore", 1842, "{}"),
+            scene(SceneType.MATH_FORMULA, "Cong thuc", "Binh phuong canh huyen bang tong hai canh", 1842, "{}"),
+            scene(SceneType.OUTRO, "Tong ket", "Cac em hay lam bai tap ve nha", 1836, "{}")));
+        assertThat(report.passed()).isFalse();
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.FAIL
+            && f.sceneId() == null && f.message().contains("184"));
+    }
+
+    @Test
+    @DisplayName("a clip of exactly 180 seconds passes the length check")
+    void acceptsTheMaximumLength() {
+        QaReport report = runWith(List.of(
+            scene(SceneType.TITLE_HERO, "Mo dau", "Hom nay chung ta hoc dinh ly Pythagore", 900, "{}"),
+            scene(SceneType.MATH_FORMULA, "Cong thuc", "Binh phuong canh huyen bang tong hai canh", 900, "{}"),
+            scene(SceneType.MATH_FORMULA, "Vi du", "Ap dung cong thuc cho tam giac vuong", 900, "{}"),
+            scene(SceneType.MATH_FORMULA, "Bai tap", "Tinh canh huyen khi biet hai canh goc vuong", 900, "{}"),
+            scene(SceneType.MATH_FORMULA, "Mo rong", "Dinh ly dao cung dung", 900, "{}"),
+            scene(SceneType.OUTRO, "Tong ket", "Cac em hay lam bai tap ve nha", 900, "{}")));
+        assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.sceneId() == null);
+    }
+
+    @Test
     @DisplayName("a scene too short to read fails")
     void catchesTooShortScene() {
         List<Scene> scenes = List.of(
@@ -294,5 +319,38 @@ class ClipQaServiceTest {
         QaReport report = runWith(List.of(scene(SceneType.TITLE_HERO, "Mo dau", "tu ".repeat(20).trim(), 126, "{}")));
         assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.NARRATION_PACING);
         assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.CAPTION_SYNC && f.severity() == QaSeverity.FAIL);
+    }
+
+    @Test
+    @DisplayName("QA of the composition reads nothing of a render: no freshness, no caption sync from an older MP4")
+    void compositionQaIgnoresTheRender() {
+        project.setVideoUrl(null);
+        when(scriptService.scenesOf(any())).thenReturn(healthyScenes());
+        QaReport report = qaService.runOnComposition("project-1");
+        assertThat(report.passed()).isTrue();
+        assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.RENDER_FRESHNESS);
+
+        project.setVideoUrl("http://minio/old.mp4");
+        renderedWithCaptions("{\"status\":\"ALIGNED\",\"scenes\":[{\"sceneId\":\"s1\",\"status\":\"ALIGNED\","
+            + "\"narrationWords\":10,\"alignedWords\":10,\"sceneSec\":4.0,\"lastWordEnd\":4.6}]}");
+        report = qaService.runOnComposition("project-1");
+        assertThat(report.passed()).isTrue();
+        assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.CAPTION_SYNC);
+        org.mockito.Mockito.verifyNoInteractions(clipRepository);
+    }
+
+    @Test
+    @DisplayName("QA of the composition still fails a clip longer than 180 seconds")
+    void compositionQaCatchesTheClipLength() {
+        // 3 scenes of 61.4 s = 184 s at 30 fps
+        List<Scene> tooLong = List.of(
+            scene(SceneType.TITLE_HERO, "Mo dau", "Hom nay chung ta hoc dinh ly Pythagore", 1842, "{}"),
+            scene(SceneType.MATH_FORMULA, "Cong thuc", "Binh phuong canh huyen bang tong hai canh", 1842, "{}"),
+            scene(SceneType.OUTRO, "Tong ket", "Cac em hay lam bai tap ve nha", 1836, "{}"));
+        when(scriptService.scenesOf(any())).thenReturn(tooLong);
+        QaReport report = qaService.runOnComposition("project-1");
+        assertThat(report.passed()).isFalse();
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.FAIL
+            && f.sceneId() == null);
     }
 }
