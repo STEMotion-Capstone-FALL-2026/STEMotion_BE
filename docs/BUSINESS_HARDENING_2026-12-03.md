@@ -8,7 +8,8 @@ Báo cáo tổng kết của đợt vá theo bàn giao `HANDOFF_BUSINESS_HARDENI
 | Commit, push, merge | BE: commit `7fab42a`, merge `main` ở `9b3983e`, sửa test `474b407`; đã merge vào `main` (PR #17). FE: commit `ad9fede`, merge `main` ở `438545e`; PR #13 |
 | Migration production | `V30`, `V31` **đã áp** tay lên Supabase (03/12/2026) và đã kiểm (mục 7). Script nằm ở `docs/business-hardening/` |
 | Deploy | BE đã deploy lên Render; readiness `UP`. FE deploy qua Vercel khi PR #13 merge |
-| Đợt tiếp theo | Nhánh `fix/hardening-followup-20261203`: Phase A (R1 + R5, mục 11), Phase B (R3, mục 12) |
+| Đợt tiếp theo | Nhánh `fix/hardening-followup-20261203`: Phase A (R1 + R5, mục 11), Phase B (R3, mục 12), Phase C (R4, mục 13). Đã merge vào `main` của cả ba repo (BE PR #19, FE PR #15, RENDER PR #5) và đã deploy |
+| Đồng bộ Report/slide | `docs/REPORT_SYNC_2026-12-04.md`: bản tổng hợp sau Phase C, thay cho mục 9 ở những chỗ khác nhau |
 | Tài liệu Report/slide trong `FA26SE054_Final_by_report_*` | Không sửa. Câu chữ đề xuất ở mục 9 |
 
 Các phase P1, P2, P3 đã được duyệt. P4 gồm chạy kiểm thử cuối, smoke WF-01 → WF-04 và viết tài liệu này.
@@ -325,6 +326,8 @@ Cả hai script vẫn ghi "NOT APPLIED BY CLAUDE": người dùng tự đọc v�
 | 14 | ~~Hai spec e2e lỗi có sẵn (mục 6.3)~~ | – | **Đã xử lý trên `main`** (commit `8ef4bb1`); E2E WF-03, WF-04 xanh trên CI |
 
 ## 9. Danh sách thay đổi tài liệu (đề xuất)
+
+> **Lưu ý (04/12/2026):** mục này viết trước Phase A, B, C. Các câu về YouTube gỡ tay, mã nhúng LMS vẫn phát và slide 24 đã lỗi thời. Dùng `docs/REPORT_SYNC_2026-12-04.md` làm bản chính.
 
 **Chưa sửa file nào trong `FA26SE054_Final_by_report_20261130`.**
 
