@@ -151,6 +151,16 @@ public class YoutubeUploadService {
         // 5. Construct metadata
         String metadataJson = buildMetadataJson(project, request);
 
+        // Read the rendered video once, before YouTube is asked for an upload session: if it cannot
+        // be read, nothing is sent to the channel and the publication fails with the reason.
+        VideoContent video = fetchVideoBytes(videoUrl);
+        if (video.bytes() == null) {
+            markFailed(publicationId, "Could not read the rendered video (" + video.problem()
+                + "); nothing was sent to YouTube. Check the render worker, then publish again.");
+            return;
+        }
+        byte[] videoBytes = video.bytes();
+
         // 6. Resumable Upload with retries
         int maxAttempts = 3;
         int currentAttempt = 0;
@@ -205,13 +215,7 @@ public class YoutubeUploadService {
                     }
                 }
 
-                // Step B: Stream video bytes to uploadLocation
-                byte[] videoBytes = fetchVideoBytes(videoUrl);
-                if (videoBytes == null || videoBytes.length == 0) {
-                    fatalError = "Could not read video bytes from " + videoUrl;
-                    break;
-                }
-
+                // Step B: Stream the video bytes read above to uploadLocation
                 HttpRequest putReq = HttpRequest.newBuilder()
                         .uri(URI.create(uploadLocation))
                         .header("Content-Type", "video/mp4")
@@ -527,7 +531,22 @@ public class YoutubeUploadService {
         }
     }
 
-    private byte[] fetchVideoBytes(String videoUrl) {
+    /** The rendered video's bytes, or null with the reason they could not be read. */
+    record VideoContent(byte[] bytes, String problem) {
+        static VideoContent of(byte[] bytes) {
+            return bytes == null || bytes.length == 0 ? missing("the video is empty") : new VideoContent(bytes, null);
+        }
+
+        static VideoContent missing(String problem) {
+            return new VideoContent(null, problem);
+        }
+    }
+
+    /**
+     * Reads the rendered MP4. Never invents content: an unreachable worker, a missing file or an
+     * empty body is reported, so the upload fails instead of putting a broken video on the channel.
+     */
+    VideoContent fetchVideoBytes(String videoUrl) {
         try {
             if (videoUrl.startsWith("http://") || videoUrl.startsWith("https://")) {
                 HttpRequest req = HttpRequest.newBuilder()
@@ -536,21 +555,25 @@ public class YoutubeUploadService {
                         .GET()
                         .build();
                 HttpResponse<byte[]> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
-                if (resp.statusCode() == 200) {
-                    return resp.body();
+                if (resp.statusCode() != 200) {
+                    return VideoContent.missing("HTTP " + resp.statusCode());
                 }
-            } else {
-                File file = new File(videoUrl.replaceFirst("^file:", ""));
-                if (file.exists() && file.isFile()) {
-                    try (InputStream in = new FileInputStream(file)) {
-                        return in.readAllBytes();
-                    }
-                }
+                return VideoContent.of(resp.body());
             }
+            File file = new File(videoUrl.replaceFirst("^file:", ""));
+            if (!file.isFile()) {
+                return VideoContent.missing("file not found");
+            }
+            try (InputStream in = new FileInputStream(file)) {
+                return VideoContent.of(in.readAllBytes());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return VideoContent.missing("interrupted");
         } catch (Exception e) {
             log.warn("Error reading video content from {}: {}", videoUrl, e.getMessage());
+            return VideoContent.missing(e.getClass().getSimpleName());
         }
-        return "fake-mp4-video-content-for-testing".getBytes(StandardCharsets.UTF_8);
     }
 
     private String extractErrorMessage(String body) {

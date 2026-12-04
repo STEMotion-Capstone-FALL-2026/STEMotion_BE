@@ -124,6 +124,9 @@ public class YoutubePublishAcceptanceTest {
     static volatile java.util.concurrent.CountDownLatch holdTransfer;
     static volatile String lastStatusUpdate = "";
     static AtomicInteger statusUpdates = new AtomicInteger(0);
+    // The rendered MP4 the worker serves, and the bytes the app sent to YouTube.
+    static final String RENDERED_MP4 = "RENDERED-MP4-BYTES";
+    static volatile String lastUploadedBody = "";
 
     @TestConfiguration
     static class Config {
@@ -204,7 +207,7 @@ public class YoutubePublishAcceptanceTest {
             @Override
             public void handle(HttpExchange exchange) throws IOException {
                 putVideoAttempts.incrementAndGet();
-                exchange.getRequestBody().readAllBytes();
+                lastUploadedBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 var gate = holdTransfer;
                 if (gate != null) {
                     try {
@@ -241,6 +244,20 @@ public class YoutubePublishAcceptanceTest {
         });
 
         // 5. Revoke Endpoint
+        // 5. The render worker: serves the rendered MP4; any other file is missing.
+        fakeGoogleServer.createContext("/videos/", exchange -> {
+            if (exchange.getRequestURI().getPath().endsWith("/video.mp4")) {
+                byte[] bytes = RENDERED_MP4.getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "video/mp4");
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write(bytes);
+                }
+            } else {
+                sendJson(exchange, 404, "{\"error\":\"Video not found\"}");
+            }
+        });
+
         fakeGoogleServer.createContext("/revoke", new HttpHandler() {
             @Override
             public void handle(HttpExchange exchange) throws IOException {
@@ -323,6 +340,7 @@ public class YoutubePublishAcceptanceTest {
         holdTransfer = null;
         lastStatusUpdate = "";
         statusUpdates.set(0);
+        lastUploadedBody = "";
 
         // Configure properties to point to fake server
         youtubeProperties.setEnabled(true);
@@ -392,7 +410,7 @@ public class YoutubePublishAcceptanceTest {
                 .owner(writer)
                 .workspace(ws)
                 .videoStatus(VideoStatus.APPROVED)
-                .videoUrl("https://storage.googleapis.com/test-bucket/video.mp4")
+                .videoUrl("http://127.0.0.1:" + fakeServerPort + "/videos/video.mp4")
                 .build());
             projectId = cp.getId();
 
@@ -617,6 +635,8 @@ public class YoutubePublishAcceptanceTest {
         assertThat(finalPub.getUploadStatus()).isEqualTo("UPLOADED");
         assertThat(finalPub.getExternalId()).isEqualTo("yt_vid_test_xyz789");
         assertThat(finalPub.getExternalUrl()).isEqualTo("https://www.youtube.com/watch?v=yt_vid_test_xyz789");
+        // The rendered MP4 itself reached YouTube
+        assertThat(lastUploadedBody).isEqualTo(RENDERED_MP4);
 
         // Verify metadata sent to Google
         assertThat(lastInitiatedMetadata).contains("\"title\":\"Newton Laws Lesson\"");
@@ -630,6 +650,30 @@ public class YoutubePublishAcceptanceTest {
         PublishResponse first = history.get(0);
         assertThat(first.uploadStatus()).isEqualTo("UPLOADED");
         assertThat(first.externalId()).isEqualTo("yt_vid_test_xyz789");
+    }
+
+    @Test
+    void RF08_UNREADABLE_VIDEO_FAILS_WITHOUT_UPLOADING() throws Exception {
+        connectWorkspaceToYoutube();
+        // The worker no longer has the file (404), as after a disk loss or a quarantine.
+        String missing = "http://127.0.0.1:" + fakeServerPort + "/videos/missing.mp4";
+        jdbc.update("update clip_projects set video_url = ? where id = ?", missing, projectId);
+        jdbc.update("update render_jobs set video_url = ? where project_id = ?", missing, projectId);
+        jdbc.update("update clips set video_url = ? where id = ?", missing, clipId);
+
+        publishService.publish(projectId, new PublishRequest(
+            List.of(PublishTarget.YOUTUBE), "Missing Video", "The worker lost the file"), producerId);
+
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
+
+        Publication failed = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
+        assertThat(failed.getUploadStatus()).isEqualTo("FAILED");
+        assertThat(failed.getUploadError()).contains("Could not read the rendered video").contains("HTTP 404");
+        assertThat(failed.getExternalId()).isNull();
+        // Nothing reached the channel: no upload session, no transfer, no placeholder bytes.
+        assertThat(initUploadAttempts.get()).isZero();
+        assertThat(putVideoAttempts.get()).isZero();
+        assertThat(lastUploadedBody).isEmpty();
     }
 
     @Test
