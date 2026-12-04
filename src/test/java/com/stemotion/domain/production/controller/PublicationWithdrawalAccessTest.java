@@ -35,6 +35,7 @@ class PublicationWithdrawalAccessTest {
     @Autowired MockMvc mvc;
     @MockBean PublishService publishService;
     @MockBean PublicationWithdrawalService withdrawals;
+    @MockBean com.stemotion.domain.production.service.PublicationWithdrawalEffects effects;
     @MockBean JwtService jwt;
     @MockBean CustomUserDetailsService details;
     @MockBean ResourceAccessInterceptor resources;
@@ -66,5 +67,35 @@ class PublicationWithdrawalAccessTest {
         mvc.perform(post("/api/v1/scripts/p/withdraw").with(user("reviewer")))
             .andExpect(status().isOk());
         verify(withdrawals).withdraw(eq("p"), isNull(), eq("reviewer"));
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: the withdrawal's effects follow it, and retrying them has the same guard")
+    void effectsFollowTheWithdrawalUnderTheSameGuard() throws Exception {
+        var effectsResult = new com.stemotion.domain.production.dto.ProductionDtos.WithdrawalEffects("p", true,
+            java.util.List.of(), java.util.List.of());
+        when(withdrawals.withdraw(eq("p"), any(), eq("reviewer"))).thenReturn(
+            new com.stemotion.domain.production.dto.ProductionDtos.WithdrawResponse("p",
+                com.stemotion.core.enums.StemEnums.VideoStatus.WITHDRAWN, java.time.LocalDateTime.now(), "Sai", java.util.List.of()));
+        when(effects.apply("p")).thenReturn(effectsResult);
+        when(workspaceAccess.canWithdrawPublication("p", "reviewer")).thenReturn(true);
+        when(workspaceAccess.canWithdrawPublication("p", "writer")).thenReturn(false);
+
+        mvc.perform(post("/api/v1/scripts/p/withdraw").with(user("reviewer"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Sai\"}"))
+            .andExpect(status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.videoFilesSettled").value(true));
+        mvc.perform(post("/api/v1/scripts/p/withdraw/effects").with(user("writer")))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/scripts/p/withdraw/effects").with(user("reviewer")))
+            .andExpect(status().isOk());
+        verify(effects, times(2)).apply("p");
+
+        // Effects that fail do not undo the committed withdrawal.
+        when(effects.apply("p")).thenThrow(new IllegalStateException("worker down"));
+        mvc.perform(post("/api/v1/scripts/p/withdraw").with(user("reviewer"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Sai\"}"))
+            .andExpect(status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.videoStatus").value("WITHDRAWN"));
     }
 }

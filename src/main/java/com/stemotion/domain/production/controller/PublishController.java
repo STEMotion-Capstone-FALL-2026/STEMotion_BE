@@ -31,6 +31,7 @@ public class PublishController {
 
     private final PublishService publishService;
     private final com.stemotion.domain.production.service.PublicationWithdrawalService withdrawalService;
+    private final com.stemotion.domain.production.service.PublicationWithdrawalEffects withdrawalEffects;
 
     @GetMapping("/publications")
     public ResponseEntity<List<PublishResponse>> history(@PathVariable String projectId) {
@@ -49,15 +50,37 @@ public class PublishController {
         return ResponseEntity.status(HttpStatus.CREATED).body(published);
     }
 
-    /** BR-NEW-E: withdraw a published clip; final, reason required (Reviewer of the project, Leader, Admin). */
+    /**
+     * BR-NEW-E: withdraw a published clip; final, reason required (Reviewer of the project, Leader,
+     * Admin). The withdrawal commits first; its effects (YouTube video to private, worker files
+     * quarantined) follow outside that transaction and are reported in the answer.
+     */
     @PostMapping("/withdraw")
-    @Operation(summary = "Withdraw a published clip from the library and flag its YouTube video for removal")
+    @Operation(summary = "Withdraw a published clip: library, YouTube video set to private, worker video file blocked")
     @PreAuthorize("@workspaceAccess.canWithdrawPublication(#projectId, authentication.name)")
     public ResponseEntity<WithdrawResponse> withdraw(
         @PathVariable String projectId,
         @RequestBody(required = false) WithdrawRequest request,
         @AuthenticationPrincipal UserDetails principal
     ) {
-        return ResponseEntity.ok(withdrawalService.withdraw(projectId, request, principal.getUsername()));
+        WithdrawResponse withdrawn = withdrawalService.withdraw(projectId, request, principal.getUsername());
+        try {
+            return ResponseEntity.ok(withdrawn.withEffects(withdrawalEffects.apply(projectId)));
+        } catch (RuntimeException ex) {
+            // The withdrawal itself stands; its effects can be applied again from /withdraw/effects.
+            org.slf4j.LoggerFactory.getLogger(PublishController.class)
+                .warn("Withdrawal effects of {} failed: {}", projectId, ex.getMessage());
+            return ResponseEntity.ok(withdrawn);
+        }
+    }
+
+    /** BR-NEW-E: apply a withdrawn clip's effects again, e.g. after the channel was connected again. */
+    @PostMapping("/withdraw/effects")
+    @Operation(summary = "Retry hiding a withdrawn clip's YouTube video and blocking its worker video file")
+    @PreAuthorize("@workspaceAccess.canWithdrawPublication(#projectId, authentication.name)")
+    public ResponseEntity<com.stemotion.domain.production.dto.ProductionDtos.WithdrawalEffects> applyWithdrawalEffects(
+        @PathVariable String projectId
+    ) {
+        return ResponseEntity.ok(withdrawalEffects.apply(projectId));
     }
 }

@@ -299,8 +299,8 @@ Cả hai script vẫn ghi "NOT APPLIED BY CLAUDE": người dùng tự đọc v�
 
 | # | Hạn chế | Ảnh hưởng | Hướng xử lý |
 |---|---|---|---|
-| 1 | Mã nhúng LMS đã dán vẫn phát được | Video ở URL HTTPS công khai; hệ thống chỉ thôi trả mã nhúng | Phục vụ video qua URL ký có hạn; đổi hạ tầng lưu trữ, phải hỏi trước |
-| 2 | YouTube phải gỡ tay | Video còn trên kênh tới khi có người gỡ | Xin scope `youtube.force-ssl` và kết nối lại kênh để xoá tự động |
+| 1 | ~~Mã nhúng LMS đã dán vẫn phát được~~ | – | **Đã xử lý ở Phase C (mục 13)**: worker render cách ly file khi gỡ. Còn lại: file trên MinIO (URL ký có hạn) không bị chặn, hết hạn theo URL |
+| 2 | ~~YouTube phải gỡ tay~~ | – | **Đã xử lý ở Phase C (mục 13)**: tự chuyển video sang riêng tư. Kênh kết nối trước Phase C phải kết nối lại một lần; tới lúc đó vẫn gỡ tay |
 | 3 | Gỡ xuất bản vẫn được phép khi workspace chỉ đọc | Chủ ý: chỉ làm giảm phạm vi phát hành | – |
 | 4 | ~~Project đã lưu trữ thì không gỡ được~~ | – | **Đã xử lý ở Phase A (mục 11)**: gỡ được, project vẫn ở trạng thái lưu trữ |
 | 5 | ~~Màn hình clip đã gỡ chưa hiện lý do gỡ~~ | – | **Đã xử lý ở Phase A (mục 11)** |
@@ -686,7 +686,7 @@ Test cũ đổi kỳ vọng: `PublicationWithdrawalPostgresTest.onlyAPublishedCl
 
 ### 11.4 Còn lại
 
-- Phase C (R4): YouTube chuyển private khi gỡ (scope `youtube.force-ssl`, kênh kết nối lại một lần); worker render cách ly file video khi gỡ (rủi ro #1, #2).
+- ~~Phase C (R4)~~: xong, xem mục 13.
 - R2 (V32): FK tới `workspaces` sang `RESTRICT`, bảng lịch sử trạng thái workspace (rủi ro #8, #9). Để sau theo quyết định của nhóm.
 
 ## 12. Đợt tiếp theo, Phase B (R3): khoá nhẹ hơn khi đổi trạng thái workspace
@@ -735,3 +735,84 @@ Test cũ giữ nguyên kỳ vọng: `aStatusChangeWaitsForAWriteInFlight` (đổ
 | BE, các lớp liên quan | `WorkspaceLifecyclePostgresTest` 11/11, `ReviewIntegrityPostgresTest` 10/10, `PostgresConcurrencyTest` 8/8, `StemPostgresTest` 30/30, `PublicationWithdrawalPostgresTest` 9/9 |
 | BE, toàn bộ | `mvn clean verify`: 736 test, 0 lỗi, 17 skip, BUILD SUCCESS |
 | FE | Không đổi |
+
+## 13. Đợt tiếp theo, Phase C (R4): YouTube chuyển riêng tư, worker chặn file video
+
+Ba repo, cùng tên nhánh `fix/hardening-followup-20261203`. Không có migration: dùng lại hai trạng thái `WITHDRAW_MANUAL_REQUIRED`, `WITHDRAWN` của V31; kết quả chặn file không lưu vào DB.
+
+### 13.1 Luồng gỡ mới
+
+1. `POST /scripts/{id}/withdraw` ghi việc gỡ trong một transaction như trước (khoá project, ghi lý do, lịch sử). Video YouTube đã đăng chuyển sang `WITHDRAW_MANUAL_REQUIRED`.
+2. Sau khi transaction commit, controller gọi `PublicationWithdrawalEffects.apply`. Các bước gọi ra ngoài không nằm trong transaction, nên worker hay YouTube chậm không giữ khoá project:
+   - **File video**: gom mọi URL video của project (`clip_projects.video_url`, `render_jobs.video_url`, `clips.video_url`). URL dạng `…/videos/<tên>.mp4` là file của worker; BE gọi `POST /videos/<tên>/quarantine` (header `X-Api-Key`). File mà một project khác **chưa gỡ** cũng dùng thì giữ lại (`SHARED`). URL khác, ví dụ MinIO, ghi `EXTERNAL`.
+   - **YouTube**: mỗi publication `WITHDRAW_MANUAL_REQUIRED` có mã video thì gọi `videos.list` (part=status), rồi `videos.update` (part=status) với `privacyStatus=private`. Các trường status khác giữ nguyên (`embeddable`, `license`, `publicStatsViewable`, `selfDeclaredMadeForKids`, `containsSyntheticMedia`), vì `videos.update` đặt lại trường nào không được gửi. `publishAt` cố ý bỏ, để video hẹn giờ không tự công khai sau này. Thành công, hoặc video không còn trên kênh: `WITHDRAWN`. Không thành công: giữ `WITHDRAW_MANUAL_REQUIRED`, lý do ghi vào `upload_error`.
+3. Kết quả trả trong response (`videoFilesSettled`, `videoFiles`, `publications` sau khi áp). Nếu bước 2 lỗi bất ngờ, việc gỡ vẫn giữ nguyên, response không có phần hiệu ứng.
+4. `POST /scripts/{id}/withdraw/effects` áp lại các hiệu ứng, an toàn khi gọi nhiều lần. Quyền giống gỡ xuất bản; dùng sau khi kết nối lại kênh hoặc khi worker từng lỗi. Clip chưa gỡ: 409 `PROJECT_NOT_WITHDRAWN`.
+5. Upload đang chạy dở lúc gỡ: upload xong thì worker upload của BE tự chuyển video sang riêng tư ngay (nếu kênh có quyền).
+
+### 13.2 Quyền YouTube
+
+- Trang xin quyền thêm scope `https://www.googleapis.com/auth/youtube.force-ssl`; `youtube.upload` không đổi được chế độ hiển thị.
+- Kết nối đã có từ trước vẫn chỉ có `youtube.upload youtube.readonly`. Khi gỡ, BE không gọi YouTube mà ghi `upload_error` bắt đầu bằng `RECONNECT_REQUIRED`. `GET /workspaces/{id}/youtube` trả thêm `canHideVideos`.
+- Kết nối lại khi đang kết nối là hợp lệ: kết nối mới thu hồi kết nối cũ (đã có từ trước).
+- Token bị thu hồi, hoặc YouTube trả 401/403 thiếu quyền: cũng ghi `RECONNECT_REQUIRED`. Lỗi khác (mạng, 5xx): ghi lý do, bấm "Thử lại".
+
+### 13.3 Worker render (`STEMotion_RENDER`)
+
+`POST /videos/:filename/quarantine` cần `X-Api-Key`.
+
+- Tên file phải khớp `^[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}\.mp4$` và không chứa đường dẫn; sai thì 400.
+- Có file: chuyển vào `OUTPUT_DIR/quarantine/` (chuyển, không xoá) rồi trả 200 `QUARANTINED`.
+- File đã cách ly từ trước: 200 `ALREADY_QUARANTINED`.
+- Không có file: 404 JSON `Video not found`.
+- Không route nào phục vụ thư mục `quarantine/`: `GET /videos/:filename` dùng `path.basename`, và `/videos/for-script` chỉ liệt kê file `.mp4` ở thư mục gốc.
+
+Phía BE chỉ coi 404 là "không có file" khi body đúng là câu trả lời của route mới. Một worker cũ chưa có route cũng trả 404, nhưng file vẫn đang được phục vụ, nên BE coi là `FAILED`.
+
+### 13.4 FE
+
+- Hộp thoại gỡ ghi lại hai ý:
+  - video YouTube sẽ được chuyển sang riêng tư, không xoá;
+  - mã nhúng LMS đã dán sẽ ngừng phát.
+- Thanh "Đã gỡ xuất bản" hiện:
+  - trạng thái video YouTube, theo ba trường hợp: đang tải lên; vẫn công khai vì cần kết nối lại kênh; vẫn công khai vì lý do khác;
+  - kết quả chặn file;
+  - nút "Thử lại: ẩn video YouTube và chặn file video", chỉ cho người được gỡ, và chỉ khi còn việc chưa xong hoặc chưa rõ.
+- Toast sau khi gỡ tóm tắt việc nào đã xong, việc nào còn lại.
+- Panel kênh YouTube: nếu `canHideVideos === false` thì cảnh báo, kèm nút "Kết nối lại kênh" cho Producer hoặc Admin.
+- `YouTubeUploadStatus` sửa câu chữ của hai trạng thái gỡ.
+
+### 13.5 Test
+
+| Mã | Test | Kiểm điều gì | Nhãn |
+|---|---|---|---|
+| TC-NEW-37 | `PublicationWithdrawalPostgresTest.theEffectsBlockTheClipsWorkerFiles` | Gom URL từ ba bảng, bỏ trùng; `BLOCKED`/`NOT_FOUND`/`SHARED`/`EXTERNAL`; không gọi worker cho file dùng chung; worker lỗi thì `videoFilesSettled=false`; khi project kia cũng gỡ thì file dùng chung được chặn; tách tên file an toàn | BR-NEW-E |
+| TC-NEW-38 | `PublicationWithdrawalPostgresTest.theEffectsHideTheYoutubeVideo`, `effectsNeedAWithdrawnClip` | Video chờ gỡ được ẩn; thiếu quyền thì `reconnectRequired`; áp lại không gọi YouTube lần nữa; clip chưa gỡ 409, không có 404 | BR-NEW-E |
+| TC-NEW-39 | `YoutubePublishAcceptanceTest.BR_NEW_E_UPLOAD_FINISHED_AFTER_WITHDRAWAL_IS_SET_PRIVATE` | Upload xong sau lúc gỡ: tự chuyển riêng tư; body gửi YouTube giữ các trường status, bỏ `publishAt` và trường chỉ đọc; lần hai không gọi lại | BR-NEW-E |
+| TC-NEW-40 | `YoutubePublishAcceptanceTest.BR_NEW_E_WITHOUT_THE_HIDE_SCOPE_THE_VIDEO_WAITS_FOR_A_RECONNECT`, `BR_NEW_E_THE_CONSENT_ASKS_FOR_THE_HIDE_SCOPE` | Kênh thiếu scope: không gọi YouTube, `RECONNECT_REQUIRED`, `canHideVideos=false`; kết nối lại rồi thử lại thì ẩn được; trang xin quyền có `youtube.force-ssl` | BR-NEW-E |
+| TC-NEW-41 | `PublicationWithdrawalAccessTest.effectsFollowTheWithdrawalUnderTheSameGuard`, `RenderServiceClientTest.quarantineTellsAMissingFileFromAWorkerWithoutTheRoute` | Response gỡ mang kết quả hiệu ứng; `/withdraw/effects` cùng quyền; hiệu ứng lỗi không làm hỏng việc gỡ; client phân biệt "không có file" với "worker cũ" | BR-NEW-E |
+| TC-NEW-42 | RENDER `server.test.ts`: "a withdrawn clip is quarantined…" | Cần khoá; cách ly xong thì `GET` trả 404, file còn trong `quarantine/`; gọi lại trả `ALREADY_QUARANTINED`; không có file 404; tên chứa `../`, bắt đầu bằng `.` hay không phải `.mp4` thì 400 | BR-NEW-E |
+| TC-NEW-43 | FE `WithdrawPublicationBar.test.tsx` (4 test mới), `YouTube.test.tsx` (2 test mới) | Gọi `/withdraw/effects`; nhắc kết nối lại; nút thử lại cập nhật YouTube và file; chỉ người được gỡ thấy nút; toast; panel kênh nhắc và cho kết nối lại | BR-NEW-E |
+
+### 13.6 Kết quả
+
+| Phần | Kết quả |
+|---|---|
+| RENDER | `tsc --noEmit` không lỗi; `npm test` 40/40 |
+| FE | 68 file / 428 test qua; `npm run build` thành công |
+| BE, các lớp liên quan | `PublicationWithdrawalPostgresTest` 12/12, `PublicationWithdrawalAccessTest` 3/3, `YoutubePublishAcceptanceTest` 18/18, `RenderServiceClientTest` 3/3, `WriteTransactionsTest` 1/1 |
+| BE, toàn bộ | Lần đầu 743 test, 1 lỗi: `WriteTransactionsTest` đòi mọi hàm ghi có `@Transactional`. `PublicationWithdrawalEffects.apply` cố ý không chạy trong transaction, nên được đánh dấu `@Transactional(propagation = NOT_SUPPORTED)`; nếu được gọi từ trong một transaction thì transaction đó tạm dừng. Chạy lại `mvn clean verify`: 744 test, 0 lỗi, 17 skip, BUILD SUCCESS |
+
+### 13.7 Deploy (cần nhóm đồng ý; chưa làm)
+
+1. **Google Cloud**: thêm scope `youtube.force-ssl` vào màn hình xin quyền OAuth (Data access) của dự án. Nếu dự án đã qua kiểm định, đổi scope có thể phải kiểm định lại.
+2. **Deploy `STEMotion_RENDER` trước BE.** Nếu BE lên trước, mỗi lần gỡ báo `FAILED` cho file video; không sai dữ liệu, deploy worker xong bấm "Thử lại" là được.
+3. **Deploy BE**: không có migration. Rồi deploy FE.
+4. **Kênh đã kết nối**: Producer hoặc Admin bấm "Kết nối lại kênh" trong cài đặt workspace. Với clip đã gỡ từ trước, bấm "Thử lại" trên thanh "Đã gỡ xuất bản" để ẩn video và chặn file.
+5. **Worker có nhiều máy hoặc đĩa không bền** (ví dụ container khởi động lại thì mất `OUTPUT_DIR`): file đã mất thì cũng không còn được phục vụ. Nếu có nhiều worker sau cân bằng tải, mỗi lần gọi chỉ tới một máy; khi đó cần đĩa dùng chung.
+
+### 13.8 Hạn chế còn lại và phát hiện thêm
+
+- File trên MinIO (URL ký có hạn) không bị chặn; URL hết hạn theo `urlExpirySeconds`.
+- Kết quả chặn file không được lưu. Mở lại trang thì FE không biết file đã bị chặn chưa, nên hiện nút "Thử lại" (gọi lại vô hại).
+- **Lỗi có sẵn, chưa sửa:** `YoutubeUploadService.fetchVideoBytes` trả nội dung giả `fake-mp4-video-content-for-testing` khi không đọc được file video, và tải nội dung đó lên YouTube như video thật. Nên đổi thành lỗi `FAILED`. Đây là việc riêng, ngoài phạm vi R4.

@@ -54,6 +54,20 @@ public class YoutubeUploadService {
     private final TransactionTemplate transactionTemplate;
     private final ObjectMapper objectMapper;
 
+    /** BR-NEW-E: the scope that lets the app change a video's privacy; youtube.upload cannot. */
+    public static final String HIDE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
+    private static final String FULL_SCOPE = "https://www.googleapis.com/auth/youtube";
+    /** Prefix of the upload error when the channel must be connected again to hide its video. */
+    public static final String RECONNECT_REQUIRED = "RECONNECT_REQUIRED";
+
+    /** Outcome of setting a withdrawn clip's YouTube video to private. */
+    public enum HideOutcome { HIDDEN, GONE, RECONNECT_REQUIRED, FAILED }
+
+    public record HideResult(HideOutcome outcome, String error) {
+        static HideResult of(HideOutcome outcome) { return new HideResult(outcome, null); }
+        public boolean settled() { return outcome == HideOutcome.HIDDEN || outcome == HideOutcome.GONE; }
+    }
+
     private final ExecutorService uploadExecutor = Executors.newFixedThreadPool(4);
 
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -244,11 +258,13 @@ public class YoutubeUploadService {
         if (videoId != null) {
             String finalVideoId = videoId;
             String finalYoutubeUrl = "https://www.youtube.com/watch?v=" + videoId;
+            final boolean[] withdrawnMeanwhile = new boolean[1];
             transactionTemplate.executeWithoutResult(s -> {
                 publicationRepository.lockById(publicationId).ifPresent(pub -> {
                     pub.setExternalId(finalVideoId);
                     pub.setExternalUrl(finalYoutubeUrl);
-                    // BR-NEW-E: withdrawn while uploading; the video now exists and is removed by hand.
+                    // BR-NEW-E: withdrawn while uploading; the video now exists and is hidden below.
+                    withdrawnMeanwhile[0] = pub.withdrawn();
                     pub.setUploadStatus(pub.withdrawn() ? com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED : "UPLOADED");
                     pub.setUploadError(null);
                     publicationRepository.save(pub);
@@ -263,6 +279,12 @@ public class YoutubeUploadService {
                 }
             });
             log.info("YouTube upload completed successfully for publication {}: {}", publicationId, finalYoutubeUrl);
+            if (withdrawnMeanwhile[0]) {
+                HideResult hidden = canHide(conn.getScopes())
+                    ? hideWithToken(accessToken, finalVideoId)
+                    : reconnectRequired();
+                settleWithdrawn(publicationId, hidden);
+            }
         } else {
             markFailed(publicationId, fatalError != null ? fatalError : "Upload failed");
         }
@@ -277,6 +299,143 @@ public class YoutubeUploadService {
                 publicationRepository.save(pub);
             });
         });
+    }
+
+    /**
+     * BR-NEW-E: sets the YouTube video of a withdrawn publication to private, then records the
+     * outcome: WITHDRAWN once hidden (or gone from the channel), otherwise it stays
+     * WITHDRAW_MANUAL_REQUIRED with the reason in uploadError. Returns null when the publication has
+     * nothing left to hide. Safe to call again.
+     */
+    public HideResult hideWithdrawnVideo(String publicationId) {
+        record Target(String workspaceId, String videoId) {}
+        Target target = transactionTemplate.execute(s -> publicationRepository.findById(publicationId)
+            .filter(pub -> pub.withdrawn() && pub.getPlatform() == Publication.Platform.YOUTUBE
+                && com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED.equals(pub.getUploadStatus()))
+            .map(pub -> new Target(pub.getProject().getWorkspace().getId(), pub.getExternalId()))
+            .orElse(null));
+        if (target == null) return null;
+        HideResult result = target.videoId() == null || target.videoId().isBlank()
+            ? new HideResult(HideOutcome.FAILED, "The upload was interrupted, so the video id is unknown; check the channel and remove it by hand")
+            : hideVideo(target.workspaceId(), target.videoId());
+        settleWithdrawn(publicationId, result);
+        return result;
+    }
+
+    /** Sets the video to private with the workspace's channel connection. */
+    HideResult hideVideo(String workspaceId, String videoId) {
+        if (!properties.isEnabled()) {
+            return new HideResult(HideOutcome.FAILED, "YouTube publishing is not configured");
+        }
+        Optional<YoutubeChannelConnection> connection = connectionRepository
+                .findFirstByWorkspaceIdAndRevokedAtIsNullOrderByConnectedAtDesc(workspaceId);
+        if (connection.isEmpty() || !canHide(connection.get().getScopes())) {
+            return reconnectRequired();
+        }
+        String accessToken;
+        try {
+            accessToken = refreshAccessToken(encryptionService.decrypt(connection.get().getRefreshTokenCiphertext()));
+        } catch (Exception e) {
+            accessToken = null;
+        }
+        if (accessToken == null) {
+            return new HideResult(HideOutcome.RECONNECT_REQUIRED,
+                RECONNECT_REQUIRED + ": the channel authorization was revoked or expired; connect the channel again");
+        }
+        return hideWithToken(accessToken, videoId);
+    }
+
+    /** A connection grants the hide scope when it carries youtube.force-ssl or the full youtube scope. */
+    public static boolean canHide(String grantedScopes) {
+        if (grantedScopes == null) return false;
+        for (String scope : grantedScopes.trim().split("\\s+")) {
+            if (HIDE_SCOPE.equals(scope) || FULL_SCOPE.equals(scope)) return true;
+        }
+        return false;
+    }
+
+    private static HideResult reconnectRequired() {
+        return new HideResult(HideOutcome.RECONNECT_REQUIRED,
+            RECONNECT_REQUIRED + ": the channel was connected without permission to change a video's privacy; connect it again");
+    }
+
+    /**
+     * videos.update with part=status resets every mutable status field it is not given, so the
+     * current status is read first and sent back with privacyStatus=private. publishAt is left out
+     * on purpose: a scheduled video must not go public later.
+     */
+    HideResult hideWithToken(String accessToken, String videoId) {
+        String videosUrl = properties.getApiBaseUrl() + "/youtube/v3/videos";
+        try {
+            HttpResponse<String> current = httpClient.send(HttpRequest.newBuilder()
+                    .uri(URI.create(videosUrl + "?part=status&id=" + urlEncode(videoId)))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .timeout(Duration.ofSeconds(15))
+                    .GET()
+                    .build(), HttpResponse.BodyHandlers.ofString());
+            HideResult refused = refusal(current);
+            if (refused != null) return refused;
+            JsonNode items = objectMapper.readTree(current.body()).path("items");
+            if (!items.isArray() || items.isEmpty()) {
+                return HideResult.of(HideOutcome.GONE);
+            }
+            JsonNode status = items.get(0).path("status");
+            if ("private".equals(status.path("privacyStatus").asText()) && !status.hasNonNull("publishAt")) {
+                return HideResult.of(HideOutcome.HIDDEN);
+            }
+            Map<String, Object> newStatus = new LinkedHashMap<>();
+            newStatus.put("privacyStatus", "private");
+            for (String field : List.of("embeddable", "license", "publicStatsViewable",
+                    "selfDeclaredMadeForKids", "containsSyntheticMedia")) {
+                if (status.has(field) && !status.get(field).isNull()) {
+                    newStatus.put(field, objectMapper.treeToValue(status.get(field), Object.class));
+                }
+            }
+            String body = objectMapper.writeValueAsString(Map.of("id", videoId, "status", newStatus));
+            HttpResponse<String> updated = httpClient.send(HttpRequest.newBuilder()
+                    .uri(URI.create(videosUrl + "?part=status"))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .timeout(Duration.ofSeconds(15))
+                    .PUT(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                    .build(), HttpResponse.BodyHandlers.ofString());
+            refused = refusal(updated);
+            return refused != null ? refused : HideResult.of(HideOutcome.HIDDEN);
+        } catch (Exception e) {
+            log.warn("Hiding YouTube video {} failed: {}", videoId, e.getMessage());
+            return new HideResult(HideOutcome.FAILED, "Could not reach YouTube: " + e.getMessage());
+        }
+    }
+
+    /** Null for a 2xx answer; otherwise what the refusal means for the withdrawal. */
+    private HideResult refusal(HttpResponse<String> response) {
+        int status = response.statusCode();
+        if (status >= 200 && status < 300) return null;
+        String body = response.body();
+        if (status == 404) return HideResult.of(HideOutcome.GONE);
+        if (status == 401 || (status == 403 && body != null
+                && (body.contains("insufficientPermissions") || body.contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT")))) {
+            return new HideResult(HideOutcome.RECONNECT_REQUIRED,
+                RECONNECT_REQUIRED + ": YouTube refused the change (" + status + "): " + extractErrorMessage(body));
+        }
+        return new HideResult(HideOutcome.FAILED, "YouTube refused the change (" + status + "): " + extractErrorMessage(body));
+    }
+
+    /** Records a hide attempt on a withdrawn publication that still waits for it. */
+    private void settleWithdrawn(String publicationId, HideResult result) {
+        transactionTemplate.executeWithoutResult(s -> publicationRepository.lockById(publicationId).ifPresent(pub -> {
+            if (!pub.withdrawn() || !com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED.equals(pub.getUploadStatus())) {
+                return;
+            }
+            if (result.settled()) {
+                pub.setUploadStatus(com.stemotion.domain.production.service.PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+                pub.setUploadError(null);
+            } else {
+                pub.setUploadError(result.error());
+            }
+            publicationRepository.save(pub);
+        }));
+        log.info("Withdrawn publication {}: YouTube video {}", publicationId, result.outcome());
     }
 
     private String refreshAccessToken(String rawRefreshToken) {

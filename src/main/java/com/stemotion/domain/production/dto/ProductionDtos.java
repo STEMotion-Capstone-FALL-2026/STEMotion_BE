@@ -246,15 +246,38 @@ public final class ProductionDtos {
     public record WithdrawRequest(String reason) {}
 
     /**
-     * One publication after the withdrawal. manualActionRequired: a YouTube video exists (or may
-     * still appear from an upload in flight) and must be removed by hand on the channel, because the
-     * connected scope cannot delete or hide it.
+     * One publication after the withdrawal. manualActionRequired: a YouTube video is still public
+     * (or may still appear from an upload in flight) because setting it to private failed; the
+     * reason is in uploadError. reconnectRequired: the channel must be connected again (with the
+     * youtube.force-ssl scope) before the app can hide the video.
      */
     public record WithdrawnPublication(
         String platform,
         String uploadStatus,
         String externalUrl,
-        boolean manualActionRequired
+        boolean manualActionRequired,
+        String uploadError,
+        boolean reconnectRequired
+    ) {}
+
+    /**
+     * BR-NEW-E: what became of one rendered file of a withdrawn clip on the render worker. outcome:
+     * BLOCKED (moved out of the served folder), NOT_FOUND (not served by the worker), SHARED (kept:
+     * another clip that is not withdrawn uses it), EXTERNAL (not a worker file, e.g. object storage),
+     * NOT_CONFIGURED or FAILED (still served; try again).
+     */
+    public record VideoFileResult(String file, String outcome) {}
+
+    /**
+     * BR-NEW-E: the effects of a withdrawal outside the database, applied after it commits and
+     * again on request. videoFilesSettled: no file is left to retry (none NOT_CONFIGURED or FAILED);
+     * SHARED and EXTERNAL files are reported, not retried.
+     */
+    public record WithdrawalEffects(
+        String projectId,
+        boolean videoFilesSettled,
+        List<VideoFileResult> videoFiles,
+        List<WithdrawnPublication> publications
     ) {}
 
     public record WithdrawResponse(
@@ -262,8 +285,21 @@ public final class ProductionDtos {
         com.stemotion.core.enums.StemEnums.VideoStatus videoStatus,
         LocalDateTime withdrawnAt,
         String reason,
-        List<WithdrawnPublication> publications
-    ) {}
+        List<WithdrawnPublication> publications,
+        Boolean videoFilesSettled,
+        List<VideoFileResult> videoFiles
+    ) {
+        public WithdrawResponse(String projectId, com.stemotion.core.enums.StemEnums.VideoStatus videoStatus,
+                                LocalDateTime withdrawnAt, String reason, List<WithdrawnPublication> publications) {
+            this(projectId, videoStatus, withdrawnAt, reason, publications, null, null);
+        }
+
+        /** The withdrawal with its effects applied: publications as they stand afterwards. */
+        public WithdrawResponse withEffects(WithdrawalEffects effects) {
+            return new WithdrawResponse(projectId, videoStatus, withdrawnAt, reason, effects.publications(),
+                effects.videoFilesSettled(), effects.videoFiles());
+        }
+    }
 
     // --------------------------------------------------------------- template
 

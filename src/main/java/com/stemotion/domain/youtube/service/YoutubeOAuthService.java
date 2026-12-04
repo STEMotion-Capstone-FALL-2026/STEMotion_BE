@@ -51,7 +51,9 @@ public class YoutubeOAuthService {
         checkEnabled();
         String state = stateService.generateState(workspaceId, userId);
 
-        String scopes = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
+        // force-ssl lets a withdrawal set the clip's video to private (BR-NEW-E).
+        String scopes = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly "
+                + YoutubeUploadService.HIDE_SCOPE;
         String authUrl = properties.getAuthUrl() + "?"
                 + "client_id=" + urlEncode(properties.getClientId())
                 + "&redirect_uri=" + urlEncode(properties.getRedirectUri())

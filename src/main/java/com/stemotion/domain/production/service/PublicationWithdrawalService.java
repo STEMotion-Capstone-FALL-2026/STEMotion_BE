@@ -38,11 +38,11 @@ import java.util.Map;
  * (rows are kept), the history gets a PIPELINE_TRANSITION PUBLISHED -> WITHDRAWN with the reason,
  * and a PUBLICATION_WITHDRAWN contribution is recorded.
  *
- * <p>Effects: the internal library drops the clip at once. YouTube cannot be reached with the
- * connected scope (youtube.upload, youtube.readonly), so an uploaded video is marked
- * WITHDRAW_MANUAL_REQUIRED and its URL returned for removal by hand; an upload still in flight is
- * settled by the worker the same way when it finishes. An LMS embed code already pasted elsewhere
- * keeps playing the public video URL; the API stops handing out embed codes for the clip.
+ * <p>Effects: the internal library drops the clip at once, and the API stops handing out embed
+ * codes for it. An uploaded YouTube video is marked WITHDRAW_MANUAL_REQUIRED here; once this
+ * transaction commits, {@link PublicationWithdrawalEffects} sets it to private (WITHDRAWN) and asks
+ * the render worker to stop serving the clip's files, so an LMS embed pasted elsewhere stops
+ * playing. An upload still in flight is hidden by the upload worker when it finishes.
  *
  * <p>Allowed even when the workspace is INACTIVE or ARCHIVED (BR-NEW-D), and when the project
  * itself is archived: it only reduces exposure, so nobody has to reopen a project to take its clip
@@ -143,10 +143,14 @@ public class PublicationWithdrawalService {
         };
     }
 
-    private static WithdrawnPublication view(Publication publication) {
+    static WithdrawnPublication view(Publication publication) {
         boolean youtube = publication.getPlatform() == Publication.Platform.YOUTUBE;
         String status = publication.getUploadStatus();
         boolean manual = youtube && (YOUTUBE_MANUAL_REQUIRED.equals(status) || "PENDING".equals(status) || "UPLOADING".equals(status));
-        return new WithdrawnPublication(publication.getPlatform().name(), status, publication.getExternalUrl(), manual);
+        String error = youtube ? publication.getUploadError() : null;
+        boolean reconnect = manual && error != null
+            && error.startsWith(com.stemotion.domain.youtube.service.YoutubeUploadService.RECONNECT_REQUIRED);
+        return new WithdrawnPublication(publication.getPlatform().name(), status, publication.getExternalUrl(), manual,
+            error, reconnect);
     }
 }

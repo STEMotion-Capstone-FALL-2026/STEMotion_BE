@@ -14,7 +14,9 @@ import com.stemotion.domain.auth.service.AuthService;
 import com.stemotion.domain.collab.repository.ContributionEventRepository;
 import com.stemotion.domain.collab.repository.ProjectMemberRepository;
 import com.stemotion.domain.collab.service.ContributionService;
+import com.stemotion.domain.production.dto.ProductionDtos.VideoFileResult;
 import com.stemotion.domain.production.dto.ProductionDtos.WithdrawRequest;
+import com.stemotion.domain.production.dto.ProductionDtos.WithdrawalEffects;
 import com.stemotion.domain.production.dto.ProductionDtos.WithdrawResponse;
 import com.stemotion.domain.production.dto.ProductionDtos.WithdrawnPublication;
 import com.stemotion.domain.production.entity.Publication;
@@ -22,6 +24,7 @@ import com.stemotion.domain.production.repository.PublicationRepository;
 import com.stemotion.domain.production.repository.PublishRecordRepository;
 import com.stemotion.domain.production.repository.RenderJobRepository;
 import com.stemotion.domain.production.service.ClipArtifactService;
+import com.stemotion.domain.production.service.PublicationWithdrawalEffects;
 import com.stemotion.domain.production.service.PublicationWithdrawalService;
 import com.stemotion.domain.production.service.PublishService;
 import com.stemotion.domain.project.entity.ClipProject;
@@ -47,6 +50,8 @@ import com.stemotion.domain.youtube.config.YoutubeProperties;
 import com.stemotion.domain.youtube.repository.YoutubeChannelConnectionRepository;
 import com.stemotion.domain.youtube.service.TokenEncryptionService;
 import com.stemotion.domain.youtube.service.YoutubeUploadService;
+import com.stemotion.integration.client.RenderServiceClient;
+import com.stemotion.integration.client.RenderServiceClient.QuarantineOutcome;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,6 +81,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -372,6 +380,96 @@ class PublicationWithdrawalPostgresTest {
     }
 
     @Test
+    @DisplayName("BR-NEW-E: after the withdrawal the worker stops serving every file of the clip; a file another live clip uses is kept")
+    void theEffectsBlockTheClipsWorkerFiles() {
+        String project = published();
+        String tag = project.substring(0, 8);
+        String current = "http://worker.test:4000/videos/stem_" + tag + "_v2.mp4";
+        String older = "https://tunnel.example/videos/stem_" + tag + "_v1.mp4?download=1";
+        String minio = "https://minio.test/stemotion/stem_" + tag + ".mp4?X-Amz-Signature=secret";
+        String shared = "http://worker.test:4000/videos/shared_" + tag + ".mp4";
+        clipOf(project, current);
+        renderJob(project, older);
+        renderJob(project, minio);
+        renderJob(project, shared);
+        jdbc.update("update clip_projects set video_url = ? where id = ?", current, project);
+        String other = published();
+        clipOf(other, shared);
+        tx.execute(s -> withdrawals.withdraw(project, new WithdrawRequest("Sai"), reviewer.getId()));
+
+        RenderServiceClient worker = mock(RenderServiceClient.class);
+        when(worker.quarantineVideo("stem_" + tag + "_v2.mp4")).thenReturn(QuarantineOutcome.BLOCKED);
+        when(worker.quarantineVideo("stem_" + tag + "_v1.mp4")).thenReturn(QuarantineOutcome.NOT_FOUND);
+        WithdrawalEffects effects = effects(worker, mock(YoutubeUploadService.class)).apply(project);
+
+        assertThat(effects.videoFiles()).containsExactlyInAnyOrder(
+            new VideoFileResult("stem_" + tag + "_v2.mp4", "BLOCKED"),
+            new VideoFileResult("stem_" + tag + "_v1.mp4", "NOT_FOUND"),
+            new VideoFileResult("shared_" + tag + ".mp4", "SHARED"),
+            new VideoFileResult("stem_" + tag + ".mp4", "EXTERNAL"));
+        assertThat(effects.videoFilesSettled()).isTrue();
+        verify(worker, times(1)).quarantineVideo("stem_" + tag + "_v2.mp4");
+        verify(worker, never()).quarantineVideo("shared_" + tag + ".mp4");
+
+        // A worker that is down leaves the files to retry; once the other clip is withdrawn too, its file goes.
+        RenderServiceClient down = mock(RenderServiceClient.class);
+        when(down.quarantineVideo(org.mockito.ArgumentMatchers.anyString())).thenReturn(QuarantineOutcome.FAILED);
+        tx.execute(s -> withdrawals.withdraw(other, new WithdrawRequest("Sai"), reviewer.getId()));
+        WithdrawalEffects retried = effects(down, mock(YoutubeUploadService.class)).apply(project);
+        assertThat(retried.videoFilesSettled()).isFalse();
+        assertThat(retried.videoFiles()).contains(new VideoFileResult("shared_" + tag + ".mp4", "FAILED"));
+
+        assertThat(PublicationWithdrawalEffects.workerFile("http://h/videos/a-b_1.mp4")).isEqualTo("a-b_1.mp4");
+        assertThat(PublicationWithdrawalEffects.workerFile("http://h/videos/../a.mp4")).isNull();
+        assertThat(PublicationWithdrawalEffects.workerFile("http://h/audio/a.mp4")).isNull();
+        assertThat(PublicationWithdrawalEffects.workerFile("not a url")).isNull();
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: after the withdrawal a YouTube video waiting for removal is hidden; a channel without the scope asks for a reconnect")
+    void theEffectsHideTheYoutubeVideo() {
+        String hidden = published();
+        String hiddenPub = publication(hidden, clipOf(hidden), "YOUTUBE", "UPLOADED", "https://www.youtube.com/watch?v=a");
+        String waiting = published();
+        String waitingPub = publication(waiting, clipOf(waiting), "YOUTUBE", "UPLOADED", "https://www.youtube.com/watch?v=b");
+        tx.execute(s -> withdrawals.withdraw(hidden, new WithdrawRequest("Sai"), reviewer.getId()));
+        tx.execute(s -> withdrawals.withdraw(waiting, new WithdrawRequest("Sai"), reviewer.getId()));
+
+        YoutubeUploadService youtube = mock(YoutubeUploadService.class);
+        when(youtube.hideWithdrawnVideo(hiddenPub)).thenAnswer(inv -> {
+            jdbc.update("update publications set upload_status = 'WITHDRAWN' where id::text = ?", hiddenPub);
+            return new YoutubeUploadService.HideResult(YoutubeUploadService.HideOutcome.HIDDEN, null);
+        });
+        when(youtube.hideWithdrawnVideo(waitingPub)).thenAnswer(inv -> {
+            jdbc.update("update publications set upload_error = ? where id::text = ?",
+                YoutubeUploadService.RECONNECT_REQUIRED + ": connect again", waitingPub);
+            return new YoutubeUploadService.HideResult(YoutubeUploadService.HideOutcome.RECONNECT_REQUIRED, "x");
+        });
+        PublicationWithdrawalEffects effects = effects(mock(RenderServiceClient.class), youtube);
+
+        WithdrawnPublication done = effects.apply(hidden).publications().get(0);
+        assertThat(done.uploadStatus()).isEqualTo(PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+        assertThat(done.manualActionRequired()).isFalse();
+        WithdrawnPublication reconnect = effects.apply(waiting).publications().get(0);
+        assertThat(reconnect.uploadStatus()).isEqualTo(PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED);
+        assertThat(reconnect.manualActionRequired()).isTrue();
+        assertThat(reconnect.reconnectRequired()).isTrue();
+
+        // Applying again leaves a hidden video alone.
+        effects.apply(hidden);
+        verify(youtube, times(1)).hideWithdrawnVideo(hiddenPub);
+    }
+
+    @Test
+    @DisplayName("BR-NEW-E: withdrawal effects apply to a withdrawn clip only")
+    void effectsNeedAWithdrawnClip() {
+        PublicationWithdrawalEffects effects = effects(mock(RenderServiceClient.class), mock(YoutubeUploadService.class));
+        String project = published();
+        assertCode(() -> effects.apply(project), 409, PublicationWithdrawalEffects.NOT_WITHDRAWN);
+        assertCode(() -> effects.apply(UUID.randomUUID().toString()), 404, null);
+    }
+
+    @Test
     @DisplayName("BR-NEW-E: V31 lets the database hold WITHDRAWN and PUBLICATION_WITHDRAWN, and nothing else new")
     void theDatabaseAcceptsTheNewValuesOnly() {
         String project = published();
@@ -427,14 +525,26 @@ class PublicationWithdrawalPostgresTest {
     }
 
     private String clipOf(String project) {
+        return clipOf(project, "https://127.0.0.1/TEST_ONLY-not-real.mp4");
+    }
+
+    private String clipOf(String project, String videoUrl) {
+        String job = renderJob(project, null);
+        String clip = UUID.randomUUID().toString();
+        jdbc.update("insert into clips(id, render_job_id, video_url) values (?::uuid, ?, ?)", clip, job, videoUrl);
+        return clip;
+    }
+
+    private String renderJob(String project, String videoUrl) {
         String version = jdbc.queryForObject("select id from script_versions where project_id = ?", String.class, project);
         String job = UUID.randomUUID().toString();
-        String clip = UUID.randomUUID().toString();
-        jdbc.update("insert into render_jobs(id, created_at, updated_at, project_id, version_id, requested_by, status, resolution, fps) "
-            + "values (?, current_timestamp, current_timestamp, ?, ?, ?, 'COMPLETED', 'RES_1080P', 30)", job, project, version, producer.getId());
-        jdbc.update("insert into clips(id, render_job_id, video_url) values (?::uuid, ?, ?)", clip, job,
-            "https://127.0.0.1/TEST_ONLY-not-real.mp4");
-        return clip;
+        jdbc.update("insert into render_jobs(id, created_at, updated_at, project_id, version_id, requested_by, status, resolution, fps, video_url) "
+            + "values (?, current_timestamp, current_timestamp, ?, ?, ?, 'COMPLETED', 'RES_1080P', 30, ?)", job, project, version, producer.getId(), videoUrl);
+        return job;
+    }
+
+    private PublicationWithdrawalEffects effects(RenderServiceClient worker, YoutubeUploadService youtube) {
+        return new PublicationWithdrawalEffects(projects, publications, jdbc, worker, youtube);
     }
 
     private String publication(String project, String clip, String platform, String uploadStatus, String externalUrl) {
