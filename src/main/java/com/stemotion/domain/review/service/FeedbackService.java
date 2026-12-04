@@ -10,6 +10,7 @@ import com.stemotion.domain.auth.entity.User;
 import com.stemotion.domain.auth.service.AuthService;
 import com.stemotion.domain.production.entity.Clip;
 import com.stemotion.domain.production.entity.Composition;
+import com.stemotion.domain.production.repository.PublicationRepository;
 import com.stemotion.domain.production.service.ClipArtifactService;
 import com.stemotion.domain.production.service.CompositionService;
 import com.stemotion.domain.production.service.RenderService;
@@ -19,6 +20,9 @@ import com.stemotion.domain.project.repository.ClipProjectRepository;
 import com.stemotion.domain.project.service.StatusHistoryService;
 import com.stemotion.domain.review.dto.FeedbackDtos.FeedbackRequest;
 import com.stemotion.domain.review.dto.FeedbackDtos.FeedbackResponse;
+import com.stemotion.domain.review.dto.QaDtos.QaCheck;
+import com.stemotion.domain.review.dto.QaDtos.QaFinding;
+import com.stemotion.domain.review.dto.QaDtos.QaSeverity;
 import com.stemotion.domain.review.entity.FeedbackComment;
 import com.stemotion.domain.review.repository.FeedbackCommentRepository;
 import com.stemotion.domain.script.dto.ScriptDtos.ScriptResponse;
@@ -27,11 +31,14 @@ import com.stemotion.domain.script.entity.ScriptVersion;
 import com.stemotion.domain.script.repository.SceneRepository;
 import com.stemotion.domain.script.service.ScriptService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -56,6 +63,9 @@ public class FeedbackService {
     private final StatusHistoryService statusHistoryService;
     private final CompositionService compositionService;
     private final RenderService renderService;
+    /** Pre-publish QA, also the gate of a video approval: an approved clip must be publishable. */
+    private final ClipQaService clipQaService;
+    private final PublicationRepository publicationRepository;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.stemotion.domain.collab.service.ContributionService contributions;
@@ -298,6 +308,7 @@ public class FeedbackService {
                 "Resolve the " + openNotes + " open review note(s) before approving the clip"
             );
         }
+        requireQaPassed(projectId, clip.isPresent());
 
         var artifactReview=stemArtifacts==null?null:stemArtifacts.beforeReview(project);
         var from = project.getPipelineStatus();
@@ -331,8 +342,21 @@ public class FeedbackService {
         if (workspaceAccess != null) workspaceAccess.requireReviewerNotAdminBypass(projectId, reviewerId);
         requireIndependentReviewer(project, reviewerId);
         if(stem!=null)stem.checkVideoReviewFingerprint(project,scriptService.currentVersion(project),reviewerId,"SEND_BACK");
-        if (project.getVideoStatus() != VideoStatus.IN_QA) {
-            throw ApiException.badRequest("Only a clip in QA can be sent back to production");
+        VideoStatus status = project.getVideoStatus();
+        if (status != VideoStatus.IN_QA && status != VideoStatus.APPROVED) {
+            throw ApiException.badRequest(
+                "Chỉ trả về sản xuất được clip đang chờ duyệt hoặc đã duyệt nhưng chưa xuất bản");
+        }
+        if (status == VideoStatus.APPROVED) {
+            // The approved render would land on NOT_RENDERED and move the clip straight back to IN_QA.
+            if (renderService.hasActiveRender(projectId)) {
+                throw new ApiException(HttpStatus.CONFLICT, "RENDER_IN_PROGRESS",
+                    "Đang kết xuất MP4; đợi xong rồi trả về.");
+            }
+            if (publicationRepository.existsByProjectId(projectId)) {
+                throw new ApiException(HttpStatus.CONFLICT, "ALREADY_PUBLISHED",
+                    "Clip đã có bản xuất bản; không trả về sản xuất được.");
+            }
         }
         ScriptVersion version = scriptService.currentVersion(project);
         Optional<Clip> clip = currentClip(project, version);
@@ -349,6 +373,35 @@ public class FeedbackService {
                 composition.getId(), StatusHistory.Decision.REJECTED, reason, revisionNote(composition));
         }
         if (contributions != null) contributions.record(projectId, reviewerId, com.stemotion.domain.collab.entity.CollabEnums.ContributionType.REVIEW_DECIDED, version.getId());
+    }
+
+    /**
+     * An approved clip must be publishable, so every FAIL of the pre-publish QA blocks approval.
+     * Without an MP4 of the reviewed revision (approval in the web player) the composition itself
+     * is checked: the approval renders it, so the render checks run again when it is published.
+     */
+    private void requireQaPassed(String projectId, boolean rendered) {
+        var report = rendered ? clipQaService.run(projectId) : clipQaService.runOnComposition(projectId);
+        List<QaFinding> fails = report.findings().stream()
+            .filter(f -> f.severity() == QaSeverity.FAIL)
+            .filter(f -> rendered || f.check() != QaCheck.RENDER_FRESHNESS)
+            .toList();
+        if (fails.isEmpty()) return;
+        List<Map<String, Object>> findings = new ArrayList<>();
+        for (QaFinding f : fails) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("check", f.check().name());
+            m.put("sceneId", f.sceneId());
+            m.put("message", f.message());
+            m.put("suggestion", f.suggestion());
+            findings.add(m);
+        }
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("failCount", fails.size());
+        details.put("findings", findings);
+        throw new ApiException(HttpStatus.BAD_REQUEST, "QA_FAILED",
+            "Kiểm tra tự động chưa đạt (%d lỗi). Trả clip về sản xuất để sửa rồi gửi duyệt lại.".formatted(fails.size()),
+            details);
     }
 
     /** The reviewer must not be among those who produced the clip (BR-NEW-B). */

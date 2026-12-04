@@ -448,7 +448,7 @@ public class StemRf11AcceptanceTest {
 
     AuthService authMock = mock(AuthService.class);
     when(authMock.findUserOrThrow(anyString())).thenAnswer(i -> users.findById(i.getArgument(0)).orElseThrow());
-    var feedbackService = new com.stemotion.domain.review.service.FeedbackService(notesMock, scenes, projects, scripts, authMock, artifactsMock, new StatusHistoryService(history), cpMock, renderMock);
+    var feedbackService = new com.stemotion.domain.review.service.FeedbackService(notesMock, scenes, projects, scripts, authMock, artifactsMock, new StatusHistoryService(history), cpMock, renderMock, com.stemotion.domain.review.service.ClipQaServiceStubs.passing(), org.mockito.Mockito.mock(com.stemotion.domain.production.repository.PublicationRepository.class));
     ReflectionTestUtils.setField(feedbackService, "stem", stem);
 
     // Now set workspace to STRICT mode
@@ -606,7 +606,7 @@ public class StemRf11AcceptanceTest {
     when(authMock.findUserOrThrow(anyString())).thenAnswer(i -> users.findById(i.getArgument(0)).orElseThrow());
     var feedback = new com.stemotion.domain.review.service.FeedbackService(
         mock(com.stemotion.domain.review.repository.FeedbackCommentRepository.class), scenes, projects, scripts, authMock,
-        artifactsMock, new StatusHistoryService(history), cpMock, mock(com.stemotion.domain.production.service.RenderService.class));
+        artifactsMock, new StatusHistoryService(history), cpMock, mock(com.stemotion.domain.production.service.RenderService.class), com.stemotion.domain.review.service.ClipQaServiceStubs.passing(), org.mockito.Mockito.mock(com.stemotion.domain.production.repository.PublicationRepository.class));
     ReflectionTestUtils.setField(feedback, "stem", stem);
     return new VideoQa(wsId, pId, vId, feedback);
   }

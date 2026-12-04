@@ -381,6 +381,13 @@ public class RenderService {
         startFrozen(projectId, new StartRenderRequest(null, null, null), userId,approvalSnapshot);
     }
 
+    /** Whether a render of the project is queued or under way. */
+    @Transactional(readOnly = true)
+    public boolean hasActiveRender(String projectId) {
+        return renderJobRepository.existsByProjectIdAndStatusIn(projectId,
+            List.of(RenderStatus.QUEUED, RenderStatus.PROCESSING));
+    }
+
     /** Re-queues a failed job manually, outside the automatic budget. */
     @Transactional
     public RenderJobResponse retry(String jobId, String currentUserId) {
