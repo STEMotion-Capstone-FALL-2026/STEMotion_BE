@@ -149,6 +149,22 @@ Existing tests changed, and why:
   - the history has one row per decision that applied;
   - the final status is `NOT_RENDERED`.
 
+- `StemArtifactP5Test.G05ExistingMediaFailHardBlocksOffMode` set every scene to 1 frame and then approved the
+  composition, which the gate now refuses. It is split in two:
+  - **G05:** a valid composition is approved and rendered, and the rendered clip's captions fail. QA fails, and
+    publishing is still 400 with no publication.
+  - **G05b** (new): the 1-frame composition is refused at approval with `QA_FAILED`. The clip stays `IN_QA`, with no
+    render job and no approval snapshot, and the reviewer then sends it back to `NOT_RENDERED`.
+
+## Verification
+
+- BE `mvn -o verify` on 450b5bd: 741 tests, 0 failures, 0 errors, 17 skipped (the unused profiles, as on main).
+  BUILD SUCCESS.
+- The run used `APP_YOUTUBE_ENABLED=false`. The developer's local `.env` (loaded by spring-dotenv) sets it to `true`,
+  which makes `StemArtifactP5Test.P03YoutubeUnavailableAtomicNoWrite` get 409 `YOUTUBE_NOT_CONNECTED` instead of
+  503. That is unrelated to this change, and CI has no `.env`.
+- FE on b66f7d2: `tsc --noEmit` passes, `npm test` 424 of 424 (68 files), `npm run build` succeeds.
+
 ## Unsticking clips on production after deploy
 
 A Reviewer opens the clip in Reviewer Studio (video mode), presses "Trả về sản xuất" and gives the reason.
@@ -167,4 +183,4 @@ No SQL is needed and none should be run.
 
 ## Blocker
 
-None. The verification results are in `.git/claude-review/SELF_CHECK.md` (BE) and in the FE self-check.
+None. The BE self-check is in `.git/claude-review/SELF_CHECK.md`. The FE self-check is in FE `docs/review/SELF_CHECK_VIDEO_QA_GATE.md`.
