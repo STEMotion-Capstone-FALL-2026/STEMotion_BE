@@ -37,8 +37,10 @@ class StemP6HttpTest {
     static Path resolvePythonBinary() {
         String p6 = System.getenv("P6_PYTHON");
         if (p6 != null && !p6.isBlank()) {
+            // CI sets P6_PYTHON on purpose (TC-113): a wrong path must fail, not skip silently.
             Path p = Path.of(p6);
-            if (Files.isRegularFile(p)) return p;
+            if (!Files.isRegularFile(p)) throw new IllegalStateException("P6_PYTHON is set but is not a file: " + p6);
+            return p;
         }
         Path repo = Path.of(System.getProperty("user.dir"));
         Path win = repo.resolve(".audit/stem-p6/exact-lock/venv/Scripts/python.exe");
