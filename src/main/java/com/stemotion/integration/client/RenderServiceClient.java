@@ -116,6 +116,38 @@ public class RenderServiceClient {
             what + " failed on the render worker; try again");
     }
 
+    /** Outcome of asking the worker to stop serving a clip's file (BR-NEW-E). */
+    public enum QuarantineOutcome { BLOCKED, NOT_FOUND, NOT_CONFIGURED, FAILED }
+
+    /**
+     * BR-NEW-E: moves a withdrawn clip's file out of the worker's served folder, so an LMS embed
+     * pasted elsewhere stops playing it. Idempotent on the worker; never throws.
+     */
+    public QuarantineOutcome quarantineVideo(String fileName) {
+        String baseUrl = properties.getRender().getBaseUrl();
+        String apiKey = properties.getRender().getApiKey();
+        if (baseUrl == null || baseUrl.isBlank() || apiKey == null || apiKey.isBlank()) {
+            return QuarantineOutcome.NOT_CONFIGURED;
+        }
+        try {
+            restClient.post()
+                .uri("/videos/{file}/quarantine", fileName)
+                .header("X-Api-Key", apiKey)
+                .retrieve()
+                .toBodilessEntity();
+            return QuarantineOutcome.BLOCKED;
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound ex) {
+            // Only the quarantine route's own answer means "no such file"; a worker without the
+            // route answers 404 too, and that file is still served.
+            if (ex.getResponseBodyAsString().contains("Video not found")) return QuarantineOutcome.NOT_FOUND;
+            log.warn("The render worker has no quarantine route (deploy STEMotion_RENDER first); {} is still served", fileName);
+            return QuarantineOutcome.FAILED;
+        } catch (Exception ex) {
+            log.warn("Quarantine of {} on the render worker failed: {}", fileName, ex.getMessage());
+            return QuarantineOutcome.FAILED;
+        }
+    }
+
     public boolean isConfigured() {
         String baseUrl = properties.getRender().getBaseUrl();
         String apiKey = properties.getRender().getApiKey();

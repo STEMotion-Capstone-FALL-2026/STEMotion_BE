@@ -18,6 +18,7 @@ import com.stemotion.domain.production.repository.PublicationRepository;
 import com.stemotion.domain.production.repository.PublishRecordRepository;
 import com.stemotion.domain.production.repository.RenderJobRepository;
 import com.stemotion.domain.production.service.ClipArtifactService;
+import com.stemotion.domain.production.service.PublicationWithdrawalService;
 import com.stemotion.domain.production.service.PublishService;
 import com.stemotion.domain.project.entity.ClipProject;
 import com.stemotion.domain.project.repository.ClipProjectRepository;
@@ -112,10 +113,17 @@ public class YoutubePublishAcceptanceTest {
     static AtomicInteger tokenAttempts = new AtomicInteger(0);
     static AtomicInteger initUploadAttempts = new AtomicInteger(0);
     static AtomicInteger putVideoAttempts = new AtomicInteger(0);
-    static String lastInitiatedMetadata = "";
-    static boolean simulateQuotaExceeded = false;
-    static boolean simulateRevokedToken = false;
-    static boolean simulate5xxThenSuccess = false;
+    static volatile String lastInitiatedMetadata = "";
+    static volatile boolean simulateQuotaExceeded = false;
+    static volatile boolean simulateRevokedToken = false;
+    static volatile boolean simulate5xxThenSuccess = false;
+    // BR-NEW-E: the scope the fake consent grants, a gate that holds the video transfer, and what
+    // the app sent to videos.update.
+    static final String UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+    static volatile String grantedScope = UPLOAD_SCOPE;
+    static volatile java.util.concurrent.CountDownLatch holdTransfer;
+    static volatile String lastStatusUpdate = "";
+    static AtomicInteger statusUpdates = new AtomicInteger(0);
 
     @TestConfiguration
     static class Config {
@@ -150,7 +158,7 @@ public class YoutubePublishAcceptanceTest {
                 }
 
                 if (body.contains("grant_type=authorization_code")) {
-                    sendJson(exchange, 200, "{\"access_token\":\"mock-access-token-123\",\"refresh_token\":\"mock-refresh-token-xyz\",\"expires_in\":3600,\"scope\":\"https://www.googleapis.com/auth/youtube.upload\"}");
+                    sendJson(exchange, 200, "{\"access_token\":\"mock-access-token-123\",\"refresh_token\":\"mock-refresh-token-xyz\",\"expires_in\":3600,\"scope\":\"" + grantedScope + "\"}");
                 } else if (body.contains("grant_type=refresh_token")) {
                     sendJson(exchange, 200, "{\"access_token\":\"mock-refreshed-access-token-456\",\"expires_in\":3600}");
                 } else {
@@ -197,6 +205,14 @@ public class YoutubePublishAcceptanceTest {
             public void handle(HttpExchange exchange) throws IOException {
                 putVideoAttempts.incrementAndGet();
                 exchange.getRequestBody().readAllBytes();
+                var gate = holdTransfer;
+                if (gate != null) {
+                    try {
+                        gate.await(20, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
 
                 if (simulate5xxThenSuccess && putVideoAttempts.get() == 1) {
                     sendJson(exchange, 500, "{\"error\":\"Internal Server Error during upload\"}");
@@ -204,6 +220,23 @@ public class YoutubePublishAcceptanceTest {
                 }
 
                 sendJson(exchange, 200, "{\"id\":\"yt_vid_test_xyz789\",\"snippet\":{\"title\":\"STEM Video\"}}");
+            }
+        });
+
+        // 4b. videos.list / videos.update (part=status): a public video, scheduled, embeddable
+        fakeGoogleServer.createContext("/youtube/v3/videos", new HttpHandler() {
+            @Override
+            public void handle(HttpExchange exchange) throws IOException {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                if ("PUT".equals(exchange.getRequestMethod())) {
+                    statusUpdates.incrementAndGet();
+                    lastStatusUpdate = body;
+                    sendJson(exchange, 200, "{\"id\":\"yt_vid_test_xyz789\"}");
+                    return;
+                }
+                sendJson(exchange, 200, "{\"items\":[{\"id\":\"yt_vid_test_xyz789\",\"status\":{\"uploadStatus\":\"processed\","
+                    + "\"privacyStatus\":\"public\",\"publishAt\":\"2027-01-01T00:00:00Z\",\"license\":\"youtube\","
+                    + "\"embeddable\":true,\"publicStatsViewable\":true,\"madeForKids\":false,\"selfDeclaredMadeForKids\":false}}]}");
             }
         });
 
@@ -216,13 +249,31 @@ public class YoutubePublishAcceptanceTest {
             }
         });
 
-        fakeGoogleServer.setExecutor(null);
+        // Several handlers at once: with the default single thread one slow exchange held up every
+        // later request (the upload worker's next call waited ~25 s), which made the test flaky.
+        fakeGoogleServer.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
         fakeGoogleServer.start();
+    }
+
+    /**
+     * Waits for the upload worker to bring a publication to the given status: up to 30 s, polling
+     * every 100 ms, returning as soon as it gets there (the assertions that follow say what went wrong).
+     */
+    static void awaitUploadStatus(java.util.function.Supplier<java.util.Optional<Publication>> lookup, String status)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        while (System.nanoTime() < deadline) {
+            if (lookup.get().map(Publication::getUploadStatus).filter(status::equals).isPresent()) return;
+            Thread.sleep(100);
+        }
     }
 
     @AfterAll
     static void tearDownAll() throws Exception {
-        if (fakeGoogleServer != null) fakeGoogleServer.stop(0);
+        if (fakeGoogleServer != null) {
+            fakeGoogleServer.stop(0);
+            if (fakeGoogleServer.getExecutor() instanceof java.util.concurrent.ExecutorService pool) pool.shutdownNow();
+        }
         if (pg != null) pg.close();
     }
 
@@ -268,6 +319,10 @@ public class YoutubePublishAcceptanceTest {
         simulateQuotaExceeded = false;
         simulateRevokedToken = false;
         simulate5xxThenSuccess = false;
+        grantedScope = UPLOAD_SCOPE;
+        holdTransfer = null;
+        lastStatusUpdate = "";
+        statusUpdates.set(0);
 
         // Configure properties to point to fake server
         youtubeProperties.setEnabled(true);
@@ -464,6 +519,78 @@ public class YoutubePublishAcceptanceTest {
             });
     }
 
+    /** Publishes to YouTube, holds the transfer, withdraws the clip meanwhile, then lets the upload finish. */
+    private Publication publishAndWithdrawDuringTheUpload() throws Exception {
+        holdTransfer = new java.util.concurrent.CountDownLatch(1);
+        publishService.publish(projectId, new PublishRequest(List.of(PublishTarget.YOUTUBE), "Newton Laws Lesson",
+            "Comprehensive physics guide", null, null, null, List.of("Physics"), "public", false), producerId);
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADING");
+        // What PublicationWithdrawalService commits on the row; the worker only reads withdrawn_at.
+        jdbc.update("update publications set withdrawn_at = current_timestamp, withdrawn_by = ?, withdraw_reason = 'Sai' "
+            + "where project_id = ?", producerId, projectId);
+        holdTransfer.countDown();
+        for (int i = 0; i < 300; i++) {
+            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
+            if (PublicationWithdrawalService.YOUTUBE_WITHDRAWN.equals(pub.getUploadStatus()) || pub.getUploadError() != null) return pub;
+            Thread.sleep(100);
+        }
+        return publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
+    }
+
+    @Test
+    void BR_NEW_E_UPLOAD_FINISHED_AFTER_WITHDRAWAL_IS_SET_PRIVATE() throws Exception {
+        grantedScope = UPLOAD_SCOPE + " https://www.googleapis.com/auth/youtube.readonly " + YoutubeUploadService.HIDE_SCOPE;
+        connectWorkspaceToYoutube();
+
+        Publication pub = publishAndWithdrawDuringTheUpload();
+
+        assertThat(pub.getUploadStatus()).isEqualTo(PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+        assertThat(pub.getUploadError()).isNull();
+        assertThat(pub.getExternalId()).isEqualTo("yt_vid_test_xyz789");
+        assertThat(statusUpdates.get()).isEqualTo(1);
+        // The current status goes back with privacy set to private; the schedule is dropped.
+        assertThat(lastStatusUpdate).contains("\"id\":\"yt_vid_test_xyz789\"", "\"privacyStatus\":\"private\"",
+            "\"embeddable\":true", "\"license\":\"youtube\"", "\"publicStatsViewable\":true", "\"selfDeclaredMadeForKids\":false");
+        assertThat(lastStatusUpdate).doesNotContain("publishAt", "\"public\"", "uploadStatus", "\"madeForKids\"");
+        // A second attempt finds nothing left to hide.
+        assertThat(uploadService.hideWithdrawnVideo(pub.getId())).isNull();
+        assertThat(statusUpdates.get()).isEqualTo(1);
+    }
+
+    @Test
+    void BR_NEW_E_WITHOUT_THE_HIDE_SCOPE_THE_VIDEO_WAITS_FOR_A_RECONNECT() throws Exception {
+        connectWorkspaceToYoutube(); // consent granted youtube.upload only
+
+        Publication pub = publishAndWithdrawDuringTheUpload();
+
+        assertThat(pub.getUploadStatus()).isEqualTo(PublicationWithdrawalService.YOUTUBE_MANUAL_REQUIRED);
+        assertThat(pub.getUploadError()).startsWith(YoutubeUploadService.RECONNECT_REQUIRED);
+        assertThat(statusUpdates.get()).isZero();
+        assertThat(oauthService.getConnectionStatus(workspaceId).canHideVideos()).isFalse();
+
+        // After the channel is connected again with the scope, retrying the effects hides the video.
+        grantedScope = UPLOAD_SCOPE + " " + YoutubeUploadService.HIDE_SCOPE;
+        connectWorkspaceToYoutube();
+        assertThat(oauthService.getConnectionStatus(workspaceId).canHideVideos()).isTrue();
+        YoutubeUploadService.HideResult retried = uploadService.hideWithdrawnVideo(pub.getId());
+
+        assertThat(retried.outcome()).isEqualTo(YoutubeUploadService.HideOutcome.HIDDEN);
+        Publication after = publicationRepository.findById(pub.getId()).orElseThrow();
+        assertThat(after.getUploadStatus()).isEqualTo(PublicationWithdrawalService.YOUTUBE_WITHDRAWN);
+        assertThat(after.getUploadError()).isNull();
+        assertThat(lastStatusUpdate).contains("\"privacyStatus\":\"private\"");
+    }
+
+    @Test
+    void BR_NEW_E_THE_CONSENT_ASKS_FOR_THE_HIDE_SCOPE() {
+        String url = oauthService.buildAuthorizationUrl(workspaceId, producerId).authorizationUrl();
+        assertThat(java.net.URLDecoder.decode(url, StandardCharsets.UTF_8)).contains(YoutubeUploadService.HIDE_SCOPE);
+        assertThat(YoutubeUploadService.canHide(UPLOAD_SCOPE)).isFalse();
+        assertThat(YoutubeUploadService.canHide(UPLOAD_SCOPE + " " + YoutubeUploadService.HIDE_SCOPE)).isTrue();
+        assertThat(YoutubeUploadService.canHide("https://www.googleapis.com/auth/youtube")).isTrue();
+        assertThat(YoutubeUploadService.canHide(null)).isFalse();
+    }
+
     @Test
     void RF08_UPLOAD_HAPPY_PATH() throws Exception {
         connectWorkspaceToYoutube();
@@ -483,14 +610,8 @@ public class YoutubePublishAcceptanceTest {
         assertThat(response.projectId()).isEqualTo(projectId);
         assertThat(response.uploadStatus()).isEqualTo("PENDING");
 
-        // Wait up to 3 seconds for async upload worker to complete
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "UPLOADED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        // Wait for the async upload worker to finish
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("UPLOADED");
@@ -524,13 +645,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request, producerId);
 
-        for (int i = 0; i < 40; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "UPLOADED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("UPLOADED");
@@ -552,13 +667,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request, producerId);
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "FAILED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("FAILED");
@@ -580,13 +689,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request, producerId);
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication pub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (pub != null && "FAILED".equals(pub.getUploadStatus())) {
-                break;
-            }
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
 
         Publication finalPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         assertThat(finalPub.getUploadStatus()).isEqualTo("FAILED");
@@ -635,11 +738,7 @@ public class YoutubePublishAcceptanceTest {
 
         publishService.publish(projectId, request1, producerId);
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication p = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (p != null && "FAILED".equals(p.getUploadStatus())) break;
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
 
         Publication failedPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         String initialPubId = failedPub.getId();
@@ -656,11 +755,7 @@ public class YoutubePublishAcceptanceTest {
         PublishResponse resp2 = publishService.publish(projectId, request2, producerId);
         assertThat(resp2.uploadStatus()).isEqualTo("PENDING");
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication p = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
-            if (p != null && "UPLOADED".equals(p.getUploadStatus())) break;
-        }
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
 
         Publication recoveredPub = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
         // Verifies that the row was reused!
@@ -735,11 +830,7 @@ public class YoutubePublishAcceptanceTest {
         PublishResponse resp = publishService.publish(projectId, req, producerId);
         assertThat(resp.uploadStatus()).isEqualTo("PENDING");
 
-        for (int i = 0; i < 30; i++) {
-            Thread.sleep(100);
-            Publication p = publicationRepository.findById(pub.getId()).orElse(null);
-            if (p != null && "UPLOADED".equals(p.getUploadStatus())) break;
-        }
+        awaitUploadStatus(() -> publicationRepository.findById(pub.getId()), "UPLOADED");
 
         Publication recovered = publicationRepository.findById(pub.getId()).orElseThrow();
         assertThat(recovered.getId()).isEqualTo(pub.getId());

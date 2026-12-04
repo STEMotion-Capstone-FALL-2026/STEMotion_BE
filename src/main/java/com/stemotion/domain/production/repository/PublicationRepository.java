@@ -14,6 +14,8 @@ public interface PublicationRepository extends JpaRepository<Publication,String>
     @org.springframework.data.jpa.repository.Query("select pub from Publication pub where pub.project.id = :projectId order by pub.platform")
     java.util.List<Publication> lockByProjectId(@org.springframework.data.repository.query.Param("projectId") String projectId);
 
+    java.util.List<Publication> findByProjectId(String projectId);
+
     /**
      * One publication, row-locked: the YouTube worker writes its result under this lock, so a
      * withdrawal committed meanwhile is seen and never overwritten.

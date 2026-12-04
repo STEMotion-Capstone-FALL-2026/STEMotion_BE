@@ -12,15 +12,21 @@ public final class YoutubeDtos {
         String authorizationUrl
     ) {}
 
+    /**
+     * canHideVideos (BR-NEW-E): the connection granted youtube.force-ssl, so a withdrawal can set
+     * the clip's video to private; false for a channel connected before the app asked for it, which
+     * has to be connected again.
+     */
     public record ConnectionStatusResponse(
         boolean connected,
         String channelId,
         String channelTitle,
         String connectedBy,
-        LocalDateTime connectedAt
+        LocalDateTime connectedAt,
+        boolean canHideVideos
     ) {
         public static ConnectionStatusResponse notConnected() {
-            return new ConnectionStatusResponse(false, null, null, null, null);
+            return new ConnectionStatusResponse(false, null, null, null, null, false);
         }
 
         public static ConnectionStatusResponse from(YoutubeChannelConnection conn) {
@@ -32,7 +38,8 @@ public final class YoutubeDtos {
                 conn.getChannelId(),
                 conn.getChannelTitle(),
                 conn.getConnectedBy(),
-                conn.getConnectedAt()
+                conn.getConnectedAt(),
+                com.stemotion.domain.youtube.service.YoutubeUploadService.canHide(conn.getScopes())
             );
         }
     }

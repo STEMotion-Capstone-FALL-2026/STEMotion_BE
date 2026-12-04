@@ -107,6 +107,30 @@ class WorkspaceAccessTest {
     }
 
     @Test
+    void aiNeedsTheRoleInAWorkspaceThatAcceptsWork() {
+        // BR-NEW-D: a writer whose only workspace is read-only may still read, but not call AI (409).
+        when(users.findById("writer")).thenReturn(Optional.of(User.builder().systemRole(SystemRole.USER).build()));
+        for (var status : List.of(com.stemotion.core.enums.StemEnums.WorkspaceStatus.INACTIVE,
+                                  com.stemotion.core.enums.StemEnums.WorkspaceStatus.ARCHIVED)) {
+            when(members.findMembershipsByUserId("writer")).thenReturn(List.of(
+                new Membership("one", WorkspaceRole.WRITER, MemberStatus.ACTIVE, false, status)));
+            assertThat(access.hasRoleAnywhere("writer", "WRITER")).isTrue();
+            assertThat(access.hasWritableRoleAnywhere("writer", "WRITER")).isFalse();
+            assertThatThrownBy(() -> access.requireAiAccess("writer")).isInstanceOfSatisfying(ApiException.class, e -> {
+                assertThat(e.getStatus().value()).isEqualTo(409);
+                assertThat(e.getCode()).isEqualTo("WORKSPACE_READ_ONLY");
+            });
+        }
+        // One active workspace is enough.
+        when(members.findMembershipsByUserId("writer")).thenReturn(List.of(
+            new Membership("one", WorkspaceRole.WRITER, MemberStatus.ACTIVE, false,
+                com.stemotion.core.enums.StemEnums.WorkspaceStatus.ARCHIVED),
+            new Membership("two", WorkspaceRole.PRODUCER, MemberStatus.ACTIVE, false,
+                com.stemotion.core.enums.StemEnums.WorkspaceStatus.ACTIVE)));
+        assertThatCode(() -> access.requireAiAccess("writer")).doesNotThrowAnyException();
+    }
+
+    @Test
     void roleAnywhereIgnoresTheAccountRoleAndInactiveSeats() {
         // Account role says WRITER, but the only seat is inactive: no access.
         when(users.findById("writer")).thenReturn(Optional.of(User.builder().systemRole(SystemRole.USER).build()));

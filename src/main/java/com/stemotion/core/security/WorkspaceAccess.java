@@ -81,13 +81,13 @@ public class WorkspaceAccess {
     /** BR-NEW-D: 409 WORKSPACE_READ_ONLY when the workspace is INACTIVE or ARCHIVED. */
     public void requireWritableWorkspace(String workspaceId) {
         com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceId,
-            projects.workspaceStatus(workspaceId).orElseThrow(() -> ApiException.notFound("Workspace", workspaceId)));
+            projects.workspaceStatusForWrite(workspaceId).orElseThrow(() -> ApiException.notFound("Workspace", workspaceId)));
     }
 
     /** BR-NEW-D for a write that starts from a project. */
     public void requireWritableProject(String projectId) {
         com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspaceOf(projectId),
-            projects.workspaceStatusOfProject(projectId).orElseThrow(() -> ApiException.notFound("Script", projectId)));
+            projects.workspaceStatusOfProjectForWrite(projectId).orElseThrow(() -> ApiException.notFound("Script", projectId)));
     }
 
     public String workspaceOf(String projectId) {
@@ -266,12 +266,28 @@ public class WorkspaceAccess {
     }
 
     /**
+     * As {@link #hasRoleAnywhere}, but only seats in a workspace that still accepts work count
+     * (BR-NEW-D): a role held only in INACTIVE or ARCHIVED workspaces does not open paid AI calls.
+     */
+    public boolean hasWritableRoleAnywhere(String userId, String... roleNames) {
+        if (isAdmin(userId)) return true;
+        Set<WorkspaceRole> allowed = roles(roleNames);
+        return memberships(userId).stream().anyMatch(m -> m.activeInWritableWorkspace() && allowed.contains(m.role()));
+    }
+
+    /**
      * AI is used by writers (script assistance) and producers (narration,
-     * captions and asset suggestions in production), as the proposal lists.
+     * captions and asset suggestions in production), as the proposal lists. The seat must be in a
+     * workspace that is ACTIVE (BR-NEW-D): AI calls that name no project cost money for nothing in a
+     * read-only one. 409 WORKSPACE_READ_ONLY when the role exists only in read-only workspaces.
      */
     public void requireAiAccess(String userId) {
-        if (!hasRoleAnywhere(userId, "WRITER", "PRODUCER")) {
-            throw ApiException.forbidden("Requires WRITER or PRODUCER membership in a workspace, or ADMIN role");
+        if (hasWritableRoleAnywhere(userId, "WRITER", "PRODUCER")) return;
+        if (hasRoleAnywhere(userId, "WRITER", "PRODUCER")) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT,
+                com.stemotion.domain.workspace.service.WorkspaceGuard.READ_ONLY,
+                "Every workspace where you write or produce is read-only; AI is not available");
         }
+        throw ApiException.forbidden("Requires WRITER or PRODUCER membership in a workspace, or ADMIN role");
     }
 }

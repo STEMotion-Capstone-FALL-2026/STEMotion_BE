@@ -43,4 +43,51 @@ class RenderServiceClientTest {
                     .isEqualTo("RENDER_NOT_CONFIGURED");
             });
     }
+
+    @Test
+    void quarantineTellsAMissingFileFromAWorkerWithoutTheRoute() throws Exception {
+        var seen = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            seen.add(exchange.getRequestMethod() + " " + path + " " + exchange.getRequestHeaders().getFirst("X-Api-Key"));
+            String file = path.replaceFirst("^/videos/([^/]+)/quarantine$", "$1");
+            int status;
+            String body;
+            switch (file) {
+                case "blocked.mp4" -> { status = 200; body = "{\"status\":\"QUARANTINED\"}"; }
+                case "missing.mp4" -> { status = 404; body = "{\"error\":\"Video not found\",\"filename\":\"missing.mp4\"}"; }
+                case "old-worker.mp4" -> { status = 404; body = "<pre>Cannot POST /videos/old-worker.mp4/quarantine</pre>"; }
+                default -> { status = 500; body = "{\"error\":\"Could not quarantine the video\"}"; }
+            }
+            byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(status, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+        try {
+            IntegrationProperties properties = new IntegrationProperties();
+            properties.getRender().setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort());
+            properties.getRender().setApiKey("test-only-key");
+            RenderServiceClient client = new RenderServiceClient(properties);
+
+            org.assertj.core.api.Assertions.assertThat(client.quarantineVideo("blocked.mp4"))
+                .isEqualTo(RenderServiceClient.QuarantineOutcome.BLOCKED);
+            org.assertj.core.api.Assertions.assertThat(client.quarantineVideo("missing.mp4"))
+                .isEqualTo(RenderServiceClient.QuarantineOutcome.NOT_FOUND);
+            org.assertj.core.api.Assertions.assertThat(client.quarantineVideo("old-worker.mp4"))
+                .isEqualTo(RenderServiceClient.QuarantineOutcome.FAILED);
+            org.assertj.core.api.Assertions.assertThat(client.quarantineVideo("broken.mp4"))
+                .isEqualTo(RenderServiceClient.QuarantineOutcome.FAILED);
+            org.assertj.core.api.Assertions.assertThat(seen.get(0)).isEqualTo("POST /videos/blocked.mp4/quarantine test-only-key");
+
+            properties.getRender().setApiKey("");
+            org.assertj.core.api.Assertions.assertThat(client.quarantineVideo("blocked.mp4"))
+                .isEqualTo(RenderServiceClient.QuarantineOutcome.NOT_CONFIGURED);
+            org.assertj.core.api.Assertions.assertThat(seen).hasSize(4);
+        } finally {
+            server.stop(0);
+        }
+    }
 }
