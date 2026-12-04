@@ -142,15 +142,16 @@ class ClipQaServiceTest {
     }
 
     @Test
-    @DisplayName("a clip over 180 seconds fails (BR-08), so it is never approved or published")
-    void catchesTooLongClip() {
+    @DisplayName("a clip over 180 seconds gets a warning only (BR-08: recommended maximum), so QA still passes")
+    void warnsOnTooLongClip() {
         QaReport report = runWith(List.of(
             scene(SceneType.TITLE_HERO, "Mo dau", "Hom nay chung ta hoc dinh ly Pythagore", 1842, "{}"),
             scene(SceneType.MATH_FORMULA, "Cong thuc", "Binh phuong canh huyen bang tong hai canh", 1842, "{}"),
             scene(SceneType.OUTRO, "Tong ket", "Cac em hay lam bai tap ve nha", 1836, "{}")));
-        assertThat(report.passed()).isFalse();
-        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.FAIL
-            && f.sceneId() == null && f.message().contains("184"));
+        assertThat(report.passed()).isTrue();
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.WARN
+            && f.sceneId() == null && f.message().contains("184") && f.message().contains("khuyến nghị"));
+        assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.FAIL);
     }
 
     @Test
@@ -340,8 +341,8 @@ class ClipQaServiceTest {
     }
 
     @Test
-    @DisplayName("QA of the composition still fails a clip longer than 180 seconds")
-    void compositionQaCatchesTheClipLength() {
+    @DisplayName("QA of the composition warns on a clip longer than 180 seconds without failing it")
+    void compositionQaWarnsOnTheClipLength() {
         // 3 scenes of 61.4 s = 184 s at 30 fps
         List<Scene> tooLong = List.of(
             scene(SceneType.TITLE_HERO, "Mo dau", "Hom nay chung ta hoc dinh ly Pythagore", 1842, "{}"),
@@ -349,8 +350,8 @@ class ClipQaServiceTest {
             scene(SceneType.OUTRO, "Tong ket", "Cac em hay lam bai tap ve nha", 1836, "{}"));
         when(scriptService.scenesOf(any())).thenReturn(tooLong);
         QaReport report = qaService.runOnComposition("project-1");
-        assertThat(report.passed()).isFalse();
-        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.FAIL
+        assertThat(report.passed()).isTrue();
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.WARN
             && f.sceneId() == null);
     }
 }
