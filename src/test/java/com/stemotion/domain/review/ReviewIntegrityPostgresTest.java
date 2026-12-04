@@ -284,7 +284,7 @@ class ReviewIntegrityPostgresTest {
         assertCode(() -> tx.executeWithoutResult(s -> feedback.sendBackToProduction(project, producer.getId(), "sửa")),
             403, ReviewIndependenceGuard.CODE);
         assertThat(projects.findById(project).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
-        tx.executeWithoutResult(s -> feedback.sendBackToProduction(project, reviewer1.getId(), "Clip dài quá 180 giây"));
+        tx.executeWithoutResult(s -> feedback.sendBackToProduction(project, reviewer1.getId(), "Phụ đề lệch lời đọc"));
         assertThat(projects.findById(project).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
         assertThat(jdbc.queryForList("select decision from status_histories where project_id = ? and event_type = 'REVIEW_DECISION' "
             + "order by created_at", String.class, project)).containsExactly("APPROVED", "REJECTED");

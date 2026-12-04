@@ -422,3 +422,46 @@ Claude của Nemo đã đối chiếu tài liệu này với bản Report và sl
 | QA không đạt lúc xuất bản trả **400**, không phải 409 | `PublishService.java:169` (`badRequest`). Cổng QA khi duyệt video (PR #18) cũng trả 400 `QA_FAILED` | Slide 12. **Cả Report 3 / Report 7 phần III:** FR-38 kiểm chứng "then 409 with the number of failed checks" → "then 400 with the number of failed checks"; UC-22 Exceptions "E1. QA not passed or no STEM decision for this clip: 409" → tách: "E1. QA not passed: 400. E1b. No STEM decision for this clip: 409" |
 | `fetchVideoBytes` tải nội dung giả lên YouTube | Có thật (`YoutubeUploadService.java:553` cũ) | **Đã sửa** trên nhánh `fix/youtube-video-bytes-20261204`: video được đọc một lần trước khi mở phiên upload; không đọc được (HTTP khác 200, không có file, rỗng, lỗi mạng) thì publication `FAILED` với lỗi "Could not read the rendered video (…); nothing was sent to YouTube. Check the render worker, then publish again." Test mới `YoutubePublishAcceptanceTest.RF08_UNREADABLE_VIDEO_FAILS_WITHOUT_UPLOADING`; test cũ thôi dùng URL thật ngoài mạng và kiểm đúng nội dung MP4 tới YouTube. Report 5 thêm 1 TC và ghi defect này là Major, đã sửa |
 | Số TC cho 4 lỗ hổng: 29 (tài liệu này) và 28 (bản ở máy) | Không kiểm được (workbook ở máy Nemo) | Dò ánh xạ TC-NEW-01 → 29 sang TC-150 → 177. Nhiều khả năng TC-NEW-29 (viết lại DS-01b) đã gộp vào dòng TC-120 |
+
+## 9. Chốt BR-08: 180 giây là mức khuyến nghị (chiều 04/12/2026)
+
+### Bối cảnh
+
+- Từ 20/09, code chỉ **cảnh báo** (WARN) khi clip dài hơn 180 giây. Report 3/7 lại ghi BR-08 là "a clip must be 20 to 180 seconds long to pass QA", loại Hard.
+- PR #18 (merge 12:49 ngày 04/12) đổi clip quá 180 giây thành **FAIL**, nên clip bị chặn cả lúc duyệt lẫn lúc xuất bản.
+- Cũng ngày 04/12, lúc 12:01, FE commit `2098867` nâng ngưỡng trên studio lên 300 giây. Hệ quả: clip dài 181–300 giây được FE báo hợp lệ nhưng bị BE từ chối duyệt.
+- Đơn đăng ký (mục 3.2 c) chỉ yêu cầu QA kiểm tra "duration bounds", **không cho con số**. Mục 3.2 d nhắm clip 60–90 giây; câu "renders < 5 min" là thời gian render, không phải độ dài clip.
+
+### Quyết định của nhóm
+
+- Clip dưới **20 giây**: không đạt QA (FAIL), chặn duyệt và xuất bản. Giữ như cũ.
+- **180 giây là mức khuyến nghị.** Clip dài hơn chỉ nhận cảnh báo (WARN), vẫn duyệt và xuất bản được.
+- Lý do chọn 180 giây:
+  - bằng gấp đôi mức trên của mục tiêu 60–90 giây, đủ chỗ cho bài nhiều bước mà vẫn là clip ngắn;
+  - clip 65–89 giây đã mất 218–390 giây để render, nên clip dài hơn nhiều sẽ làm nghẽn một worker duy nhất;
+  - số cảnh ít (thường 3–12) giữ số lần gọi TTS nhỏ.
+
+### Code (nhánh `fix/clip-length-recommended-20261204` ở BE và FE)
+
+- **BE `ClipQaService`:**
+  - clip quá 180 giây là WARN, với thông báo "Clip dài Ns, vượt mức khuyến nghị 180s.";
+  - QA vẫn đạt, nên cổng QA lúc duyệt (PR #18) và lúc xuất bản không chặn clip này.
+- **FE:**
+  - Writer Studio hiện "Dài hơn khuyến nghị 180s";
+  - Producer Studio hiện huy hiệu vàng, không tính là lỗi;
+  - ngưỡng 300 giây đã bỏ.
+
+### Report và tài liệu cần sửa
+
+| Chỗ | Hiện tại | Đề xuất |
+|---|---|---|
+| Report 3 / Report 7 phần III, bảng BR, dòng BR-08 | "A script needs at least one scene before review; a clip must be 20 to 180 seconds long to pass QA." Nguồn "Registration form 3.2 c, QA bounds"; loại Hard | "A script needs at least one scene before review; a clip must be at least 20 seconds long to pass QA, and 180 seconds is the recommended maximum: a longer clip gets a QA warning but can still be approved and published." Nguồn: "Registration form 3.2 c (QA must check duration bounds); the 20 s minimum and the 180 s recommendation were set by the team from the 60–90 s target (3.2 a, d)". Loại: Hard (một cảnh trở lên, tối thiểu 20 giây); khuyến nghị (180 giây) |
+| Report 7 phần V, đoạn "Complexity and limits" | "Clips are 20 to 180 seconds (BR-08), so n is small (usually 3 to 12)." | "Clips are at least 20 seconds and recommended to stay under 180 seconds (BR-08), so n is small (usually 3 to 12)." |
+| Report 5, các TC của BR-08 (TC-064 → 070) | Không có TC cho trần 180 giây | Thêm 3 TC theo `ClipQaServiceTest`: (1) clip 184 giây chỉ nhận WARN và QA vẫn đạt (`warnsOnTooLongClip`); (2) đúng 180 giây thì không có cảnh báo (`acceptsTheMaximumLength`); (3) QA trên composition cảnh báo, không chặn (`compositionQaWarnsOnTheClipLength`) |
+| Figure 8 / Table 13, guard `IN_QA → APPROVED` | "QA passes (BR-08)" (mục 5.1.6) | Giữ. QA vẫn chặn clip dưới 20 giây và các lỗi FAIL khác; chỉ trần 180 giây không chặn |
+| Câu hỏi phản biện, Câu 3 (nguồn BR) | "BR-05, BR-06, BR-08, BR-12 lấy từ đơn đăng ký" | "… BR-08: đơn yêu cầu QA có giới hạn thời lượng; con số 20 giây tối thiểu và 180 giây khuyến nghị do nhóm chọn từ mục tiêu 60–90 giây" |
+| Câu hỏi phản biện, Câu 25 (điều kiện xuất bản) | – | Nếu thêm ý về QA lúc duyệt: **không** ghi "clip quá 180 giây không đạt". Ghi: "clip dưới 20 giây không đạt; quá 180 giây chỉ cảnh báo" |
+
+Câu trả lời gợi ý khi bị hỏi "180 giây lấy ở đâu":
+
+> "Đơn đăng ký yêu cầu QA kiểm tra giới hạn thời lượng và nhắm clip 60–90 giây, nhưng không cho con số. Nhóm chọn tối thiểu 20 giây là bắt buộc, còn 180 giây là mức khuyến nghị: gấp đôi mục tiêu, để chừa chỗ cho bài nhiều bước mà vẫn giữ thời gian render trên một worker. Clip dài hơn chỉ bị cảnh báo, người duyệt vẫn quyết định."

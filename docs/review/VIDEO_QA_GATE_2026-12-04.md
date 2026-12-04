@@ -80,11 +80,18 @@ transaction, so the refusal rolls it back with everything else, and a retry afte
 New transition: **`APPROVED → NOT_RENDERED`**, made by an independent Reviewer with a reason. It is allowed only while
 the clip is unpublished and no render is running.
 
-### 3. A clip over 180 s fails QA (`ClipQaService.checkClipDuration`)
+### 3. A clip over 180 s fails QA (`ClipQaService.checkClipDuration`), later reverted
 
 `DURATION_BOUNDS` for a total over 180 s changed from WARN to **FAIL** (BR-08). The message is now
 "Clip dài Ns, vượt mức tối đa 180s.". A clip of exactly 180 s (after rounding) still passes. The per-scene length
 warning (over 900 frames) is unchanged.
+
+> **Superseded (04/12/2026, afternoon), branch `fix/clip-length-recommended-20261204`.** The team decided that
+> 180 s is a **recommended** maximum, not a hard limit. A clip over 180 s is a **WARN** again ("Clip dài Ns, vượt
+> mức khuyến nghị 180s."): it can be approved and published. The 20 s minimum is still a FAIL. The studio shows the
+> same rule: a yellow, non-blocking notice over 180 s (it had moved to 300 s in FE commit 2098867). BR-08 in
+> Report 3/7 is reworded accordingly: see `docs/REPORT_SYNC_2026-12-04.md`, section 9. The QA gate on approval and
+> the send-back from `APPROVED` (sections 1 and 2) are unchanged.
 
 ### Other code
 

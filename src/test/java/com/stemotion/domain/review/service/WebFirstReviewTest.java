@@ -162,8 +162,8 @@ class WebFirstReviewTest {
         return new QaReport("project", false, fails.length, 0, List.of(fails));
     }
 
-    private static final QaFinding TOO_LONG = new QaFinding(QaCheck.DURATION_BOUNDS, QaSeverity.FAIL, null,
-        "Clip dài 184 giây, quá 180 giây.", "Rút ngắn clip.");
+    private static final QaFinding TOO_SHORT = new QaFinding(QaCheck.DURATION_BOUNDS, QaSeverity.FAIL, null,
+        "Clip chỉ dài 12s, ngắn hơn mức tối thiểu 20s.", "Kéo dài các phân cảnh.");
 
     private void assertNothingDecided() {
         assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.IN_QA);
@@ -174,10 +174,10 @@ class WebFirstReviewTest {
     }
 
     @Test
-    @DisplayName("a composition failing QA (184 s > 180 s) is not approved: 400 QA_FAILED with the findings, nothing changes")
+    @DisplayName("a composition failing QA (12 s < 20 s) is not approved: 400 QA_FAILED with the findings, nothing changes")
     void approvalRefusedWhenTheCompositionFailsQa() {
         project.setVideoStatus(VideoStatus.IN_QA);
-        when(qa.runOnComposition("project")).thenReturn(failing(TOO_LONG,
+        when(qa.runOnComposition("project")).thenReturn(failing(TOO_SHORT,
             new QaFinding(QaCheck.CONTRAST_READABILITY, QaSeverity.WARN, "s1", "Màu nhạt.", null)));
         assertThatThrownBy(() -> service.approveVideo("project", "reviewer", "Đạt"))
             .isInstanceOfSatisfying(ApiException.class, e -> {
@@ -189,8 +189,8 @@ class WebFirstReviewTest {
                 List<java.util.Map<String, Object>> findings = (List<java.util.Map<String, Object>>) e.getDetails().get("findings");
                 assertThat(findings).singleElement().satisfies(f -> {
                     assertThat(f).containsEntry("check", "DURATION_BOUNDS");
-                    assertThat(f).containsEntry("message", "Clip dài 184 giây, quá 180 giây.");
-                    assertThat(f).containsEntry("suggestion", "Rút ngắn clip.");
+                    assertThat(f).containsEntry("message", "Clip chỉ dài 12s, ngắn hơn mức tối thiểu 20s.");
+                    assertThat(f).containsEntry("suggestion", "Kéo dài các phân cảnh.");
                 });
             });
         assertNothingDecided();
@@ -226,11 +226,11 @@ class WebFirstReviewTest {
     void sendBackFromApproved() {
         project.setVideoStatus(VideoStatus.APPROVED);
         when(clips.findCurrent(project, "version")).thenReturn(Optional.of(clipOfRevision(3)));
-        service.sendBackToProduction("project", "reviewer", "Clip dài 184 giây, cần rút ngắn");
+        service.sendBackToProduction("project", "reviewer", "Phụ đề lệch lời đọc, cần sửa");
         assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
         verify(projects).save(project);
         verify(history).recordReview(eq(project), any(), eq(reviewer), eq(StatusHistory.TargetType.CLIP),
-            eq("clip-3"), eq(StatusHistory.Decision.REJECTED), eq("Clip dài 184 giây, cần rút ngắn"));
+            eq("clip-3"), eq(StatusHistory.Decision.REJECTED), eq("Phụ đề lệch lời đọc, cần sửa"));
     }
 
     @Test

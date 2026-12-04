@@ -35,7 +35,10 @@ public class ClipQaService {
 
     /** A clip shorter than this reads as an accident rather than a lesson. */
     private static final int MIN_CLIP_SECONDS = 20;
-    /** The proposal targets 60-90s clips; well past that loses attention. */
+    /**
+     * Recommended maximum (BR-08). The proposal targets 60-90s clips; well past that loses
+     * attention and renders slowly. Past it QA warns, it does not block: the team decides.
+     */
     private static final int MAX_CLIP_SECONDS = 180;
 
     private static final int MIN_SCENE_FRAMES = 45;
@@ -239,11 +242,12 @@ public class ClipQaService {
                 "Kéo dài các phân cảnh hoặc bổ sung nội dung."
             ));
         } else if (totalSeconds > MAX_CLIP_SECONDS) {
-            // BR-08: a clip is 20 to 180 seconds long to pass QA (Report 3), as the studio already shows.
+            // BR-08: 180 s is a recommended maximum, so a longer clip gets a warning and can
+            // still be approved and published. Only the 20 s minimum blocks.
             findings.add(new QaFinding(
-                QaCheck.DURATION_BOUNDS, QaSeverity.FAIL, null,
-                "Clip dài %ds, vượt mức tối đa %ds.".formatted(totalSeconds, MAX_CLIP_SECONDS),
-                "Rút ngắn các phân cảnh hoặc tách thành nhiều clip ngắn."
+                QaCheck.DURATION_BOUNDS, QaSeverity.WARN, null,
+                "Clip dài %ds, vượt mức khuyến nghị %ds.".formatted(totalSeconds, MAX_CLIP_SECONDS),
+                "Cân nhắc rút ngắn các phân cảnh hoặc tách thành nhiều clip ngắn."
             ));
         }
     }
