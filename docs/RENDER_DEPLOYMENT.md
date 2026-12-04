@@ -14,7 +14,7 @@ Các SHA trên là snapshot từ lượt push/deploy trước, không phải cod
 
 ## Schema / V14 thủ công
 
-V14 **đã lên production**; không chạy lại SQL ALTER ADD COLUMN. Hồ sơ: [V14 rollout](V14_ROLLOUT_2026-10-11.md), [SQL log](rollout/V14__production_sql_2026-10-11.sql), [rollback có guard](rollback/V14__director_template_metadata.down.sql).
+V14 **đã lên production**; không chạy lại SQL ALTER ADD COLUMN. Hồ sơ: [V14 rollout](archive/2026-10/V14_ROLLOUT_2026-10-11.md), [SQL log](rollout/V14__production_sql_2026-10-11.sql), [rollback có guard](rollback/V14__director_template_metadata.down.sql).
 
 Quy trình bắt buộc cho migration tiếp theo hoặc môi trường mới:
 1. Backup production schema/data ứng dụng, verify integrity/decrypt/restore scope; xác nhận backup xong trước khi apply. Không commit backup/key. Backup V14 hiện nằm local `STEMotion_BE/.local-backups/v14-20261011T083835Z/` và dùng DPAPI Windows account hiện tại, không portable cho teammate.

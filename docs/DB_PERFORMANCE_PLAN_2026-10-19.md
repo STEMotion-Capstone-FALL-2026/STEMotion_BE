@@ -128,5 +128,5 @@ Mỗi bước là một commit/PR riêng, có test số query; deploy từng bư
 ## 7. Liên quan
 
 - Báo cáo gốc: DB audit của LeTran (19/10/2026).
-- Lỗi đang mở khác: `docs/BUGS_2026-10-18.md`.
-- Quy trình migration prod: `docs/BUGS_2026-10-18.md` mục 4.
+- Lỗi đang mở khác: `docs/archive/2026-10/BUGS_2026-10-18.md`.
+- Quy trình migration prod: `docs/archive/2026-10/BUGS_2026-10-18.md` mục 4.
