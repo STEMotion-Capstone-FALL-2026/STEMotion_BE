@@ -1,0 +1,2412 @@
+{
+"RenderResolutionTest": {
+"path": "src/test/java/com/stemotion/core/enums/RenderResolutionTest.java",
+"tests": [
+{
+"m": "resolves1440p",
+"dn": "the 1440p publishing preset resolves from its label and enum name"
+},
+{
+"m": "defaultsTo1080p",
+"dn": "a missing resolution falls back to 1080p"
+},
+{
+"m": "rejectsUnknown",
+"dn": "an unknown resolution is rejected"
+}
+]
+},
+"StemSubjectConverterTest": {
+"path": "src/test/java/com/stemotion/core/enums/StemSubjectConverterTest.java",
+"tests": [
+{
+"m": "readsBothSchemasAndWritesSupabaseLabel",
+"dn": ""
+}
+]
+},
+"GlobalExceptionHandlerTest": {
+"path": "src/test/java/com/stemotion/core/exception/GlobalExceptionHandlerTest.java",
+"tests": [
+{
+"m": "apiExceptionPassesThrough",
+"dn": "an ApiException keeps its own status and code"
+},
+{
+"m": "staleRevisionCarriesDetails",
+"dn": "a stale revision is a 409 whose details name the resource and both revisions"
+},
+{
+"m": "concurrentUpdateIs409",
+"dn": "overlapping saves of the same script are a 409 conflict, not a 500"
+},
+{
+"m": "accessDeniedIs403",
+"dn": "a denied role is 403, not 500"
+},
+{
+"m": "unreadableBodyIs400",
+"dn": "an unparseable body is 400"
+},
+{
+"m": "badEnumInBodyListsAllowedValues",
+"dn": "a bad enum in the body lists the accepted values"
+},
+{
+"m": "badEnumInQueryIs400",
+"dn": "a bad enum in a query parameter is 400 and lists the values"
+},
+{
+"m": "missingParameterIs400",
+"dn": "a missing query parameter is 400"
+},
+{
+"m": "missingHeaderIs400",
+"dn": "a missing header is 400, naming the header"
+},
+{
+"m": "wrongMethodIs405",
+"dn": "a wrong HTTP method is 405"
+},
+{
+"m": "wrongContentTypeIs415",
+"dn": "a wrong content type is 415"
+},
+{
+"m": "unknownUrlIs404",
+"dn": "an unknown URL is 404, not 500"
+},
+{
+"m": "unexpectedStays500",
+"dn": "anything genuinely unexpected stays a 500 and hides its detail"
+},
+{
+"m": "envelopeIsComplete",
+"dn": "every error carries status, code, message and timestamp"
+}
+]
+},
+"AuthRateLimiterTest": {
+"path": "src/test/java/com/stemotion/core/security/AuthRateLimiterTest.java",
+"tests": [
+{
+"m": "independentKeysDoNotResetTheAccountBucket",
+"dn": ""
+}
+]
+},
+"AuthSessionVersionTest": {
+"path": "src/test/java/com/stemotion/core/security/AuthSessionVersionTest.java",
+"tests": [
+{
+"m": "credentialMutationInvalidatesPreviouslyIssuedTokens",
+"dn": ""
+}
+]
+},
+"JwtServiceTest": {
+"path": "src/test/java/com/stemotion/core/security/JwtServiceTest.java",
+"tests": [
+{
+"m": "roundTripsUserId",
+"dn": "a generated token carries the user id as its subject"
+},
+{
+"m": "rejectsTamperedToken",
+"dn": "a tampered token is rejected"
+},
+{
+"m": "rejectsForeignSignature",
+"dn": "a token signed with another secret is rejected"
+},
+{
+"m": "rejectsExpiredToken",
+"dn": "an expired token is rejected"
+},
+{
+"m": "rejectsGarbage",
+"dn": "garbage is rejected without throwing"
+}
+]
+},
+"ProjectAndNoteGuardsTest": {
+"path": "src/test/java/com/stemotion/core/security/ProjectAndNoteGuardsTest.java",
+"tests": [
+{
+"m": "archiveIsKeptToOwnerLeaderAndAdmin",
+"dn": "only the owner, the workspace leader or an admin archives a project"
+},
+{
+"m": "noteRolesFollowTheProject",
+"dn": "QA note roles are checked through the note's project"
+},
+{
+"m": "notesAreDeletedByTheirAuthorOnly",
+"dn": "only the author or an admin deletes a QA note"
+},
+{
+"m": "leaderFlagAcceptsBothNames",
+"dn": "the leader flag is read whether the client calls it leader or isLeader"
+}
+]
+},
+"ResourceAccessInterceptorTest": {
+"path": "src/test/java/com/stemotion/core/security/ResourceAccessInterceptorTest.java",
+"tests": [
+{
+"m": "guardsDraftWritesAsEdits",
+"dn": ""
+},
+{
+"m": "archivingNeedsMembershipOnlySoALeaderOfAnyRoleReachesTheArchiveCheck",
+"dn": ""
+},
+{
+"m": "guardsNestedVideoActionsAsProjectAccess",
+"dn": ""
+},
+{
+"m": "guardsWorkspaceMemberManagement",
+"dn": ""
+},
+{
+"m": "listingWorkspaceMembersRequiresMembershipOnly",
+"dn": ""
+},
+{
+"m": "creationRequiresMembershipButNotWorkspaceAdmin",
+"dn": ""
+},
+{
+"m": "youtubeChannelWritesNeedMembershipHereAndTheControllerChecksProducer",
+"dn": ""
+},
+{
+"m": "otherWorkspaceWritesStillNeedTheLeader",
+"dn": ""
+},
+{
+"m": "pollingJobChecksItsWorkspaceThroughProject",
+"dn": ""
+},
+{
+"m": "draftingAndApproachesRequireActiveWriterMembership",
+"dn": ""
+},
+{
+"m": "alignmentRetainsItsOwnControllerGuards",
+"dn": ""
+}
+]
+},
+"WorkspaceAccessTest": {
+"path": "src/test/java/com/stemotion/core/security/WorkspaceAccessTest.java",
+"tests": [
+{
+"m": "membersCannotReadAnotherWorkspace",
+"dn": ""
+},
+{
+"m": "inactiveMemberIsNotActiveAccess",
+"dn": ""
+},
+{
+"m": "workspaceLeaderCanManageWithoutGlobalAdminRole",
+"dn": ""
+},
+{
+"m": "ordinaryMemberCannotManageSeats",
+"dn": ""
+},
+{
+"m": "globalAdminCanAccessWorkspace",
+"dn": ""
+},
+{
+"m": "anyWorkspaceWriterCanEditDraftEvenIfNotOriginalOwner",
+"dn": ""
+},
+{
+"m": "nonWriterCannotEditDraft",
+"dn": ""
+},
+{
+"m": "requireAiAccessPassesForWriterOrAdmin",
+"dn": ""
+},
+{
+"m": "producersUseAiForNarrationAndCaptionsButReviewersDoNot",
+"dn": ""
+},
+{
+"m": "roleAnywhereIgnoresTheAccountRoleAndInactiveSeats",
+"dn": ""
+},
+{
+"m": "oneRequestReadsTheUserMembershipsAndProjectOnce",
+"dn": ""
+}
+]
+},
+"AdminPortalAccessTest": {
+"path": "src/test/java/com/stemotion/domain/admin/controller/AdminPortalAccessTest.java",
+"tests": [
+{
+"m": "adminCanReadAllOverviewEndpoints",
+"dn": ""
+}
+]
+},
+"AiUsageAccessTest": {
+"path": "src/test/java/com/stemotion/domain/admin/controller/AiUsageAccessTest.java",
+"tests": [
+{
+"m": "onlyAdminReadsAiUsage",
+"dn": ""
+}
+]
+},
+"AdminMetricsServiceTest": {
+"path": "src/test/java/com/stemotion/domain/admin/service/AdminMetricsServiceTest.java",
+"tests": [
+{
+"m": "contentCountsDoNotInventProviderUsageOrCost",
+"dn": ""
+},
+{
+"m": "historicalJobsDoNotBecomeTodaysCompletions",
+"dn": ""
+}
+]
+},
+"AiAlignmentAccessTest": {
+"path": "src/test/java/com/stemotion/domain/ai/controller/AiAlignmentAccessTest.java",
+"tests": [
+{
+"m": "onlyAuthorizedRolesUsePublicAlignment",
+"dn": ""
+},
+{
+"m": "workerMustHaveSeparateConfiguredKey",
+"dn": ""
+}
+]
+},
+"AiApproachTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/AiApproachTest.java",
+"tests": [
+{
+"m": "suggestsThreeApproaches",
+"dn": "approach suggestions ask for three really different ways in"
+},
+{
+"m": "refusesOffTopicApproaches",
+"dn": "an off-topic request for approaches is refused with the model's explanation"
+},
+{
+"m": "draftFollowsTheChosenApproach",
+"dn": "the writer's own approach is passed to the draft verbatim"
+},
+{
+"m": "draftInventsAnApproachWhenNoneIsGiven",
+"dn": "without an approach the AI is asked to invent one, not to follow a fixed pattern"
+},
+{
+"m": "replacesUnknownIconsInBlocks",
+"dn": "unknown icons inside composed blocks fall back to the sparkle"
+},
+{
+"m": "draftSchemaOffersComposedScenes",
+"dn": "the draft schema lets each scene be composed from blocks"
+}
+]
+},
+"AiConfiguredPricingTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/AiConfiguredPricingTest.java",
+"tests": [
+{
+"m": "configuredSnapshotRatesCalculateMockTokensWithoutAnyApi",
+"dn": ""
+},
+{
+"m": "missingPricingEnvKeepsEstimatesUnknown",
+"dn": ""
+}
+]
+},
+"AiCostCalculatorTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/AiCostCalculatorTest.java",
+"tests": [
+{
+"m": "estimatesOnlyKnownActualModelAndCompleteTokenCounts",
+"dn": ""
+},
+{
+"m": "invalidPricesFailConfigurationInsteadOfGuessing",
+"dn": ""
+},
+{
+"m": "auditStampsRateVersionAndUnknownCostsRemainNull",
+"dn": ""
+}
+]
+},
+"AiMetaphorTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/AiMetaphorTest.java",
+"tests": [
+{
+"m": "metaphorSchemaDescribesAStagedScene",
+"dn": "each metaphor option is a ready flat-explainer staging with an honest limitation"
+},
+{
+"m": "generatedScriptOffersStorytellingLayouts",
+"dn": "the full-script schema offers the storytelling layouts too"
+},
+{
+"m": "metaphorPromptCarriesSceneAndIcons",
+"dn": "the metaphor prompt carries the scene text and the approved icon names"
+}
+]
+},
+"AiScriptServiceTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/AiScriptServiceTest.java",
+"tests": [
+{
+"m": "includesWriterBriefBetweenGuardrailAndGenerationWithoutChangingConstraints",
+"dn": ""
+},
+{
+"m": "rejectsOverlongBriefAtHttpValidationBeforeCallingGemini",
+"dn": ""
+},
+{
+"m": "preservesArcAndSegmentsInResultAndKeepsArcOptionalInSchema",
+"dn": ""
+},
+{
+"m": "invalidTopicStillThrowsBadRequestWithoutArcEvenWhenWriterProvidesBrief",
+"dn": ""
+},
+{
+"m": "olderJsonRequestsWithoutBriefRemainCompatible",
+"dn": ""
+},
+{
+"m": "suppliesCatalogInInstructionAndPreservesSceneContract",
+"dn": ""
+},
+{
+"m": "replacesUnknownGeneratedIconBeforeReturningToFrontend",
+"dn": ""
+},
+{
+"m": "replacesUnknownResegmentedIconSuggestionsToo",
+"dn": ""
+},
+{
+"m": "preservesInvalidTopicGuardrail",
+"dn": ""
+},
+{
+"m": "keepsBothWriterInputsAndApproachMetadata",
+"dn": ""
+},
+{
+"m": "remoteMetaphorUsesGenericGatewayInsteadOfUnsupportedActionEndpoint",
+"dn": ""
+},
+{
+"m": "approachesRemainAvailableAlongsideNarrativeDrafting",
+"dn": ""
+}
+]
+},
+"ProposalAlignmentTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/ProposalAlignmentTest.java",
+"tests": [
+{
+"m": "draftOffersTheRegisteredTemplates",
+"dn": "the draft can use every template the proposal registers"
+},
+{
+"m": "promptFavoursTheTemplateSetAndThePhases",
+"dn": "the prompt no longer bans quizzes and diagrams, and frames the draft as a suggestion"
+}
+]
+},
+"StemGroundedOutputP6Test": {
+"path": "src/test/java/com/stemotion/domain/ai/service/StemGroundedOutputP6Test.java",
+"tests": [
+{
+"m": "oversizedModelOutputIsProviderErrorNotUserValidationError",
+"dn": ""
+},
+{
+"m": "anAnalysisScoreDoesNotBypassItsSchema",
+"dn": ""
+},
+{
+"m": "emptyTerminologyFindingsRemainAdviceOnly",
+"dn": ""
+}
+]
+},
+"VideoStoryboardAccessTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/VideoStoryboardAccessTest.java",
+"tests": [
+{
+"m": "wrongProjectRoleDoesNotConsumeAi",
+"dn": ""
+},
+{
+"m": "scopedProducerMayRequestSuggestion",
+"dn": ""
+}
+]
+},
+"VideoStoryboardServiceTest": {
+"path": "src/test/java/com/stemotion/domain/ai/service/VideoStoryboardServiceTest.java",
+"tests": [
+{
+"m": "disabledDoesNotCallProvider",
+"dn": ""
+},
+{
+"m": "staleInputIsRefusedBeforeProvider",
+"dn": ""
+},
+{
+"m": "returnsSuggestionBoundToSourceAndFlagsNewerEditsWithoutSaving",
+"dn": ""
+},
+{
+"m": "changedSceneIdentityIsRejected",
+"dn": ""
+}
+]
+},
+"AccountProvisioningAccessTest": {
+"path": "src/test/java/com/stemotion/domain/auth/controller/AccountProvisioningAccessTest.java",
+"tests": [
+{
+"m": "guestCannotProvisionAnAccount",
+"dn": ""
+},
+{
+"m": "adminCreatesAccountWithoutReceivingItsSession",
+"dn": ""
+},
+{
+"m": "legacyRegisterIsDisabledForGuestAndAdmin",
+"dn": ""
+},
+{
+"m": "invalidProvisioningRequestIsRejectedBeforePersistence",
+"dn": ""
+}
+]
+},
+"AuthControllerTest": {
+"path": "src/test/java/com/stemotion/domain/auth/controller/AuthControllerTest.java",
+"tests": [
+{
+"m": "nullPrincipalIsUnauthorized",
+"dn": "a missing principal is rejected as 401, never a 500"
+},
+{
+"m": "messageAsksForANewSession",
+"dn": "the message tells the user to sign in again"
+}
+]
+},
+"AuthMigrationRehearsalTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/AuthMigrationRehearsalTest.java",
+"tests": [
+{
+"m": "approvedLegacyEmailMappingSeparatesCaseDuplicatesWithoutChangingOwners",
+"dn": ""
+},
+{
+"m": "reviewedBackfillPreservesUsersAndRejectsMissingMappings",
+"dn": ""
+}
+]
+},
+"GoogleAuthPolicyTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/GoogleAuthPolicyTest.java",
+"tests": [
+{
+"m": "outsideWhitelistNeverCreatesOrLinksAUser",
+"dn": ""
+},
+{
+"m": "approvedGoogleOnlyUserHasNoPasswordOrForcedPasswordChange",
+"dn": ""
+},
+{
+"m": "consumedOrWrongPurposeChallengeCannotMutateAccounts",
+"dn": ""
+},
+{
+"m": "identityOwnedByAnotherUserCannotBeMergedDuringLink",
+"dn": ""
+}
+]
+},
+"RoleContractTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/RoleContractTest.java",
+"tests": [
+{
+"m": "rolesCannotCrossSystemAndWorkspaceBoundaries",
+"dn": ""
+}
+]
+},
+"RolesAndNotificationsPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/RolesAndNotificationsPostgresTest.java",
+"tests": [
+{
+"m": "demotionInvalidatesSessionsAndCannotRemoveLastAdmin",
+"dn": ""
+},
+{
+"m": "twoAdminsCannotDemoteEachOtherConcurrently",
+"dn": ""
+},
+{
+"m": "whitelistAndOutboxRollbackTogetherAndRevokeCancelsOldGrant",
+"dn": ""
+},
+{
+"m": "retryFailureAndUnknownOutcomeNeverRevokeWhitelist",
+"dn": ""
+},
+{
+"m": "expiredLeaseRequiresExplicitResendAndResendIsRateLimited",
+"dn": ""
+},
+{
+"m": "concurrentDispatchersAcceptEachEventOnce",
+"dn": ""
+},
+{
+"m": "googleOnlyAdminCannotLoseTheLastUsableAdministratorLogin",
+"dn": ""
+}
+]
+},
+"RolesMigrationRehearsalTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/RolesMigrationRehearsalTest.java",
+"tests": [
+{
+"m": "nativeEnumIsSplitWithoutChangingMembershipsOrCredentials",
+"dn": ""
+}
+]
+},
+"SupabaseSchemaValidationTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/SupabaseSchemaValidationTest.java",
+"tests": [
+{
+"m": "contextAndReadOnlySchemaValidationSucceed",
+"dn": ""
+}
+]
+},
+"SupabaseScriptFlowTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/SupabaseScriptFlowTest.java",
+"tests": [
+{
+"m": "artifactReviewPublicationAndFailedAiRoundTrip",
+"dn": ""
+},
+{
+"m": "directMemberAssignmentBecomesActiveImmediately",
+"dn": ""
+},
+{
+"m": "scriptSceneAndBothFeedbackTargetsRoundTrip",
+"dn": ""
+}
+]
+},
+"UsernameLoginTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/UsernameLoginTest.java",
+"tests": [
+{
+"m": "usernameIsCanonicalAndEmailIsNotQueried",
+"dn": ""
+},
+{
+"m": "migratedEmailShapedUsernameUsesOnlyUsernameLookup",
+"dn": ""
+},
+{
+"m": "googleOnlyCannotUsePasswordLogin",
+"dn": ""
+},
+{
+"m": "temporaryPasswordOnlyRestrictsPasswordSessions",
+"dn": ""
+}
+]
+},
+"UserProvisioningTest": {
+"path": "src/test/java/com/stemotion/domain/auth/service/UserProvisioningTest.java",
+"tests": [
+{
+"m": "storesOnlyPasswordHashAndPreservesExistingUsers",
+"dn": ""
+},
+{
+"m": "duplicateEmailDoesNotOverwriteExistingAccount",
+"dn": ""
+}
+]
+},
+"CollabPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/collab/CollabPostgresTest.java",
+"tests": [
+{
+"m": "proposalApprovedOnce",
+"dn": "UC-29: a Writer proposes, a Leader approves exactly once and the project starts with the proposer as Writer"
+},
+{
+"m": "selfApprovalAndRejectionReason",
+"dn": "D12: a Writer who is a Leader approves their own proposal; a rejection needs a reason"
+},
+{
+"m": "projectRolesJoinAndRevoke",
+"dn": "D08/D09, D13, D15: project roles, read access for members only, join, revoke and join again"
+},
+{
+"m": "legacyProjectKeepsWorkspaceRoles",
+"dn": "Projects created before V28 keep workspace roles and refuse join requests"
+},
+{
+"m": "roleCoverage",
+"dn": "D14, A-acct: Reviewer and Producer members are needed before submit; a locked account does not count"
+},
+{
+"m": "editLeases",
+"dn": "D16/D17: one lease per draft, held by one editor, required on project-role projects, force-released by a Leader"
+},
+{
+"m": "contributionsPerMember",
+"dn": "D18: contributions are recorded with the role held at the time and summarised per member"
+},
+{
+"m": "leaderDashboard",
+"dn": "UC-33: the Leader inbox lists pending proposals and join requests; the board names missing roles"
+},
+{
+"m": "aiBudgets",
+"dn": "D04/D07: defaults of USD 20 a month and USD 0.50 a clip; over a limit the call is refused before the provider"
+},
+{
+"m": "adminNeedsReviewerRole",
+"dn": "D-ADM: an Admin approves only as a Reviewer member of the project"
+}
+]
+},
+"ConfiguredNotificationSenderTest": {
+"path": "src/test/java/com/stemotion/domain/notification/ConfiguredNotificationSenderTest.java",
+"tests": [
+{
+"m": "brevoPayloadUsesBackendCredentialsAndProviderAcceptanceIsReturned",
+"dn": ""
+},
+{
+"m": "providerRateLimitRetriesButConfigurationFailureIsTerminal",
+"dn": ""
+},
+{
+"m": "localPreviewNeverUsesTransportAndDoesNotPutRecipientInFilename",
+"dn": ""
+},
+{
+"m": "realEmailCannotStartWithMissingCredentialsOrInsecurePublicUrl",
+"dn": ""
+},
+{
+"m": "brevoAllowsLocalFrontendLinksButRejectsPublicHttpAndLookalikeHosts",
+"dn": ""
+}
+]
+},
+"CompositionAccessTest": {
+"path": "src/test/java/com/stemotion/domain/production/controller/CompositionAccessTest.java",
+"tests": [
+{
+"m": "writerOfTheWorkspaceCannotEditTheProductionDraft",
+"dn": ""
+},
+{
+"m": "producerOfTheWorkspaceSavesTheDraft",
+"dn": ""
+},
+{
+"m": "aSaveWithoutBaseRevisionIsRejected",
+"dn": ""
+},
+{
+"m": "membersMayOpenTheDraft",
+"dn": ""
+}
+]
+},
+"ClipArtifactServiceTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/ClipArtifactServiceTest.java",
+"tests": [
+{
+"m": "createsArtifactWithoutInventingQaOrDuration",
+"dn": ""
+},
+{
+"m": "keepsTheWorkersCaptionSyncForQa",
+"dn": ""
+},
+{
+"m": "replayPreservesOriginalArtifactAndQa",
+"dn": ""
+},
+{
+"m": "rejectsRebindingExistingArtifact",
+"dn": ""
+},
+{
+"m": "incompleteAndMissingUrlCannotCreateArtifact",
+"dn": ""
+}
+]
+},
+"CompositionServiceTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/CompositionServiceTest.java",
+"tests": [
+{
+"m": "opensTheApprovedScriptAsDraft",
+"dn": "opening an approved script gives an auto-generated draft from its scenes"
+},
+{
+"m": "onlyApprovedScripts",
+"dn": "a script that is not approved has no production draft"
+},
+{
+"m": "savesEditsAsNextRevision",
+"dn": "the producer's per-scene edits become composition revision 1; the script is untouched"
+},
+{
+"m": "validatesProps",
+"dn": "edits go through the same props validation as the script editor"
+},
+{
+"m": "keepsTheApprovedStructure",
+"dn": "scenes, their order and their templates stay as the reviewer approved them"
+},
+{
+"m": "concurrentFirstSaveIsAConflict",
+"dn": "two first saves at once: the one that loses the insert gets a 409, not a 500"
+},
+{
+"m": "refusesStaleRevision",
+"dn": "a save based on an older revision is refused instead of overwriting someone else's edit"
+},
+{
+"m": "lockedOutsideProduction",
+"dn": "while the clip renders, is in review or is approved, its composition cannot change"
+},
+{
+"m": "renderScenesForQa",
+"dn": "QA sees the composition's scenes, with the approved scene ids"
+},
+{
+"m": "renderUsesTheComposition",
+"dn": "a render takes the saved composition and its revision"
+},
+{
+"m": "savesTheVisualTheme",
+"dn": "the producer's visual theme is saved with the composition and an unknown one is refused"
+},
+{
+"m": "appliesMeasuredDurations",
+"dn": "measured durations and caption words become the next revision, nothing else changes"
+},
+{
+"m": "replacementApprovedVersionWithTheSameCompositionRevisionRefusesOldAudio",
+"dn": ""
+},
+{
+"m": "approvalChangedBeforeVersionLockRefusesMeasurement",
+"dn": ""
+}
+]
+},
+"FrozenCompositionRenderTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/FrozenCompositionRenderTest.java",
+"tests": [
+{
+"m": "renderAfterApprovalKeepsApproval",
+"dn": "rendering an approved composition keeps the project APPROVED and draws its theme"
+},
+{
+"m": "noSecondJob",
+"dn": "a render already under way brings the approved clip instead of a second job"
+},
+{
+"m": "completionKeepsApproval",
+"dn": "the clip of an approved composition arrives without sending it back to QA"
+},
+{
+"m": "publishedIsFinal",
+"dn": "a published clip is not rendered again"
+}
+]
+},
+"NarrationToolsServiceTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/NarrationToolsServiceTest.java",
+"tests": [
+{
+"m": "anApprovedScriptsCompositionGetsANewRevisionWithCaptionWords",
+"dn": ""
+},
+{
+"m": "aDraftHasItsSceneRowsTimedByTheWriter",
+"dn": ""
+},
+{
+"m": "theDraftRevisionReadBeforeMeasuringIsTheOneTheWriteMustStillMatch",
+"dn": ""
+},
+{
+"m": "versionIdentityIsCapturedBeforeWorkerForBothDraftAndComposition",
+"dn": ""
+},
+{
+"m": "aStaleBaseRevisionIsRefusedBeforeAnyTtsIsPaidFor",
+"dn": ""
+},
+{
+"m": "aPreviewReadsTheSceneNarrationAndRefusesLongText",
+"dn": ""
+}
+]
+},
+"PublicationFlowTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/PublicationFlowTest.java",
+"tests": [
+{
+"m": "internalLibraryCreatesCanonicalAndLegacyRecords",
+"dn": ""
+},
+{
+"m": "lmsUsesActualArtifactUrl",
+"dn": ""
+},
+{
+"m": "duplicatePlatformCannotProduceAnotherLegacyRecord",
+"dn": ""
+},
+{
+"m": "failedQaCannotPublish",
+"dn": ""
+},
+{
+"m": "embedRejectsExecutableAndInsecureUrls",
+"dn": ""
+}
+]
+},
+"RenderContractTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/RenderContractTest.java",
+"tests": [
+{
+"m": "legacy4k60RequestProduces1080p30WithoutChangingTimelineAndUsesVoice",
+"dn": ""
+},
+{
+"m": "theWorkerHearsAboutAJobOnlyAfterItsRowIsCommitted",
+"dn": ""
+}
+]
+},
+"RenderRetryTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/RenderRetryTest.java",
+"tests": [
+{
+"m": "completionReplayCannotUndoVideoApproval",
+"dn": ""
+},
+{
+"m": "cancelledJobIgnoresLateWorkerCompletion",
+"dn": ""
+},
+{
+"m": "requeuesOnFirstFailure",
+"dn": "a first failure is requeued automatically"
+},
+{
+"m": "keepsProjectRenderingBetweenAttempts",
+"dn": "the project stays in production while a retry is queued"
+},
+{
+"m": "labelsTheAttempt",
+"dn": "the retry stage tells the producer which attempt is running"
+},
+{
+"m": "stopsAtTheAttemptBudget",
+"dn": "the attempt budget is not exceeded"
+},
+{
+"m": "releasesProjectAfterFinalFailure",
+"dn": "after the last attempt the clip falls back to not rendered"
+},
+{
+"m": "doesNotSpinWhenRequeueFails",
+"dn": "an unreachable render service does not spin on retries"
+},
+{
+"m": "completedRenderIsNotRetried",
+"dn": "a completed render is never retried"
+},
+{
+"m": "rejectsMissingApiKey",
+"dn": "a callback without the shared key is rejected"
+},
+{
+"m": "rejectsWrongApiKey",
+"dn": "a callback with the wrong key is rejected"
+},
+{
+"m": "rebuildsLegacyPayloadOnRetry",
+"dn": "a job from before compositions is rebuilt from its script version on retry"
+},
+{
+"m": "retrySendsTheSameCompositionVersion",
+"dn": "a retry renders the same composition version the job was sent (proposal: idempotent per version)"
+}
+]
+},
+"TemplateMetadataTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/TemplateMetadataTest.java",
+"tests": [
+{
+"m": "oldPayloadPreservesExistingDirectorMetadata",
+"dn": ""
+},
+{
+"m": "invalidMetadataFailsBeforePersistence",
+"dn": ""
+},
+{
+"m": "recommendedSubjectsAndDefaultThemeAreValidatedAndKept",
+"dn": ""
+}
+]
+},
+"ClipProjectPipelineStatusTest": {
+"path": "src/test/java/com/stemotion/domain/project/entity/ClipProjectPipelineStatusTest.java",
+"tests": [
+{
+"m": "draft",
+"dn": "a fresh draft reads as DRAFT"
+},
+{
+"m": "changeRequestedFallsBackToDraft",
+"dn": "a returned script goes back to DRAFT, not its own stage"
+},
+{
+"m": "inReview",
+"dn": "a submitted script reads as SCRIPT_REVIEW"
+},
+{
+"m": "approvedBeforeRender",
+"dn": "an approved script with no clip yet reads as APPROVED"
+},
+{
+"m": "rendering",
+"dn": "a running render reads as IN_PRODUCTION"
+},
+{
+"m": "clipReview",
+"dn": "a clip awaiting or holding QA sign-off reads as CLIP_REVIEW"
+},
+{
+"m": "published",
+"dn": "a published clip reads as PUBLISHED"
+},
+{
+"m": "archivedWins",
+"dn": "archiving overrides every other state"
+}
+]
+},
+"ReviewDecisionEventTest": {
+"path": "src/test/java/com/stemotion/domain/project/service/ReviewDecisionEventTest.java",
+"tests": [
+{
+"m": "unchangedAggregateStillRecordsArtifactDecision",
+"dn": ""
+}
+]
+},
+"StatusHistoryServiceTest": {
+"path": "src/test/java/com/stemotion/domain/project/service/StatusHistoryServiceTest.java",
+"tests": [
+{
+"m": "draftCannotJumpToApproved",
+"dn": "a draft cannot be approved without a review"
+},
+{
+"m": "archivingIsAlwaysAllowed",
+"dn": "anything can be archived"
+}
+]
+},
+"ClipQaServiceTest": {
+"path": "src/test/java/com/stemotion/domain/review/service/ClipQaServiceTest.java",
+"tests": [
+{
+"m": "checksTheRenderedComposition",
+"dn": "QA checks the producer's composition, the clip as rendered, not the approved script"
+},
+{
+"m": "healthyClipPasses",
+"dn": "a well-formed clip passes with no findings"
+},
+{
+"m": "catchesNarrationOverrun",
+"dn": "narration that cannot be read in time fails"
+},
+{
+"m": "catchesTooShortClip",
+"dn": "a clip under the minimum length fails"
+},
+{
+"m": "catchesTooShortScene",
+"dn": "a scene too short to read fails"
+},
+{
+"m": "catchesTitleOverflow",
+"dn": "an over-long title is caught as overflow"
+},
+{
+"m": "catchesLowContrastColour",
+"dn": "a pale accent colour is flagged for contrast"
+},
+{
+"m": "acceptsHighContrastColour",
+"dn": "a dark accent colour passes the contrast check"
+},
+{
+"m": "requiresRenderedVideo",
+"dn": "a project with no rendered clip cannot pass"
+},
+{
+"m": "structureIssuesOnlyWarn",
+"dn": "a missing opening or closing scene is a warning, not a block"
+},
+{
+"m": "emptyScriptFails",
+"dn": "an empty script fails outright"
+},
+{
+"m": "missingCaptionsOnlyWarn",
+"dn": "a clip rendered without Whisper captions is warned about, not blocked"
+},
+{
+"m": "captionsPastTheSceneFail",
+"dn": "captions running past their scene fail the caption/audio sync check"
+},
+{
+"m": "alignedCaptionsPass",
+"dn": "aligned captions within their scenes pass; flagged words only warn"
+},
+{
+"m": "measuredNarrationOverridesTheEstimate",
+"dn": "narration timed from its real TTS audio is judged by that timing, not the word-rate estimate"
+},
+{
+"m": "renderedAlignmentReplacesTheEstimate",
+"dn": "a scene the rendered clip aligned is paced by CAPTION_SYNC alone"
+}
+]
+},
+"ReviewHistoryServiceTest": {
+"path": "src/test/java/com/stemotion/domain/review/service/ReviewHistoryServiceTest.java",
+"tests": [
+{
+"m": "decisionsOnScriptsClipsAndCompositionsReadBackWithReasonAndVersion",
+"dn": ""
+}
+]
+},
+"WebFirstReviewTest": {
+"path": "src/test/java/com/stemotion/domain/review/service/WebFirstReviewTest.java",
+"tests": [
+{
+"m": "submitWithoutRendering",
+"dn": "the producer sends the composition for review without an MP4; it is frozen as IN_QA"
+},
+{
+"m": "approveTheCompositionThenRender",
+"dn": "approving in the web player approves the composition revision and renders its MP4"
+},
+{
+"m": "approveTheMatchingClip",
+"dn": "a rendered clip of the reviewed revision is what gets approved, and nothing re-renders"
+},
+{
+"m": "staleClipDoesNotCount",
+"dn": "a clip of an earlier revision is not the reviewed composition"
+},
+{
+"m": "gateCountsTheCurrentClipOnly",
+"dn": "only the current clip's open notes and unscoped ones block approval"
+},
+{
+"m": "sendBackTheComposition",
+"dn": "sending back in the web player records the reason against the composition revision"
+},
+{
+"m": "repliesAndResolveAudit",
+"dn": "a reply joins the thread of its note, and resolving records who and when"
+},
+{
+"m": "newPinsAreScopedToTheCurrentClip",
+"dn": "a clip pin is scoped to the render being reviewed"
+},
+{
+"m": "pagedNotesKeepTheirThreads",
+"dn": "a page of notes brings each note's replies and counts notes only"
+}
+]
+},
+"ScriptDraftAccessTest": {
+"path": "src/test/java/com/stemotion/domain/script/controller/ScriptDraftAccessTest.java",
+"tests": [
+{
+"m": "guestCannotSaveDraft",
+"dn": ""
+}
+]
+},
+"ComposedSceneValidatorTest": {
+"path": "src/test/java/com/stemotion/domain/script/mapper/ComposedSceneValidatorTest.java",
+"tests": [
+{
+"m": "acceptsMixedBlocks",
+"dn": "a scene mixing several kinds of blocks passes"
+},
+{
+"m": "requiresFrameAndBlocks",
+"dn": "frame and blocks are required"
+},
+{
+"m": "rejectsUnknownEnums",
+"dn": "an unknown frame, slot or kind is rejected"
+},
+{
+"m": "rejectsBlocksWithoutContent",
+"dn": "each kind must carry its content"
+},
+{
+"m": "rejectsAnswerOutsideOptions",
+"dn": "a quiz answer must be one of its options"
+},
+{
+"m": "rejectsDanglingReferences",
+"dn": "arrows and highlights must point at other blocks of the scene"
+},
+{
+"m": "rejectsDuplicateIdsAndTooManyBlocks",
+"dn": "block ids must be unique and the block count bounded"
+},
+{
+"m": "rejectsOverlongText",
+"dn": "over-long text is rejected so it cannot overflow its slot"
+},
+{
+"m": "rejectsUnknownBlockIcon",
+"dn": "an unknown icon in a block is rejected, as in illustrated scenes"
+}
+]
+},
+"DirectorPlanValidatorTest": {
+"path": "src/test/java/com/stemotion/domain/script/mapper/DirectorPlanValidatorTest.java",
+"tests": [
+{
+"m": "acceptsKnownPlanAndRejectsUnknownOrExecutableInput",
+"dn": ""
+},
+{
+"m": "rejectsWrongTypesAndFrameBasedDirectorInput",
+"dn": ""
+},
+{
+"m": "phaseBAssetsAndVariantsMatchAllowlist",
+"dn": ""
+},
+{
+"m": "rejectsUnverifiedChemistryPresets",
+"dn": ""
+}
+]
+},
+"SceneMapperTest": {
+"path": "src/test/java/com/stemotion/domain/script/mapper/SceneMapperTest.java",
+"tests": [
+{
+"m": "mapsRequestToEntity",
+"dn": "base fields map onto the entity, props become JSON"
+},
+{
+"m": "explicitOrderNoWins",
+"dn": "an explicit orderNo overrides the position in the list"
+},
+{
+"m": "roundTripsProps",
+"dn": "props survive the trip back out, nested values included"
+},
+{
+"m": "emptyPropsAreNeverNull",
+"dn": "a scene with no props reads back as an empty map, not null"
+},
+{
+"m": "serialisesFlattened",
+"dn": "the response serialises with props flattened beside the base fields"
+}
+]
+},
+"ScenePropsValidatorTest": {
+"path": "src/test/java/com/stemotion/domain/script/mapper/ScenePropsValidatorTest.java",
+"tests": [
+{
+"m": "acceptsValidQuiz",
+"dn": "a complete quiz scene passes"
+},
+{
+"m": "namesEveryMissingProp",
+"dn": "missing props are all named at once, not one at a time"
+},
+{
+"m": "rejectsOutOfRangeCorrectIndex",
+"dn": "a correctIndex outside the options is rejected"
+},
+{
+"m": "rejectsSingleOptionQuiz",
+"dn": "a quiz with a single answer is rejected"
+},
+{
+"m": "rejectsUnknownGeometryShape",
+"dn": "an unknown geometry shape is rejected"
+},
+{
+"m": "rejectsIncompleteGeometryDimensions",
+"dn": "geometry dimensions must carry a, b and c"
+},
+{
+"m": "rejectsIncompleteComparisonSide",
+"dn": "a comparison side missing its points is rejected"
+},
+{
+"m": "acceptsValidIllustrated",
+"dn": "a complete flat-explainer scene passes"
+},
+{
+"m": "acceptsIllustratedWithoutOptionalProps",
+"dn": "ambience and layout may be left out and default in the renderer"
+},
+{
+"m": "rejectsUnknownIcon",
+"dn": "an icon outside the approved STEM set is rejected when the scene is saved"
+},
+{
+"m": "rejectsNamelessIcon",
+"dn": "an icon without a name is rejected"
+},
+{
+"m": "acceptsStorytellingLayouts",
+"dn": "the exchange and zoom layouts are accepted with two or more icons"
+},
+{
+"m": "rejectsEmptyOrOversizedIconList",
+"dn": "a flat-explainer scene needs 1 to 6 icons"
+},
+{
+"m": "rejectsUnknownAmbienceOrLayout",
+"dn": "an unknown ambience or layout is rejected"
+},
+{
+"m": "acceptsNewFlatOptions",
+"dn": "pastel ambiences, the swarm layout and both detail levels are accepted"
+},
+{
+"m": "rejectsNullType",
+"dn": "a null scene type is rejected before anything else"
+}
+]
+},
+"DraftRevisionTest": {
+"path": "src/test/java/com/stemotion/domain/script/service/DraftRevisionTest.java",
+"tests": [
+{
+"m": "requiredRevisionFlagRefusesLegacySaveBeforeMutation",
+"dn": ""
+},
+{
+"m": "currentRevisionSaves",
+"dn": "a save from the current revision is applied and moves the draft to the next revision"
+},
+{
+"m": "staleRevisionIsAConflict",
+"dn": "a save from an older revision is a 409 and changes nothing"
+},
+{
+"m": "missingBaseRevisionKeepsWorking",
+"dn": "an older client without baseRevision still saves, and still bumps the revision"
+},
+{
+"m": "measuredDurationsBumpTheRevision",
+"dn": "measured durations change the draft, so they bump the revision too"
+},
+{
+"m": "durationsOfAnOlderDraftAreRefused",
+"dn": "durations measured from an older draft are refused under the lock and change nothing"
+},
+{
+"m": "replacementVersionWithTheSameRevisionRejectsOldDurations",
+"dn": ""
+},
+{
+"m": "aVersionSwitchDuringLockAcquisitionNeverFallsBackToAnUnlockedVersion",
+"dn": ""
+},
+{
+"m": "submittedVersionCannotBeTimedEvenWhenProjectReadWasStillDraft",
+"dn": ""
+},
+{
+"m": "staleSaveCarriesDetails",
+"dn": "a stale save answers STALE_REVISION with the revisions in details"
+}
+]
+},
+"ProjectArchiveTest": {
+"path": "src/test/java/com/stemotion/domain/script/service/ProjectArchiveTest.java",
+"tests": [
+{
+"m": "deleteArchivesAndRetainsRowsAndAudit",
+"dn": ""
+},
+{
+"m": "runningRenderMustBeCancelledFirst",
+"dn": ""
+}
+]
+},
+"ReviewQueueScopeTest": {
+"path": "src/test/java/com/stemotion/domain/script/service/ReviewQueueScopeTest.java",
+"tests": [
+{
+"m": "listsOnlyWorkspacesWhereTheUserReviews",
+"dn": "the review queue asks for scripts in workspaces where the user is an active reviewer"
+},
+{
+"m": "leavingAWorkspaceHidesOwnScripts",
+"dn": "own scripts are listed only from workspaces the writer still belongs to (admins see all)"
+}
+]
+},
+"ReviewReasonTest": {
+"path": "src/test/java/com/stemotion/domain/script/service/ReviewReasonTest.java",
+"tests": [
+{
+"m": "theReasonIsKeptTrimmed",
+"dn": ""
+}
+]
+},
+"SceneIdentityTest": {
+"path": "src/test/java/com/stemotion/domain/script/service/SceneIdentityTest.java",
+"tests": [
+{
+"m": "editingAndReorderingKeepOriginalRowsAndFeedbackIdentity",
+"dn": ""
+},
+{
+"m": "addingSceneDoesNotRecreateExistingScenes",
+"dn": ""
+},
+{
+"m": "feedbackPreventsDeletionEvenIfFeedbackIsResolved",
+"dn": ""
+},
+{
+"m": "deletionWithoutFeedbackRemovesOnlyOmittedScene",
+"dn": ""
+},
+{
+"m": "foreignVersionIdAndDuplicatesAreRejectedBeforeWrites",
+"dn": ""
+},
+{
+"m": "legacyPropIdIsRecoveredAndCannotShadowCanonicalId",
+"dn": ""
+}
+]
+},
+"StemArtifactRequestFilterTest": {
+"path": "src/test/java/com/stemotion/domain/stem/StemArtifactRequestFilterTest.java",
+"tests": [
+{
+"m": "youtubeMetadataReachesThePublishEndpoint",
+"dn": ""
+},
+{
+"m": "serverOwnedFieldsAreStillRefused",
+"dn": ""
+}
+]
+},
+"StemDemoCatalogAcceptanceTest": {
+"path": "src/test/java/com/stemotion/domain/stem/StemDemoCatalogAcceptanceTest.java",
+"tests": [
+{
+"m": "testImportFirstTimeCreatesAllAndSecondTimeSkipsAll",
+"dn": ""
+},
+{
+"m": "testImportConflictThrows409AndKeepsDbUnchanged",
+"dn": ""
+},
+{
+"m": "testImportWhenStemDisabledReturns404",
+"dn": ""
+},
+{
+"m": "testControllerEndpointImport",
+"dn": ""
+},
+{
+"m": "testImportNonAdminThrows403",
+"dn": ""
+},
+{
+"m": "AT16_PRIMARY_VALID",
+"dn": ""
+},
+{
+"m": "AT16_PRIMARY_INVALID",
+"dn": ""
+},
+{
+"m": "AT16_LOWER_SECONDARY_VALID",
+"dn": ""
+},
+{
+"m": "AT16_LOWER_SECONDARY_INVALID",
+"dn": ""
+},
+{
+"m": "AT16_UPPER_SECONDARY_VALID",
+"dn": ""
+},
+{
+"m": "AT16_UPPER_SECONDARY_INVALID",
+"dn": ""
+}
+]
+},
+"StemFingerprintP5Test": {
+"path": "src/test/java/com/stemotion/domain/stem/StemFingerprintP5Test.java",
+"tests": [
+{
+"m": "safeLongerAlignmentKeepsSemanticAndContractButChangesRenderInput",
+"dn": ""
+},
+{
+"m": "captionTokensAndCutoffCannotBeHiddenByTimingProjection",
+"dn": ""
+},
+{
+"m": "unknownRawSubtreeIsRetainedAndCannotInherit",
+"dn": ""
+},
+{
+"m": "themeChangesContractAndAudioWithoutContentProofIsUnknown",
+"dn": ""
+},
+{
+"m": "sceneReorderAndCueRelationshipChangesAreSemantic",
+"dn": ""
+},
+{
+"m": "numericCaptionAlignmentAndNewSameTokenAlignmentKeepTheSupportedContract",
+"dn": ""
+},
+{
+"m": "dynamicCueTemplatesNeverInheritOnOnlyLongerDuration",
+"dn": ""
+}
+]
+},
+"StemPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/stem/StemPostgresTest.java",
+"tests": [
+{
+"m": "freshSchemaAndRlsHaveNoVerifiedOrStrictContent",
+"dn": ""
+},
+{
+"m": "nullDraftReplayCasAndUnknownFieldApi",
+"dn": ""
+},
+{
+"m": "wrongActorAndAdminWithoutReviewerCannotAssess",
+"dn": ""
+},
+{
+"m": "settingsPinNoBackfillAndInvalidModeRefused",
+"dn": ""
+},
+{
+"m": "sceneDeletionPreservesOrphanAndExplicitEvidenceRetirement",
+"dn": ""
+},
+{
+"m": "copyMapWrongRollsBackNewVersion",
+"dn": ""
+},
+{
+"m": "workflowApproveLinksExactlyOneExistingDecisionAndRetry",
+"dn": ""
+},
+{
+"m": "requestChangesCopiesEvidenceByIdentityNotOrder",
+"dn": ""
+},
+{
+"m": "staleApproveWritesNeitherDecisionNorAssessment",
+"dn": ""
+},
+{
+"m": "clientsHaveNoRlsReadOrWritePolicy",
+"dn": ""
+},
+{
+"m": "validationRateAndRunsAreIsolated",
+"dn": ""
+},
+{
+"m": "sameKeyDifferentPayloadIsConflict",
+"dn": ""
+},
+{
+"m": "concurrentSavesHaveOneWinner",
+"dn": ""
+},
+{
+"m": "inactiveReviewerCannotWriteAssessment",
+"dn": ""
+},
+{
+"m": "staleModeAssessmentAndLegacyConflictRequireExplicitSelection",
+"dn": ""
+},
+{
+"m": "pinnedOldPolicySurvivesAssignmentChange",
+"dn": ""
+},
+{
+"m": "keyedRequestChangesRetryCannotDuplicateVersion",
+"dn": ""
+},
+{
+"m": "copyFailureRollsBackWorkflowAndKeepsOriginalInReview",
+"dn": ""
+},
+{
+"m": "testMigrationRejectsWrongPrerequisiteType",
+"dn": ""
+},
+{
+"m": "rlsRejectsClientInsertionDespiteAnExplicitGrant",
+"dn": ""
+},
+{
+"m": "actualBodyByteCapCannotBeBypassedWithWhitespace",
+"dn": ""
+},
+{
+"m": "catalogResponseIsTypedJsonAndUnverified",
+"dn": ""
+},
+{
+"m": "legacyDepartmentLibrarySuggestsChannelWithoutInferringPrimary",
+"dn": ""
+},
+{
+"m": "legacyAdminApprovalWithoutAssessmentStaysLegacy",
+"dn": ""
+},
+{
+"m": "crossWorkspaceOrVersionCannotBeReadThroughApi",
+"dn": ""
+},
+{
+"m": "outcomeGradeMismatchIsRejectedWithoutPromotingContent",
+"dn": ""
+},
+{
+"m": "reorderInsertAndDeleteNeverRetargetExistingEvidence",
+"dn": ""
+}
+]
+},
+"StemRf11AcceptanceTest": {
+"path": "src/test/java/com/stemotion/domain/stem/StemRf11AcceptanceTest.java",
+"tests": [
+{
+"m": "AT03",
+"dn": ""
+},
+{
+"m": "RF11_STRICT_SETTINGS",
+"dn": ""
+},
+{
+"m": "RF11_LESSON_OPENING_CLOSING_ORDER",
+"dn": ""
+},
+{
+"m": "RF11_RUBRIC_SCRIPT",
+"dn": ""
+},
+{
+"m": "RF11_RUBRIC_VIDEO",
+"dn": ""
+},
+{
+"m": "AT24",
+"dn": ""
+},
+{
+"m": "RF11_FINGERPRINT_RENDER_REVIEW_PUBLISH",
+"dn": ""
+},
+{
+"m": "RF11_MIGRATION_V26",
+"dn": ""
+},
+{
+"m": "RF11_REAPPROVE_USES_NEWEST",
+"dn": ""
+},
+{
+"m": "RF11_SEND_BACK_NOT_BLOCKED",
+"dn": ""
+},
+{
+"m": "RF11_APPROVE_VIDEO_NO_SNAPSHOT",
+"dn": ""
+},
+{
+"m": "RF11_SNAPSHOT_SURVIVES_RECEIPT_CLEANUP",
+"dn": ""
+},
+{
+"m": "FE01_VIEW_RETURNS_FINGERPRINTS",
+"dn": ""
+},
+{
+"m": "FE02_STRICT_APPROVE_WITH_VIEW_FINGERPRINT",
+"dn": ""
+},
+{
+"m": "FE03_STALE_AFTER_EDIT",
+"dn": ""
+},
+{
+"m": "FE04_VIDEO_APPROVE_WITH_COMPOSITION_FINGERPRINT",
+"dn": ""
+}
+]
+},
+"StemSpecimensP6Test": {
+"path": "src/test/java/com/stemotion/domain/stem/StemSpecimensP6Test.java",
+"tests": [
+{
+"m": "F10DanglingReferenceIsRejected",
+"dn": ""
+},
+{
+"m": "inventoryHasExactly13ScenesAnd12Kinds",
+"dn": ""
+},
+{
+"m": "F14AllFourVersionMismatchesRejectInheritanceWithoutChangingHistory",
+"dn": ""
+}
+]
+},
+"StemValidatorTest": {
+"path": "src/test/java/com/stemotion/domain/stem/StemValidatorTest.java",
+"tests": [
+{
+"m": "draftNullPrimaryIsAllowedButIncomplete",
+"dn": ""
+},
+{
+"m": "channelCannotBePrimary",
+"dn": ""
+},
+{
+"m": "unknownClaimsAreRejected",
+"dn": ""
+},
+{
+"m": "strictIsOnlyPureNegativeEvaluator",
+"dn": ""
+},
+{
+"m": "aiWarningAloneIsNotAHardGate",
+"dn": ""
+},
+{
+"m": "limitsAndMissingRevisionHaveFieldErrors",
+"dn": ""
+},
+{
+"m": "evidenceNeedsATargetAndMatchingTask",
+"dn": ""
+},
+{
+"m": "legacyDecisionJsonStillDeserializesAndClaimsDoNot",
+"dn": ""
+},
+{
+"m": "unapprovedHypothesisContextsAreNotAddedFromMaster",
+"dn": ""
+}
+]
+},
+"WorkspaceMemberAccessTest": {
+"path": "src/test/java/com/stemotion/domain/workspace/controller/WorkspaceMemberAccessTest.java",
+"tests": [
+{
+"m": "anAdministratorAddsAndRemoves",
+"dn": ""
+},
+{
+"m": "aLeaderReachesTheRoleChangeWithTheirIdentity",
+"dn": ""
+}
+]
+},
+"WorkspaceServiceTest": {
+"path": "src/test/java/com/stemotion/domain/workspace/service/WorkspaceServiceTest.java",
+"tests": [
+{
+"m": "createWorkspaceSeatsTheWholeTeamAsActive",
+"dn": ""
+},
+{
+"m": "createRefusesATeamThatIsNotThreePeopleCoveringEveryRole",
+"dn": ""
+},
+{
+"m": "addMemberRefusesTheAdminRoleInsteadOfTurningItIntoWriter",
+"dn": ""
+},
+{
+"m": "aLeaderAssignsRolesButCannotChangeStatusOrLeadership",
+"dn": ""
+},
+{
+"m": "noChangeMayLeaveACoveredRoleWithoutAnActiveMember",
+"dn": ""
+},
+{
+"m": "aSecondMemberOfARoleCanLeaveAndAnIncompleteLegacyWorkspaceCanStillBeChanged",
+"dn": ""
+},
+{
+"m": "addMemberDirectlyCreatesActiveMember",
+"dn": ""
+},
+{
+"m": "addExistingMemberThrowsConflict",
+"dn": ""
+},
+{
+"m": "removeLastActiveLeaderThrowsBadRequest",
+"dn": ""
+},
+{
+"m": "demoteLastActiveLeaderThrowsBadRequest",
+"dn": ""
+},
+{
+"m": "findCandidatesReturnsOnlyActiveUsersNotInWorkspace",
+"dn": ""
+},
+{
+"m": "anAdministratorListsEveryWorkspaceAndOthersOnlyTheirOwn",
+"dn": ""
+}
+]
+},
+"YoutubePublishAcceptanceTest": {
+"path": "src/test/java/com/stemotion/domain/youtube/YoutubePublishAcceptanceTest.java",
+"tests": [
+{
+"m": "RF08_DISABLED_KEEPS_REJECTION",
+"dn": ""
+},
+{
+"m": "RF08_CONNECT_STATE_SIGNED",
+"dn": ""
+},
+{
+"m": "RF08_STATUS_NEVER_RETURNS_TOKEN",
+"dn": ""
+},
+{
+"m": "RF08_PUBLISH_NOT_CONNECTED_409",
+"dn": ""
+},
+{
+"m": "RF08_UPLOAD_HAPPY_PATH",
+"dn": ""
+},
+{
+"m": "RF08_RETRY_5XX_THEN_SUCCESS",
+"dn": ""
+},
+{
+"m": "RF08_QUOTA_NO_RETRY",
+"dn": ""
+},
+{
+"m": "RF08_REVOKED_401_FAILED",
+"dn": ""
+},
+{
+"m": "RF08_STEM_FINGERPRINT_GATE_STILL_APPLIES",
+"dn": ""
+},
+{
+"m": "RF08_REPUBLISH_AFTER_FAILED_REUSES_ROW",
+"dn": ""
+},
+{
+"m": "RF08_STALE_UPLOAD_MARKED_FAILED",
+"dn": ""
+},
+{
+"m": "RF08_REPUBLISH_AFTER_INTERRUPTED",
+"dn": ""
+},
+{
+"m": "RF08_ENABLED_WITHOUT_KEY_FAILS_STARTUP",
+"dn": ""
+},
+{
+"m": "RF08_LEGACY_TOKEN_DECRYPTABLE",
+"dn": ""
+},
+{
+"m": "RF08_SCHEMA_VALIDATION_FAILS_WITHOUT_V27",
+"dn": ""
+}
+]
+},
+"E2eServerArgumentsTest": {
+"path": "src/test/java/com/stemotion/e2e/E2eServerArgumentsTest.java",
+"tests": [
+{
+"m": "realGoogleClientOverridesTheEmptyFixtureDefaultWithoutCommaJoining",
+"dn": ""
+},
+{
+"m": "defaultArgumentsDoNotIncludeStem",
+"dn": ""
+},
+{
+"m": "optInStemIncludesStemFlagsAndFlywayLocations",
+"dn": ""
+}
+]
+},
+"E2eYoutubeFakeTest": {
+"path": "src/test/java/com/stemotion/e2e/E2eYoutubeFakeTest.java",
+"tests": [
+{
+"m": "consentReturnsToTheLocalCallbackWithCodeAndState",
+"dn": ""
+},
+{
+"m": "tokenChannelAndResumableUploadFollowTheGoogleShapes",
+"dn": ""
+},
+{
+"m": "quotaMarkerFailsTheFirstUploadOnlyAndEmptyBodiesAreRefused",
+"dn": ""
+},
+{
+"m": "optInPointsEveryYoutubeUrlAtTheFakeAndReturnsToTheE2eWebPort",
+"dn": ""
+}
+]
+},
+"LocalAiDecisionE2eTest": {
+"path": "src/test/java/com/stemotion/e2e/LocalAiDecisionE2eTest.java",
+"tests": [
+{
+"m": "acceptsOwnedSuggestionWithRealUsageAndIdempotency",
+"dn": ""
+},
+{
+"m": "ignorePersistsAndAdminCanDecide",
+"dn": ""
+},
+{
+"m": "failureSurvivesCallerErrorAndCannotBeAccepted",
+"dn": ""
+},
+{
+"m": "missingUsageStaysUnknown",
+"dn": ""
+}
+]
+},
+"LocalAiUsageE2eTest": {
+"path": "src/test/java/com/stemotion/e2e/LocalAiUsageE2eTest.java",
+"tests": [
+{
+"m": "groupsRealUsageWithTimezoneAndNeverTurnsUnknownCostsIntoZero",
+"dn": ""
+},
+{
+"m": "rejectsUnboundedOrInvalidPaging",
+"dn": ""
+},
+{
+"m": "separatesUsersAndAppliesUserFilter",
+"dn": ""
+},
+{
+"m": "persistsCostAndPricingProvenanceThroughM01Transactions",
+"dn": ""
+}
+]
+},
+"LocalStudioE2eTest": {
+"path": "src/test/java/com/stemotion/e2e/LocalStudioE2eTest.java",
+"tests": [
+{
+"m": "authAndRoleGates",
+"dn": ""
+},
+{
+"m": "writerReviewerProducerQaLibraryRoundTrip",
+"dn": ""
+},
+{
+"m": "aiStubAnalysisBaseline",
+"dn": ""
+},
+{
+"m": "adminProvisionTemplateCrudAndQueue",
+"dn": ""
+}
+]
+},
+"StemArtifactP5Test": {
+"path": "src/test/java/com/stemotion/e2e/StemArtifactP5Test.java",
+"tests": [
+{
+"m": "B02CompositionReviewFrozenCallbackPublishAndSnapshotConsumption",
+"dn": ""
+},
+{
+"m": "B01RenderedClipReviewDoesNotEnqueueReplacement",
+"dn": ""
+},
+{
+"m": "B03WrongManifestHard409WritesNoArtifactEvenWithLegacyAck",
+"dn": ""
+},
+{
+"m": "B03DuplicateSameCompletionNoopContradictoryCompletion409",
+"dn": ""
+},
+{
+"m": "P02MissingManifestRequiresExplicitUnverifiedAndKeepsHistory",
+"dn": ""
+},
+{
+"m": "P01ChangedCompositionBlocksPublishEvenExplicitUnverified",
+"dn": ""
+},
+{
+"m": "P03YoutubeUnavailableAtomicNoWrite",
+"dn": ""
+},
+{
+"m": "G05ExistingMediaFailHardBlocksOffMode",
+"dn": ""
+},
+{
+"m": "B04SendBackDoesNotRequireStemPass",
+"dn": ""
+},
+{
+"m": "SnapshotImmutabilityAndRlsDoNotMutateExistingSchema",
+"dn": ""
+},
+{
+"m": "AdminWithoutReviewerSeatCannotAttachVideoAssessment",
+"dn": ""
+},
+{
+"m": "ConcurrentKeyedApproveCreatesOneDecisionAssessmentSnapshotAndJob",
+"dn": ""
+},
+{
+"m": "G06ModeChangeBetweenLoadAndVideoApprovalRollsBackAllWrites",
+"dn": ""
+},
+{
+"m": "FrozenInputTamperIsKnownMismatchAndCannotUseLegacyFallback",
+"dn": ""
+},
+{
+"m": "OldCallbackCannotReplaceCurrentUrlAfterCompositionChanged",
+"dn": ""
+},
+{
+"m": "StatusReadIsAuthorizedAndNeverClaimsVerified",
+"dn": ""
+},
+{
+"m": "P5RlsDeniesClientEvenWithExplicitSelectGrant",
+"dn": ""
+},
+{
+"m": "AT21MeasuredTimingPreservesTechnicalAssessmentButSemanticEditNeedsNewReview",
+"dn": ""
+},
+{
+"m": "P5TransportBoundsRejectServerClaimsAndWhitespaceBeforeMutation",
+"dn": ""
+},
+{
+"m": "NewMigrationRejectsWrongParentTypeWithoutChangingPublicSchema",
+"dn": ""
+},
+{
+"m": "B03RetryHasNewAttemptAndOldCompletionCannotWin",
+"dn": ""
+}
+]
+},
+"StemFullContextRegressionTest": {
+"path": "src/test/java/com/stemotion/e2e/StemFullContextRegressionTest.java",
+"tests": [
+{
+"m": "settingsReadThroughRealProxyReturnsFreshWorkspaceMode",
+"dn": ""
+},
+{
+"m": "createThroughRealProxyIsNullableIdempotentAndRetainsGuards",
+"dn": ""
+},
+{
+"m": "catalogAndLegacyDraftStillWorkAndSubmitTraversesTheRealStemHook",
+"dn": ""
+}
+]
+},
+"StemP6HttpTest": {
+"path": "src/test/java/com/stemotion/e2e/StemP6HttpTest.java",
+"tests": [
+{
+"m": "AI01RealJavaPythonGroundingIsUnverifiedAndDoesNotWriteDraft",
+"dn": ""
+},
+{
+"m": "AI02AcceptOnlyLogsAndStaleAcceptIsRejected",
+"dn": ""
+},
+{
+"m": "AI02MissingBindingCannotDecideGroundedRequest",
+"dn": ""
+},
+{
+"m": "AI01ForeignActorAndStaleRevisionRejectedBeforeProvider",
+"dn": ""
+},
+{
+"m": "AI01MalformedBoundedRequestsCannotReachProvider",
+"dn": ""
+},
+{
+"m": "AI01ClientClaimsAndUnsupportedOperationRejected",
+"dn": ""
+},
+{
+"m": "AI01MissingOutcomeIsNotModelAuthority",
+"dn": ""
+},
+{
+"m": "AI02ProviderFailureLeavesDraftEditable",
+"dn": ""
+},
+{
+"m": "AI02InvalidModelClaimsDoNotGrantVerification",
+"dn": ""
+},
+{
+"m": "AI02ContextChangedDuringRealPythonCallIsRejected",
+"dn": ""
+},
+{
+"m": "AI02BusyProviderReturns429AndDoesNotRetry",
+"dn": ""
+},
+{
+"m": "L01CombinedFrozenFiltersAndPagingHeadersAgree",
+"dn": ""
+},
+{
+"m": "L01PublishedCardAndFacetsIgnoreMutableBriefProject",
+"dn": ""
+},
+{
+"m": "L01InvalidFiltersAndInjectionCannotChangePredicate",
+"dn": ""
+},
+{
+"m": "L02LegacyRemainsReadableAndCannotMatchCurriculumFilter",
+"dn": ""
+},
+{
+"m": "P6FrontendIntegrationUsesThisRealBackendAndPython",
+"dn": ""
+}
+]
+},
+"StemSmokePythonIntegrationTest": {
+"path": "src/test/java/com/stemotion/e2e/StemSmokePythonIntegrationTest.java",
+"tests": [
+{
+"m": "testSmokeStemPythonScript",
+"dn": ""
+}
+]
+},
+"AiAlignmentClientTest": {
+"path": "src/test/java/com/stemotion/integration/client/AiAlignmentClientTest.java",
+"tests": [
+{
+"m": "forwardsAudioKnownTextAndAuditsWordTiming",
+"dn": ""
+},
+{
+"m": "emptyAudioFailsBeforeNetworkAndAudit",
+"dn": ""
+}
+]
+},
+"AiGatewayTest": {
+"path": "src/test/java/com/stemotion/integration/client/AiGatewayTest.java",
+"tests": [
+{
+"m": "embeddedUsageAndFailureBothReachPersistentAuditBoundary",
+"dn": ""
+},
+{
+"m": "remoteBoundaryUsesServiceKeyAndReturnsActualProviderModel",
+"dn": ""
+},
+{
+"m": "missingRemoteConfigurationNeverFallsBackToEmbeddedGemini",
+"dn": ""
+},
+{
+"m": "scriptBoundarySendsStructuredInputRatherThanJavaPrompt",
+"dn": ""
+},
+{
+"m": "remoteErrorsKeepTheirMeaningInsteadOfAllBecomingUnavailable",
+"dn": ""
+}
+]
+},
+"GoogleSignatureVerifierTest": {
+"path": "src/test/java/com/stemotion/integration/client/GoogleSignatureVerifierTest.java",
+"tests": [
+{
+"m": "signatureAndAudienceMustBothBeValid",
+"dn": ""
+}
+]
+},
+"GoogleSignInTest": {
+"path": "src/test/java/com/stemotion/integration/client/GoogleSignInTest.java",
+"tests": [
+{
+"m": "acceptsValidClaims",
+"dn": "a valid Google token yields the verified, lower-cased email"
+},
+{
+"m": "refusesBadClaims",
+"dn": "tokens for another app, from another issuer, expired or with an unverified email are refused"
+},
+{
+"m": "unknownEmailIsRefused",
+"dn": "an email no admin provisioned cannot sign in, and no account is created"
+},
+{
+"m": "legacyEntryNeverLinksByEmail",
+"dn": "the legacy entry cannot silently link an existing account by email"
+},
+{
+"m": "inactiveAccountIsRefused",
+"dn": "a suspended account cannot sign in with Google either"
+}
+]
+},
+"RenderServiceClientTest": {
+"path": "src/test/java/com/stemotion/integration/client/RenderServiceClientTest.java",
+"tests": [
+{
+"m": "incompleteWorkerConfigurationFailsBeforeNetworkSubmission",
+"dn": ""
+},
+{
+"m": "undeployedWorkerReturnsServiceUnavailableWithoutSubmittingAJob",
+"dn": ""
+}
+]
+},
+"AiSharedKeyConfigurationTest": {
+"path": "src/test/java/com/stemotion/integration/config/AiSharedKeyConfigurationTest.java",
+"tests": [
+{
+"m": "bothProfilesPreferSharedKeyAndPreserveLegacyFallback",
+"dn": ""
+}
+]
+},
+"LoadTestSeederTest": {
+"path": "src/test/java/com/stemotion/perf/LoadTestSeederTest.java",
+"tests": [
+{
+"m": "seederProvisionsExactBaselineEntities",
+"dn": ""
+}
+]
+},
+"PageParamsTest": {
+"path": "src/test/java/com/stemotion/perf/PageParamsTest.java",
+"tests": [
+{
+"m": "noPagingKeepsTheWholeList",
+"dn": ""
+},
+{
+"m": "aPageCarriesItsTotalsInHeaders",
+"dn": ""
+},
+{
+"m": "invalidPagingIsRefused",
+"dn": ""
+}
+]
+},
+"PostgresConcurrencyTest": {
+"path": "src/test/java/com/stemotion/perf/PostgresConcurrencyTest.java",
+"tests": [
+{
+"m": "whitelistPagingSupportsDefaultAndFilteredStatus",
+"dn": "whitelist pagination supports omitted status and explicit filters with untyped PostgreSQL strings"
+},
+{
+"m": "migrationsBuildAValidSchema",
+"dn": "Flyway V1..latest builds the schema on Postgres and the entities validate against it"
+},
+{
+"m": "concurrentRemovalsKeepTheLastReviewer",
+"dn": "two admins removing the only two reviewers at once: one succeeds, a reviewer always remains"
+},
+{
+"m": "concurrentDeactivateAndRoleChangeKeepCoverage",
+"dn": "deactivating one reviewer while re-roling the other at once never leaves zero reviewers"
+},
+{
+"m": "concurrentDraftSavesFromOneRevision",
+"dn": "two saves from the same draft revision at once: one is applied, the other is STALE_REVISION"
+},
+{
+"m": "staleMeasurementAndRollback",
+"dn": "durations measured from a draft that was saved meanwhile are refused; a rolled-back save does not bump"
+},
+{
+"m": "measurementOfVersionOneCannotWriteVersionTwoAtTheSameRevision",
+"dn": ""
+},
+{
+"m": "measurementOfOldApprovedVersionCannotWriteReplacementComposition",
+"dn": ""
+}
+]
+},
+"QueryShapeJpaTest": {
+"path": "src/test/java/com/stemotion/perf/QueryShapeJpaTest.java",
+"tests": [
+{
+"m": "projectSummaries",
+"dn": "project lists: owner name and current scene count in one statement, scoped in SQL"
+},
+{
+"m": "accessAndWorkspaceCounts",
+"dn": "access checks and workspace lists read memberships, refs and counts in constant statements"
+},
+{
+"m": "authenticationProjectionLoadsGoogleAuthorizationInOneStatement",
+"dn": ""
+},
+{
+"m": "historyCommentsAndJobs",
+"dn": "history, comments and render rows load their associations with the rows"
+},
+{
+"m": "pagedQueries",
+"dn": "paged lists cut in SQL and count with their own query"
+},
+{
+"m": "libraryQueries",
+"dn": "library: filters and paging in SQL, the count skips publications without a clip, DISTINCT filters"
+},
+{
+"m": "latestPublishRecord",
+"dn": "latest publish record: one row per project, ties on created_at broken by id"
+},
+{
+"m": "commentPages",
+"dn": "comments: a page of root notes filtered in SQL, then all their replies in one query"
+}
+]
+},
+"WriteTransactionsTest": {
+"path": "src/test/java/com/stemotion/perf/WriteTransactionsTest.java",
+"tests": [
+{
+"m": "everyWritingServiceMethodIsTransactional",
+"dn": ""
+}
+]
+}
+}

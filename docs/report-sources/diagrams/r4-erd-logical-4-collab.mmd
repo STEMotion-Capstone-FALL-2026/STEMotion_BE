@@ -1,0 +1,88 @@
+erDiagram
+  PROJECT_PROPOSALS {
+    varchar(36) id PK
+    varchar(36) workspace_id "ref, no FK"
+    varchar(36) proposer_id "ref, no FK"
+    varchar(255) title
+    varchar(32) subject
+    varchar(32) grade_level
+    varchar(128) requested_roles
+    varchar(16) status
+    text decision_reason
+    varchar(36) decided_by "ref, no FK"
+    timestamp(6) decided_at
+    varchar(36) project_id "ref, no FK"
+    bigint version
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  PROJECT_MEMBERS {
+    varchar(36) id PK
+    varchar(36) project_id "ref, no FK"
+    varchar(36) user_id "ref, no FK"
+    varchar(16) role
+    varchar(16) status
+    varchar(36) revoked_by "ref, no FK"
+    timestamp(6) revoked_at
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  PROJECT_JOIN_REQUESTS {
+    varchar(36) id PK
+    varchar(36) project_id "ref, no FK"
+    varchar(36) user_id "ref, no FK"
+    varchar(16) role
+    varchar(16) status
+    text reason
+    varchar(36) decided_by "ref, no FK"
+    timestamp(6) decided_at
+    bigint version
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  EDIT_LEASES {
+    varchar(36) id PK
+    varchar(16) resource_type
+    varchar(36) resource_id
+    varchar(36) holder_id "ref, no FK"
+    timestamp(6) acquired_at
+    timestamp(6) renewed_at
+    timestamp(6) expires_at
+    varchar(36) released_by "ref, no FK"
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  CONTRIBUTION_EVENTS {
+    varchar(36) id PK
+    varchar(36) project_id "ref, no FK"
+    varchar(36) actor_id "ref, no FK"
+    varchar(16) project_role
+    varchar(32) event_type
+    varchar(36) target_id
+    timestamp(6) occurred_at
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  WORKSPACES {
+    varchar(36) id PK
+  }
+  USERS {
+    varchar(36) id PK
+  }
+  CLIP_PROJECTS {
+    varchar(36) id PK
+  }
+  CLIP_PROJECTS |o..o{ PROJECT_PROPOSALS : "project_id"
+  CLIP_PROJECTS ||..o{ CONTRIBUTION_EVENTS : "project_id"
+  CLIP_PROJECTS ||..o{ PROJECT_JOIN_REQUESTS : "project_id"
+  CLIP_PROJECTS ||..o{ PROJECT_MEMBERS : "project_id"
+  USERS |o..o{ EDIT_LEASES : "released_by"
+  USERS |o..o{ PROJECT_JOIN_REQUESTS : "decided_by"
+  USERS |o..o{ PROJECT_MEMBERS : "revoked_by"
+  USERS |o..o{ PROJECT_PROPOSALS : "decided_by"
+  USERS ||..o{ CONTRIBUTION_EVENTS : "actor_id"
+  USERS ||..o{ EDIT_LEASES : "holder_id"
+  USERS ||..o{ PROJECT_JOIN_REQUESTS : "user_id"
+  USERS ||..o{ PROJECT_MEMBERS : "user_id"
+  USERS ||..o{ PROJECT_PROPOSALS : "proposer_id"
+  WORKSPACES ||..o{ PROJECT_PROPOSALS : "workspace_id"

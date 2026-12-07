@@ -1,0 +1,24 @@
+flowchart LR
+  UI01[UI-01 Login] -->|first password sign-in| UI02[UI-02 Change Password]
+  UI01 --> UI03[UI-03 Workspace Picker]
+  UI02 --> UI03
+  UI03 -->|several workspaces| UI04
+  UI01 -->|one workspace| UI04[UI-04 Project Dashboard<br/>all roles]
+  UI04 --> UI06[UI-06 Writer Studio<br/>Writer]
+  UI04 --> UI08[UI-08 Reviewer Studio<br/>Reviewer]
+  UI04 --> UI10[UI-10 Producer Studio<br/>Producer]
+  UI04 --> UI12[UI-12 Media Library<br/>all roles]
+  UI04 --> UI13[UI-13 Admin Portal<br/>Admin]
+  UI04 -.-> UI05[UI-05 Create Project]
+  UI04 -.-> UI18[UI-18 Propose Project]
+  UI04 -.-> UI19[UI-19 Project Team]
+  UI04 -.-> UI20[UI-20 Leader Dashboard<br/>Leader]
+  UI04 -.-> UI15[UI-15 Manage Members]
+  UI04 -.-> UI17[UI-17 Profile and Settings]
+  UI06 -.-> UI07[UI-07 Version Diff]
+  UI08 -.-> UI09[UI-09 Clip Compare]
+  UI10 -.-> UI11[UI-11 Publish]
+  UI11 -->|published clip listed| UI12
+  UI13 -.-> UI14[UI-14 Create Workspace]
+  UI13 -.-> UI15
+  UI13 -.-> UI16[UI-16 Template Catalog]

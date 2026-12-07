@@ -1,0 +1,154 @@
+erDiagram
+  USERS {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(255) full_name
+    varchar(255) email UK
+    varchar(255) google_id UK
+    varchar(255) password_hash
+    varchar(20) role
+    varchar(20) status
+    varchar(255) display_name
+    boolean must_change_password
+    varchar(254) username UK
+    bigint auth_version
+    varchar(16) system_role
+    bigint version
+  }
+  WORKSPACES {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(255) name
+    varchar(255) department
+    varchar(36) created_by FK
+    varchar(16) status
+    text status_reason
+    varchar(36) status_changed_by
+    timestamp(6) status_changed_at
+  }
+  WORKSPACE_MEMBERS {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(36) workspace_id FK
+    varchar(36) user_id FK
+    varchar(20) role
+    varchar(20) status
+    boolean is_leader
+  }
+  GOOGLE_LOGIN_WHITELIST {
+    uuid id PK
+    varchar(254) email UK
+    varchar(16) status
+    varchar(255) created_by "ref, no FK"
+    varchar(255) updated_by "ref, no FK"
+    timestamp created_at
+    timestamp updated_at
+    timestamp revoked_at
+    bigint version
+    bigint grant_revision
+  }
+  GOOGLE_IDENTITIES {
+    uuid id PK
+    uuid user_id FK, UK
+    uuid whitelist_id FK, UK
+    varchar(255) google_subject UK
+    varchar(254) email UK
+    timestamp linked_at
+    timestamp last_login_at
+    timestamp created_at
+    timestamp updated_at
+  }
+  GOOGLE_AUTH_CHALLENGES {
+    uuid id PK
+    varchar(64) nonce_hash
+    varchar(64) secret_hash
+    varchar(16) purpose
+    varchar(255) user_id "ref, no FK"
+    bigint auth_version
+    timestamp expires_at
+    timestamp consumed_at
+    timestamp created_at
+    timestamp updated_at
+  }
+  ACCOUNT_SECURITY_AUDIT {
+    bigserial id PK
+    varchar(255) actor_id "ref, no FK"
+    varchar(255) user_id "ref, no FK"
+    varchar(32) action
+    varchar(16) old_role
+    varchar(16) new_role
+    varchar(16) old_status
+    varchar(16) new_status
+    timestamp created_at
+  }
+  NOTIFICATION_OUTBOX {
+    varchar(36) id PK
+    uuid whitelist_id FK
+    bigint grant_revision
+    varchar(32) event_type
+    integer template_version
+    varchar(254) recipient
+    varchar(16) provider
+    varchar(16) status
+    integer attempt_count
+    timestamp next_attempt_at
+    timestamp lease_until
+    varchar(36) claim_token
+    varchar(255) provider_message_id
+    varchar(64) error_code
+    timestamp created_at
+    timestamp updated_at
+    timestamp accepted_at
+    date resend_day
+    integer resend_count
+  }
+  NOTIFICATION_AUDIT {
+    bigserial id PK
+    varchar(36) event_id
+    varchar(255) actor_id "ref, no FK"
+    varchar(32) action
+    timestamp created_at
+  }
+  AI_PROVIDER_SETTINGS {
+    varchar(36) id PK
+    text allowed_ai_providers
+    text allowed_models
+    text allowed_voices
+    numeric monthly_budget_usd
+    numeric per_clip_cap_usd
+    integer revision
+    varchar(36) updated_by "ref, no FK"
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  YOUTUBE_CHANNEL_CONNECTIONS {
+    varchar(36) id PK
+    varchar(36) workspace_id "ref, no FK"
+    varchar(128) channel_id
+    text channel_title
+    text refresh_token_ciphertext
+    text scopes
+    varchar(36) connected_by "ref, no FK"
+    timestamptz connected_at
+    timestamptz revoked_at
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  GOOGLE_LOGIN_WHITELIST ||--o{ NOTIFICATION_OUTBOX : "whitelist_id"
+  GOOGLE_LOGIN_WHITELIST ||--o| GOOGLE_IDENTITIES : "whitelist_id"
+  USERS |o--o{ WORKSPACES : "created_by"
+  USERS |o..o{ AI_PROVIDER_SETTINGS : "updated_by"
+  USERS |o..o{ GOOGLE_AUTH_CHALLENGES : "user_id"
+  USERS ||--o{ WORKSPACE_MEMBERS : "user_id"
+  USERS ||--o| GOOGLE_IDENTITIES : "user_id"
+  USERS ||..o{ ACCOUNT_SECURITY_AUDIT : "actor_id"
+  USERS ||..o{ ACCOUNT_SECURITY_AUDIT : "user_id"
+  USERS ||..o{ GOOGLE_LOGIN_WHITELIST : "created_by"
+  USERS ||..o{ GOOGLE_LOGIN_WHITELIST : "updated_by"
+  USERS ||..o{ NOTIFICATION_AUDIT : "actor_id"
+  USERS ||..o{ YOUTUBE_CHANNEL_CONNECTIONS : "connected_by"
+  WORKSPACES ||--o{ WORKSPACE_MEMBERS : "workspace_id"
+  WORKSPACES ||..o{ YOUTUBE_CHANNEL_CONNECTIONS : "workspace_id"

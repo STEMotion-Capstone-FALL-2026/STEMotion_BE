@@ -1,0 +1,35 @@
+flowchart TB
+  subgraph W[Writer]
+
+    w0([Start]) --> w1[Create a clip project: grade, subject, curriculum outcomes]
+    w1 --> w2[Write scenes and the STEM brief; autosave]
+    w3[Request AI assistance, optional]
+    w4[Accept or ignore each suggestion]
+    w5[Submit the script]
+    w6[Read the reason and revise the new draft]
+  end
+  subgraph S[STEMotion]
+
+    s1{Save based on the current<br/>revision? BR-10}
+    s1 -->|no| sx[409 STALE_REVISION, reload]
+    s2[Return suggestions grounded in the brief, advisory BR-12, BR-ST11]
+    s3{At least one scene and, in STRICT mode,<br/>STEM checks pass? BR-08, BR-ST01..ST07, BR-ST09}
+    s3 -->|no| s4[Return findings, nothing submitted]
+    s3 -->|yes| s5[Freeze the version, status IN_REVIEW BR-06]
+    s7[Status CHANGE_REQUESTED, new draft version]
+    s8([Status APPROVED, composition revision 1])
+  end
+  subgraph R[Reviewer]
+
+    r1[Comment on scenes and score the STEM rubric]
+    r2{Script acceptable and reviewer is not<br/>the author? BR-30, BR-ST08, BR-ST10}
+    r3[Request changes with a reason BR-07]
+    r4[Approve the script]
+  end
+  w2 --> s1
+  s1 -->|yes| w3 --> s2 --> w4 --> w5 --> s3
+  s4 --> w2
+  sx --> w2
+  s5 --> r1 --> r2
+  r2 -->|no| r3 --> s7 --> w6 --> w5
+  r2 -->|yes| r4 --> s8

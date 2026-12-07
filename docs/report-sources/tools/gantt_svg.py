@@ -1,0 +1,72 @@
+﻿"""Gantt chart for Report 2 section 3: iterations with demo goals and report deadlines (from the schedule workbook)."""
+import sys
+from datetime import date, timedelta
+
+START, END = date(2026, 9, 14), date(2026, 12, 20)
+ITER = [  # id, start, end, demo goal, colour
+    ('It1', date(2026, 9, 14), date(2026, 9, 25), 'Sign-in and role checks run (foundation of WF-01)', '#4a78b5'),
+    ('It2', date(2026, 9, 28), date(2026, 10, 9), 'WF-02 core: write a script, submit, review, approve', '#4a78b5'),
+    ('It3', date(2026, 10, 12), date(2026, 10, 30), 'AI assistance and Vietnamese narration in the editor', '#4a78b5'),
+    ('It4', date(2026, 11, 2), date(2026, 11, 13), 'WF-03 runs end to end: composition rendered to MP4', '#4a78b5'),
+    ('It5', date(2026, 11, 16), date(2026, 11, 27), 'WF-04 publishes; STEM checks and collaboration on host', '#4a78b5'),
+    ('It6', date(2026, 11, 30), date(2026, 12, 11), 'WF-01 to WF-04 pass on the hosted system; Report 5', '#4a78b5'),
+    ('It7', date(2026, 12, 14), date(2026, 12, 18), 'Release tag, user guide, final report and defense', '#4a78b5'),
+]
+EXTRA = [  # added work packages after Review 2
+    ('Package 9 STEM integration', date(2026, 11, 9), date(2026, 11, 27), '#c9652a'),
+    ('Package 10 Collaboration', date(2026, 11, 16), date(2026, 11, 27), '#c9652a'),
+]
+MILES = [
+    (date(2026, 9, 25), 'R1'), (date(2026, 9, 26), 'Review 1'), (date(2026, 10, 2), 'R2'), (date(2026, 10, 16), 'R3'),
+    (date(2026, 10, 30), 'R4'), (date(2026, 11, 3), 'Review 2'), (date(2026, 11, 19), 'Package to supervisor'),
+    (date(2026, 11, 28), 'Hosted smoke tests'), (date(2026, 12, 11), 'R5'), (date(2026, 12, 18), 'R6, R7, slides'),
+]
+
+W, LEFT, RIGHT, TOP, ROW = 1700, 470, 120, 70, 50
+days = (END - START).days
+H = TOP + ROW * (len(ITER) + len(EXTRA)) + 190
+
+
+def x(d):
+    return LEFT + (d - START).days * (W - LEFT - RIGHT) / days
+
+
+o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Segoe UI, Arial, sans-serif">',
+     f'<rect width="{W}" height="{H}" fill="#fff"/>']
+# week grid
+d, wk = START, 1
+while d < END:
+    xx = x(d)
+    o.append(f'<line x1="{xx:.1f}" y1="{TOP - 30}" x2="{xx:.1f}" y2="{H - 150}" stroke="#e3e6ea"/>')
+    o.append(f'<text x="{xx + 4:.1f}" y="{TOP - 36}" font-size="14" fill="#555">W{wk}</text>')
+    o.append(f'<text x="{xx + 4:.1f}" y="{TOP - 16}" font-size="12" fill="#888">{d.strftime("%d/%m")}</text>')
+    d += timedelta(days=7)
+    wk += 1
+y = TOP
+for name, s, e, goal, col in ITER:
+    o.append(f'<text x="16" y="{y + 20}" font-size="17" font-weight="700" fill="#14233a">{name}</text>')
+    o.append(f'<text x="62" y="{y + 20}" font-size="14" fill="#333">{goal}</text>')
+    o.append(f'<rect x="{x(s):.1f}" y="{y + 4}" width="{x(e + timedelta(days=1)) - x(s):.1f}" height="26" rx="4" fill="{col}"/>')
+    o.append(f'<text x="{x(s) + 6:.1f}" y="{y + 22}" font-size="13" fill="#fff">{s.strftime("%d/%m")}–{e.strftime("%d/%m")}</text>')
+    y += ROW
+for name, s, e, col in EXTRA:
+    o.append(f'<text x="16" y="{y + 20}" font-size="15" font-weight="700" fill="#7a3b00">{name}</text>')
+    o.append(f'<text x="16" y="{y + 38}" font-size="12" fill="#7a3b00">added after Review 2</text>')
+    o.append(f'<rect x="{x(s):.1f}" y="{y + 4}" width="{x(e + timedelta(days=1)) - x(s):.1f}" height="26" rx="4" fill="{col}"/>')
+    o.append(f'<text x="{x(s) + 6:.1f}" y="{y + 22}" font-size="13" fill="#fff">{s.strftime("%d/%m")}–{e.strftime("%d/%m")}</text>')
+    y += ROW
+# milestones row
+y += 10
+o.append(f'<text x="16" y="{y + 24}" font-size="17" font-weight="700" fill="#14233a">Gates and deadlines</text>')
+o.append(f'<text x="16" y="{y + 44}" font-size="13" fill="#333">reports R1–R7 and reviews</text>')
+for i, (d, label) in enumerate(MILES):
+    xx = x(d) + (W - LEFT - RIGHT) / days / 2
+    o.append(f'<line x1="{xx:.1f}" y1="{TOP - 4}" x2="{xx:.1f}" y2="{y + 6}" stroke="#b00020" stroke-dasharray="4 4" stroke-width="1.4"/>')
+    o.append(f'<path d="M{xx:.1f},{y + 4} l9,12 l-9,12 l-9,-12 z" fill="#b00020"/>')
+    ly = y + 50 + (i % 3) * 30
+    o.append(f'<line x1="{xx:.1f}" y1="{y + 28}" x2="{xx:.1f}" y2="{ly - 14}" stroke="#b00020" stroke-width="1"/>')
+    o.append(f'<text x="{xx:.1f}" y="{ly}" font-size="14" text-anchor="middle" fill="#b00020">{label} {d.strftime("%d/%m")}</text>')
+o.append(f'<text x="16" y="{H - 16}" font-size="13" fill="#555">Blue: iterations, each ending with the demo goal on the left. Orange: packages added after Review 2. Red diamonds: report deadlines and reviews. Source: Report2_Project Schedule_FA26SE054.xlsx.</text>')
+o.append('</svg>')
+open(sys.argv[1], 'w', encoding='utf-8').write('\n'.join(o))
+

@@ -1,0 +1,440 @@
+[
+{
+"id": "FR-01",
+"text": "The system shall authenticate a local account by its canonical username and password and issue a JWT; sign-in does not use the email address.",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given an ACTIVE local account, when it signs in with the right username and password, then 200 with a JWT; with a wrong password, 401 INVALID_CREDENTIALS and no token; the email address does not work as a username."
+},
+{
+"id": "FR-02",
+"text": "The system shall not offer public self-registration; every account is created by an Admin. Google sign-in shall require a verified Google ID token whose Gmail address is on the active whitelist; an unknown or revoked address is refused with ACCOUNT_NOT_IN_SYSTEM, and there is no request-access feature.",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "When anyone calls the registration endpoint, then 403. Given a Gmail on the active whitelist, Google sign-in returns a JWT; given an unknown or revoked Gmail, 403 ACCOUNT_NOT_IN_SYSTEM and no account is created."
+},
+{
+"id": "FR-03",
+"text": "An Admin shall create a local account with full name, unique username, temporary password and system role (USER or ADMIN); workspace roles are assigned separately through membership (FR-06 to FR-09).",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given an Admin, when it creates an account with a new username, then 201 without a token and the user must change the password; a duplicate username gives 409 USERNAME_TAKEN; a non-Admin gets 403."
+},
+{
+"id": "FR-04",
+"text": "A temporary local password shall be changed before any other action in a password session; Google sessions do not require a local password change, and Google-only users have no local password.",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given a new local account, when it calls any API other than change password, then 403 PASSWORD_CHANGE_REQUIRED; after a successful change the call succeeds; a Google session is not asked to change a password."
+},
+{
+"id": "FR-05",
+"text": "An Admin shall change an account's system role and status with an explicit version; account status controls every sign-in method, whitelist revocation controls only Google sign-in, access changes revoke existing sessions, and at least one active Admin with a usable login always remains.",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given an Admin, when it deactivates an account, then that user's existing tokens are rejected and every sign-in method fails; a stale account version gives 409; deactivating or demoting the last active Admin is refused."
+},
+{
+"id": "FR-56",
+"text": "An Admin shall add a Gmail address to the Google whitelist, search and page the whitelist, and revoke or restore an entry (UC-60).",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given an Admin, when it adds a Gmail, then the entry is ACTIVE and found by a paged search; revoking it blocks the next Google sign-in and restoring it allows sign-in again; a non-Admin gets 403."
+},
+{
+"id": "FR-57",
+"text": "A user shall read their own profile and update only the full name; username, role and status cannot be changed there (UC-65).",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given a signed-in user, when it updates its profile, then only the full name changes; changing username, role or status there is refused and nothing changes."
+},
+{
+"id": "FR-58",
+"text": "A local user shall link an unowned whitelisted Google identity after re-entering the password; the user ID, ownership, workspaces and roles stay the same (UC-66).",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given a local user and an unowned whitelisted Google identity, when the user re-enters the password and links it, then later Google sign-ins open the same user ID with the same workspaces; a wrong password or an identity owned by another user is refused."
+},
+{
+"id": "FR-59",
+"text": "A password change, an Admin reset or a Google link shall increase the credential version and invalidate older sessions.",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given a valid session, when the password is changed, reset by an Admin or a Google identity is linked, then tokens issued before are rejected (401) and a new sign-in works."
+},
+{
+"id": "FR-60",
+"text": "Google sign-in and linking shall validate the Google token and use single-use challenges bound to purpose, user and version, with bounded throttling.",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "When a Google token is invalid or a challenge is reused, expired or bound to another purpose or user, then the request is refused; attempts beyond the limit get 429."
+},
+{
+"id": "FR-61",
+"text": "Adding or restoring a whitelist entry shall queue an email notification; a mail failure never removes login access, only an Admin resends (with a cooldown and a daily cap), and provider acceptance is recorded separately from inbox delivery (UC-60).",
+"group": "3.1 Authentication and Accounts (UC-01 to UC-03, UC-24, UC-60, UC-65, UC-66)",
+"ac": "Given an Admin adds or restores a whitelist entry, then one notification is queued; when the mail fails, the user can still sign in; a resend inside the cooldown or over the daily cap is refused, and a non-Admin cannot resend."
+},
+{
+"id": "FR-06",
+"text": "An Admin shall create a workspace with a leader and members totalling at least 3 different active users covering WRITER, REVIEWER and PRODUCER (BR-01); a refused request writes nothing.",
+"group": "3.2 Workspaces and Members (UC-25, UC-61)",
+"ac": "Given at least 3 ACTIVE users covering WRITER, REVIEWER and PRODUCER and a leader, when an Admin creates the workspace, then 201 with every member ACTIVE; with fewer members or a missing role, 400 and no workspace or member row is written."
+},
+{
+"id": "FR-07",
+"text": "Only an Admin shall add or remove members, change a member's status or appoint/revoke a leader (BR-02).",
+"group": "3.2 Workspaces and Members (UC-25, UC-61)",
+"ac": "Given a Leader who is not an Admin, when it adds or removes a member, changes a status or appoints a leader, then 403 and nothing changes; an Admin making the same change succeeds."
+},
+{
+"id": "FR-08",
+"text": "A Leader shall change members' roles inside their own workspace.",
+"group": "3.2 Workspaces and Members (UC-25, UC-61)",
+"ac": "Given a Leader of workspace A, when it changes a member role in A, then the role changes; the same call on workspace B gives 403."
+},
+{
+"id": "FR-09",
+"text": "The system shall refuse any member change that leaves a covered production role without an active member, and the removal of the last active leader (BR-03).",
+"group": "3.2 Workspaces and Members (UC-25, UC-61)",
+"ac": "Given the only active PRODUCER, when a change would leave that role or the workspace without an active member or leader, then 400 naming the role and nothing changes."
+},
+{
+"id": "FR-10",
+"text": "Every member of a workspace shall see the member list read-only.",
+"group": "3.2 Workspaces and Members (UC-25, UC-61)",
+"ac": "Given a member, when it opens the member list, then it sees every member; a write by a member who is neither Leader nor Admin gets 403."
+},
+{
+"id": "FR-48",
+"text": "A user who belongs to several workspaces shall choose the active workspace; lists and actions are scoped to it.",
+"group": "3.2 Workspaces and Members (UC-25, UC-61)",
+"ac": "Given a user in two workspaces, when it selects workspace A, then lists show only the projects of A and actions on projects of B are refused."
+},
+{
+"id": "FR-11",
+"text": "A Writer shall create a project with title, subject (Math, Physics, Chemistry, Biology, Computer Science) and grade.",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given a Writer, when it creates a project with a title, an allowed subject and a grade, then 201 in DRAFT; a missing title or an unknown subject gives 400; a non-Writer gets 403."
+},
+{
+"id": "FR-12",
+"text": "A Writer shall add, edit, reorder and delete scenes of the working draft; each scene has a template type, title, narration, duration and template props validated per type.",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given a DRAFT script, when the Writer adds, edits, reorders or deletes scenes, then the saved order and content match the request; invalid template props give 400 naming the field."
+},
+{
+"id": "FR-13",
+"text": "The system shall autosave the draft and protect it with a draft revision: a save based on an older revision is refused with 409 STALE_REVISION and changes nothing (BR-10).",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given two editors on revision N, when both save, then the first succeeds (revision N+1) and the second gets 409 STALE_REVISION with nothing changed."
+},
+{
+"id": "FR-14",
+"text": "A Writer shall submit a draft with at least one scene; the version becomes immutable and the project moves to IN_REVIEW.",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given a draft with at least one scene, when the Writer submits, then the version is IN_REVIEW and later edits to it are refused; a draft with no scene gives 400 and stays DRAFT."
+},
+{
+"id": "FR-15",
+"text": "Users shall view every stored version and the differences between two versions.",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given two submitted versions, when a user opens them, then both are readable and the diff shows exactly the changed scenes."
+},
+{
+"id": "FR-16",
+"text": "The owner, a Leader or an Admin shall archive a project; archived projects disappear from lists but keep their clips.",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given a project, when its owner, a Leader or an Admin archives it, then it disappears from lists and its clips stay readable; any other member gets 403."
+},
+{
+"id": "FR-17",
+"text": "A Writer shall propose a project; a Leader approves (exactly once) or rejects with a reason; a Writer who is a Leader approves their own proposal (BR-30).",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given a Writer's proposal, when a Leader of the workspace approves it, then the project is created in DRAFT with the Writer as owner and first member, and a second decision on the same proposal gives 409; a rejection without a reason gives 400; a Writer who is a Leader approves their own proposal; a non-Leader gets 403."
+},
+{
+"id": "FR-49",
+"text": "Users shall view the pipeline board of their workspace's projects with stage, owner and next action, and open a project and its script read-only unless their role allows editing.",
+"group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
+"ac": "Given a member, when it opens the pipeline board, then every project of the active workspace is listed with stage, owner and next action, and no project of another workspace is listed."
+},
+{
+"id": "FR-18",
+"text": "A Writer shall request a draft script from a topic, subject and grade, optionally following one of three AI-proposed teaching approaches.",
+"group": "3.4 AI Assistance (UC-08, UC-09)",
+"ac": "Given a Writer, when it requests a draft for a STEM topic, then the returned scenes validate against the scene schema and are stored only as a suggestion."
+},
+{
+"id": "FR-19",
+"text": "A Writer shall run resegment, readability grade, concept extraction and terminology checks on a script.",
+"group": "3.4 AI Assistance (UC-08, UC-09)",
+"ac": "Given a script, when the Writer runs resegment, readability, concept extraction or terminology, then each returns a result logged as an AI request and the script is unchanged."
+},
+{
+"id": "FR-20",
+"text": "The system shall reject topics that are not STEM-related with an explanatory message.",
+"group": "3.4 AI Assistance (UC-08, UC-09)",
+"ac": "When a Writer requests a draft for a non-STEM topic, then 400 with an explanatory message and nothing is added to the script."
+},
+{
+"id": "FR-21",
+"text": "Every AI result shall be stored as a suggestion; the Writer accepts or ignores it, and nothing is saved into the script automatically (BR-12).",
+"group": "3.4 AI Assistance (UC-08, UC-09)",
+"ac": "Given an AI suggestion, when the Writer ignores it, then the script is unchanged; when the Writer accepts it, the content changes only through a normal draft save."
+},
+{
+"id": "FR-22",
+"text": "The system shall record model, tokens, cost and outcome of every AI request; malformed, refused or timed-out responses produce no result.",
+"group": "3.4 AI Assistance (UC-08, UC-09)",
+"ac": "Given any AI call, then one AI request row stores model, tokens, cost and outcome; a malformed, refused or timed-out response stores no suggestion."
+},
+{
+"id": "FR-23",
+"text": "A Reviewer shall add comments pinned to a scene of the version in review.",
+"group": "3.5 Script Review (UC-13, UC-53 to UC-55)",
+"ac": "Given a version IN_REVIEW, when a Reviewer pins a comment to one of its scenes, then the comment is stored on that scene; a comment on a scene of another version is refused."
+},
+{
+"id": "FR-24",
+"text": "A Reviewer shall approve the version or request changes with a mandatory reason; requesting changes opens a new draft version for the Writer.",
+"group": "3.5 Script Review (UC-13, UC-53 to UC-55)",
+"ac": "Given a version IN_REVIEW, when the Reviewer approves, then APPROVED with actor and time; requesting changes without a reason gives 400; with a reason, CHANGE_REQUESTED and a new draft version."
+},
+{
+"id": "FR-25",
+"text": "Writers and Producers shall reply to notes and mark a root note resolved; the system records who resolved it and when.",
+"group": "3.5 Script Review (UC-13, UC-53 to UC-55)",
+"ac": "Given an open note, when a Writer or Producer resolves it, then it is RESOLVED with who and when; a reply cannot be resolved on its own."
+},
+{
+"id": "FR-50",
+"text": "A Reviewer shall see a queue of scripts and compositions waiting for review in their workspaces.",
+"group": "3.5 Script Review (UC-13, UC-53 to UC-55)",
+"ac": "Given scripts and compositions waiting for review, when a Reviewer opens the queue, then exactly the waiting items of its workspaces are listed."
+},
+{
+"id": "FR-51",
+"text": "Writers and Producers shall see the review history of a project: script and video decisions with reviewer, reason and time.",
+"group": "3.5 Script Review (UC-13, UC-53 to UC-55)",
+"ac": "Given past decisions, when a Writer or Producer opens the review history, then every script and video decision shows reviewer, reason and time."
+},
+{
+"id": "FR-26",
+"text": "Opening an approved script shall create revision 1 of its composition from the approved scenes.",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given an APPROVED script, when the Producer opens it, then composition revision 1 exists with one composition scene per approved scene."
+},
+{
+"id": "FR-27",
+"text": "A Producer shall edit scene properties, visual theme and composed blocks and preview them in the Remotion Player.",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given a composition, when the Producer edits scene properties, theme or blocks, then the Player preview shows the change and the save stores it."
+},
+{
+"id": "FR-28",
+"text": "Every composition save shall name its base revision; a stale save is refused with 409 STALE_REVISION.",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given a composition at revision N, when a save names an older revision, then 409 STALE_REVISION and nothing changes."
+},
+{
+"id": "FR-29",
+"text": "Writers (on drafts) and Producers (on compositions) shall preview TTS narration and sync scene durations to measured speech; a sync whose resource changed while measuring is refused and writes nothing (BR-11).",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given a draft or composition, when duration sync runs, then each scene duration equals the measured speech; if the resource or script version changed while measuring, 409 and nothing is written."
+},
+{
+"id": "FR-30",
+"text": "A Producer shall submit the composition for video review; the reviewed revision is frozen (IN_QA).",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given a composition, when the Producer submits it for video review, then the video is IN_QA and the reviewed revision can no longer be edited."
+},
+{
+"id": "FR-31",
+"text": "Only the holder of a valid edit lease shall write the script draft or composition; others see it read-only (BR-31).",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given a script draft or a composition, when a member acquires its edit lease, then only that member can write it until the lease is released or expires 90 s after the last renewal; a write by another member gets 409 while comments still succeed; a Leader or an Admin can force-release the lease."
+},
+{
+"id": "FR-52",
+"text": "A Producer shall select or replace the media assets of a scene (scene template from the catalog, STEM icons of illustrated scenes) without changing other scenes.",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given a scene, when the Producer replaces its template or icon, then only that scene changes."
+},
+{
+"id": "FR-53",
+"text": "The system shall generate word-timed Vietnamese captions from the scene narration when rendering; editing the narration updates its captions on the next sync or render.",
+"group": "3.6 Production (UC-14 to UC-17, UC-50)",
+"ac": "Given a rendered scene, then its captions follow its narration word by word in time order; after the narration is edited, the next sync or render updates them."
+},
+{
+"id": "FR-32",
+"text": "A Producer shall start a render of the frozen or approved composition at 720p, 1080p or 1440p; only one render per project runs at a time.",
+"group": "3.7 Rendering (UC-20)",
+"ac": "Given an approved or frozen composition, when the Producer starts a render, then a job is QUEUED and the video is RENDERING; a second start while one runs gives 409."
+},
+{
+"id": "FR-33",
+"text": "The system shall show live status and progress and retry a failed job up to 3 times before marking it FAILED.",
+"group": "3.7 Rendering (UC-20)",
+"ac": "Given a running job, then progress is reported until COMPLETED; a failing job is retried up to 3 attempts, then marked FAILED with the video back to NOT_RENDERED."
+},
+{
+"id": "FR-34",
+"text": "A Producer shall retry or cancel a job; a completed render is recorded as a clip of that composition revision.",
+"group": "3.7 Rendering (UC-20)",
+"ac": "Given a failed or running job, when the Producer retries or cancels it, then a new attempt starts or the job stops; a COMPLETED job creates exactly one clip linked to its composition revision."
+},
+{
+"id": "FR-54",
+"text": "A Producer shall see the render history of a project: every job with status, resolution, attempts, time and its clip.",
+"group": "3.7 Rendering (UC-20)",
+"ac": "Given past renders, when the Producer opens the render history, then every job shows status, resolution, attempts, time and its clip."
+},
+{
+"id": "FR-35",
+"text": "A Reviewer shall review the submitted composition in the web player or its MP4 and add timestamped notes scoped to the clip under review.",
+"group": "3.8 Clip Review and QA (UC-18, UC-19, UC-21, UC-57 to UC-59)",
+"ac": "Given a clip IN_QA, when a Reviewer adds a note at a timestamp, then the note is stored for that clip and timestamp."
+},
+{
+"id": "FR-36",
+"text": "A Reviewer shall approve the video only when no open notes block it; approving a composition without an MP4 starts its render (BR-13).",
+"group": "3.8 Clip Review and QA (UC-18, UC-19, UC-21, UC-57 to UC-59)",
+"ac": "Given an open note on the current clip, when the Reviewer approves, then 400 \"Resolve the N open review note(s)\"; with no open note, APPROVED; approving a composition without an MP4 starts its render."
+},
+{
+"id": "FR-37",
+"text": "A Reviewer shall send the video back to production with a mandatory reason.",
+"group": "3.8 Clip Review and QA (UC-18, UC-19, UC-21, UC-57 to UC-59)",
+"ac": "Given a clip IN_QA, when the Reviewer sends it back without a reason, then 400; with a reason, NOT_RENDERED and the reason is shown to the Producer."
+},
+{
+"id": "FR-38",
+"text": "The system shall show automated QA findings as decision support; findings never approve or block on their own (BR-12).",
+"group": "3.8 Clip Review and QA (UC-18, UC-19, UC-21, UC-57 to UC-59)",
+"ac": "Given QA findings on a clip, then the video status never changes because of them."
+},
+{
+"id": "FR-55",
+"text": "A Reviewer shall compare two renders of the same project side by side.",
+"group": "3.8 Clip Review and QA (UC-18, UC-19, UC-21, UC-57 to UC-59)",
+"ac": "Given two renders of a project, when the Reviewer opens Compare, then both play side by side."
+},
+{
+"id": "FR-39",
+"text": "A Producer or an Admin shall publish an approved clip to the internal library and/or generate an LMS embed code; each target is published once.",
+"group": "3.9 Publishing and Library (UC-22, UC-23)",
+"ac": "Given an APPROVED clip, when a Producer or Admin publishes to the library, then a library entry and an LMS embed code exist and the video is PUBLISHED; publishing the same target again gives 409; a clip that is not APPROVED is refused."
+},
+{
+"id": "FR-40",
+"text": "A Producer of the workspace or an Admin shall connect the workspace YouTube channel and publish an approved clip to YouTube with title, description, tags, privacy (private by default) and the made-for-kids flag, in the same publication as the library; the upload status is shown and a failed upload can be sent again. While YouTube is switched off the API answers 503 PUBLISH_TARGET_UNAVAILABLE.",
+"group": "3.9 Publishing and Library (UC-22, UC-23)",
+"ac": "Given YouTube is not configured, when a Producer publishes to YOUTUBE, then 503 PUBLISH_TARGET_UNAVAILABLE and the library entry is kept. Given the workspace channel is connected, when a Producer publishes an approved clip with the YouTube target, then the upload goes PENDING, UPLOADING, UPLOADED and the YouTube link is shown; a Writer member cannot connect the channel."
+},
+{
+"id": "FR-41",
+"text": "Users shall browse published clips with subject and grade filters, play them and copy export links; lists support paging.",
+"group": "3.9 Publishing and Library (UC-22, UC-23)",
+"ac": "Given published clips, when a user filters by subject and grade, then only matching published clips are listed, paged with X-Total-Count."
+},
+{
+"id": "FR-42",
+"text": "An Admin shall create, edit and delete templates, including recommended subjects and default visual theme.",
+"group": "3.10 Administration (UC-26, UC-27, UC-34, UC-64)",
+"ac": "Given an Admin, when it creates, edits or deletes a template, then the catalog shows the change; a non-Admin gets 403."
+},
+{
+"id": "FR-43",
+"text": "An Admin shall see render queue state, job success rate, recent jobs, storage used and AI cost and usage against the monthly budget.",
+"group": "3.10 Administration (UC-26, UC-27, UC-34, UC-64)",
+"ac": "Given render jobs and AI requests, when an Admin opens the portal, then queue counts, success rate, recent jobs, storage used and AI cost against the budget match the stored data."
+},
+{
+"id": "FR-44",
+"text": "An Admin shall configure allowed AI/TTS providers, models, voices and budgets (defaults USD 20.00 a month and USD 0.50 a clip); secrets are never returned by the API.",
+"group": "3.10 Administration (UC-26, UC-27, UC-34, UC-64)",
+"ac": "Given an Admin, when it saves the allowed providers, models and voices with a monthly budget and a per-clip cap, then a narration voice outside the allowed list gives 400, an AI call when the monthly or per-clip budget is used up gives 429 without contacting the provider, and no response contains a provider secret; a non-Admin gets 403."
+},
+{
+"id": "FR-45",
+"text": "Workspace members shall request to join a project with a role; a Leader approves, rejects or revokes; the approved role stays fixed for the project (BR-32).",
+"group": "3.11 Collaboration and Tracking (UC-30, UC-32, UC-33)",
+"ac": "Given a workspace member, when it requests to join a project with a role and a Leader approves, then the member holds that role in the project and keeps it when the workspace role changes; a rejected or revoked member gets 403 on writes, keeps the history and may request again."
+},
+{
+"id": "FR-46",
+"text": "The system shall record contribution events (script submission, composition revision, review decision, note resolution, publish) with the actor's role at the time.",
+"group": "3.11 Collaboration and Tracking (UC-30, UC-32, UC-33)",
+"ac": "Given a script submission, composition revision, review decision, note resolution or publish, when it succeeds, then exactly one contribution event with the actor and the actor's project role at that moment is stored and listed in the contribution view; a failed action stores none and events cannot be edited."
+},
+{
+"id": "FR-47",
+"text": "A Leader shall see an inbox of proposals and join requests and a board of projects by stage, owner and blocker.",
+"group": "3.11 Collaboration and Tracking (UC-30, UC-32, UC-33)",
+"ac": "Given pending proposals and join requests, when a Leader opens the dashboard, then the inbox lists exactly the pending items of the Leader's workspaces and the board groups projects by stage with owner and blocker; a non-Leader gets 403."
+},
+{
+"id": "FR-62",
+"text": "The STEM catalogue shall hold versioned topics, source editions, curriculum outcomes, level profiles, policies and rubrics for the primary, lower-secondary and upper-secondary levels, each with its source; entries stay DRAFT/UNVERIFIED until verified and every member can read them. An Admin shall set the STEM settings of a workspace: mode (OFF, ADVISORY or STRICT), allowed policies and a default policy; a stale settings revision is refused with 409 (UC-62, UC-63).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given catalogue entries, when any member reads them, then each shows its source and DRAFT/UNVERIFIED status; an Admin saving workspace STEM settings with a stale revision gets 409, and a non-Admin change gets 403."
+},
+{
+"id": "FR-63",
+"text": "A Writer shall choose the policy, topic version, grade, subjects and curriculum outcomes of the brief from the catalogue; every outcome cites its source document, and the grade is never inferred from the project subject (UC-46).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a brief, when the Writer selects topic version, grade, subjects and outcomes from the catalogue, then they are saved; an unknown catalogue reference gives 400 STEM_INVALID_FIELD."
+},
+{
+"id": "FR-64",
+"text": "A Writer shall author a STEM brief for each script version: usage context (pre-class, in-class screen, group practice, home self-study or department library) with its required details, a real-life problem, learning objectives, student tasks with their expected product, S-T-E-M contributions and safety notes (UC-43).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a script version, when the Writer saves the brief, then the brief revision increases; a stale brief or script revision gives 409 STEM_STALE_TARGET; the brief of a submitted version is immutable (409)."
+},
+{
+"id": "FR-65",
+"text": "A Writer shall link each S, T, E and M component to the scenes or tasks that show it, with its contribution and pedagogical role; the first scene states the problem and the last returns to it (UC-47).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given S, T, E and M evidence, when it points to a scene of the same version, then it is saved; a scene of another version gives 400."
+},
+{
+"id": "FR-66",
+"text": "A Writer shall request AI suggestions grounded in the brief, the selected outcomes and the source documents; an accepted suggestion passes the same checks as manual input (UC-44, BR-ST11).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a brief, when the Writer requests a grounded suggestion, then the result is stored UNVERIFIED and the script changes only when the Writer edits and saves it."
+},
+{
+"id": "FR-67",
+"text": "Validating a brief shall record append-only findings for the script or video phase (more than 10 requests a minute get 429); in ADVISORY mode the findings are shown and do not block; in STRICT mode a failed check blocks the submit with 400 STEM_VALIDATION_FAILED and its findings, and the script stays in draft (UC-48, BR-ST01 to BR-ST07, BR-ST09).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a brief, when it is validated, then a new append-only run stores the findings; an eleventh request within a minute gets 429; in ADVISORY mode a submit with findings still succeeds."
+},
+{
+"id": "FR-68",
+"text": "A Reviewer holding an active REVIEWER seat shall record a STEM assessment with the approval of the script or video: a judgment per rubric criterion (ADEQUATE, NEEDS_CHANGES, NOT_ASSESSED, or NOT_APPLICABLE with a rationale) with evidence pointing to scenes; the assessment is append-only and an Admin without the seat cannot record it (UC-52).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a version in review, when a Reviewer with an active REVIEWER seat approves with a rubric assessment, then each criterion judgment is stored; NOT_APPLICABLE without a rationale gives 400; an Admin without the seat gets 403."
+},
+{
+"id": "FR-69",
+"text": "Opening, rendering, submitting for video review and publishing shall recompute the content fingerprint; a change to scientific content after approval requires a new STEM review, while presentation changes (timing, captions, theme) do not (UC-49, BR-ST12, BR-ST13).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given an approved STEM brief, when only timing, captions or theme change, then render and publish continue; when scientific content changes, they are refused until a new STEM review."
+},
+{
+"id": "FR-70",
+"text": "A Reviewer shall verify the clip against the learning objectives of the approved brief before approving the video (UC-56).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a clip IN_QA with an approved brief, when the Reviewer reviews it, then the learning objectives of the brief are shown next to the clip and the approval records the check."
+},
+{
+"id": "FR-71",
+"text": "Publishing shall store an immutable STEM learning card snapshot (grade, subjects, outcomes, sources, reviewer and date) with the publication; it requires media QA and a STEM decision for the same artifact (UC-51, BR-ST14).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a published clip, when its brief is edited later, then the stored learning card stays unchanged; publishing without a media QA result and a STEM decision for the same artifact is refused."
+},
+{
+"id": "FR-72",
+"text": "Users shall filter the media library by level, grade, curriculum outcome and usage context (UC-67).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given published clips with learning cards, when a user filters by level, grade, outcome or usage context, then only matching clips are returned with paging headers."
+},
+{
+"id": "FR-73",
+"text": "A Writer shall complete the STEM mapping of a legacy project before its next publication; the grade is never inferred from old data (UC-45, BR-ST15).",
+"group": "3.12 STEM Curriculum Framework (UC-43 to UC-49, UC-51, UC-52, UC-56, UC-62, UC-63, UC-67) — built in RF-10 to RF-12",
+"ac": "Given a legacy project without a STEM brief, when a new publication is attempted, then it is refused until the STEM mapping is completed; the grade is never filled from old data."
+}
+]

@@ -1,0 +1,29 @@
+flowchart TB
+  br([Browser])
+  subgraph V[Vercel CDN]
+    fe[Web application static build<br/>stemotion.vercel.app :443]
+  end
+  subgraph R[Render.com web service]
+    be[Core API container, Java 17<br/>stemotion-be.onrender.com :443]
+  end
+  subgraph SB[Supabase, Singapore]
+    pg[(PostgreSQL 17 :5432)]
+  end
+  subgraph L[Team machine: Docker Desktop on Windows 11]
+    tsf[Tailscale Funnel<br/>HTTPS :443 and :8443]
+    rc[stemotion-render container :4000<br/>MP4 files in STEMotion_RENDER/output, served at /videos]
+    ac[stemotion_be-ai-service-1 container :8000]
+  end
+  ext[[OpenAI, FPT.AI, Google Cloud TTS, Vbee,<br/>YouTube Data API, Google Identity]]
+  br -- "HTTPS 443" --> fe
+  br -- "HTTPS 443, REST" --> be
+  be -- "TLS 5432" --> pg
+  be -- HTTPS --> tsf
+  tsf -- ":443 to :4000" --> rc
+  tsf -- ":8443 to :8000" --> ac
+  rc -- "HTTPS callback" --> be
+  br -- "HTTPS 443, MP4 stream /videos" --> tsf
+  rc -- HTTP --> ac
+  be -- HTTPS --> ext
+  ac -- HTTPS --> ext
+  rc -- HTTPS --> ext

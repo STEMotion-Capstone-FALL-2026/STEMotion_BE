@@ -1,0 +1,232 @@
+erDiagram
+  CLIP_PROJECTS {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(255) title
+    varchar(30) subject
+    varchar(255) grade_level
+    integer fps
+    integer total_duration_seconds
+    varchar(30) script_status
+    varchar(30) video_status
+    varchar(500) video_url
+    boolean archived
+    varchar(36) owner_id FK
+    varchar(36) workspace_id FK
+  }
+  SCRIPT_VERSIONS {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    integer version_no
+    varchar(255) title
+    text summary
+    varchar(30) status
+    text review_note
+    boolean is_current
+    varchar(36) project_id FK
+    varchar(36) created_by FK
+    integer draft_revision
+  }
+  SCENES {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    integer order_no
+    varchar(40) scene_type
+    varchar(255) title
+    text narration
+    integer duration_in_frames
+    jsonb props
+    varchar(36) version_id FK
+    integer order_index
+  }
+  COMPOSITIONS {
+    uuid id PK
+    uuid script_version_id FK, UK
+    uuid producer_id FK
+    varchar(50) resolution
+    integer fps
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    uuid project_id FK
+    integer revision
+    jsonb scenes
+    varchar(32) visual_theme
+  }
+  REMOTION_TEMPLATES {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(255) name UK
+    varchar(255) category
+    text props_schema
+    varchar(500) preview_url
+    boolean is_active
+    varchar(32) subject
+    varchar(128) asset_pack
+    jsonb slots
+    jsonb recommended_subjects
+    varchar(32) default_visual_theme
+  }
+  RENDER_JOBS {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(36) project_id FK
+    varchar(36) version_id FK
+    varchar(36) requested_by FK
+    varchar(255) external_job_id
+    varchar(20) status
+    integer progress
+    varchar(255) stage
+    varchar(500) video_url
+    text error_message
+    varchar(20) resolution
+    integer fps
+    varchar(255) tts_voice
+    integer attempt_count
+    uuid composition_id FK
+    integer composition_revision
+    jsonb input_props
+  }
+  CLIPS {
+    uuid id PK
+    uuid render_job_id FK, UK
+    text video_url
+    integer duration_sec
+    varchar(16) qa_status
+    jsonb qa_report
+    timestamp(6) created_at
+    timestamp(6) updated_at
+  }
+  FEEDBACK_COMMENTS {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(36) project_id FK
+    varchar(36) scene_id FK
+    varchar(36) author_id FK
+    double timestamp_sec
+    text content
+    varchar(255) tag
+    varchar(20) status
+    varchar(30) target_type
+    varchar(36) script_version_id "ref, no FK"
+    varchar(255) scene_key
+    double timestamp_val
+    varchar(36) clip_id "ref, no FK"
+    uuid parent_id FK
+    uuid resolved_by FK
+    timestamptz resolved_at
+  }
+  STATUS_HISTORIES {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(36) project_id FK
+    varchar(30) from_status
+    varchar(30) to_status
+    text note
+    varchar(36) changed_by FK
+    varchar(32) event_type
+    varchar(16) target_type
+    varchar(36) target_id
+    varchar(16) decision
+    text reason
+  }
+  AI_REQUESTS {
+    uuid id PK
+    uuid requester_id FK
+    varchar(32) request_type
+    uuid script_version_id FK
+    uuid scene_id FK
+    uuid clip_id FK
+    varchar(255) model
+    jsonb response_data
+    varchar(16) decision
+    integer cost_tokens
+    integer latency_ms
+    timestamptz created_at
+    timestamp(6) updated_at
+    jsonb request_data
+    varchar(16) call_status
+    integer input_tokens
+    integer output_tokens
+    numeric monetary_cost
+    varchar(3) cost_currency
+    varchar(128) pricing_version
+    numeric pricing_input_per_million
+    numeric pricing_output_per_million
+    varchar(36) project_id "ref, no FK"
+  }
+  PUBLISH_RECORDS {
+    varchar(36) id PK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(36) project_id FK
+    varchar(36) published_by FK
+    varchar(255) targets
+    varchar(255) title
+    text description
+    text lms_embed_code
+    varchar(500) youtube_url
+  }
+  PUBLICATIONS {
+    uuid id PK
+    uuid clip_id FK
+    uuid publisher_id FK
+    varchar(32) platform
+    jsonb metadata
+    timestamptz published_at
+    uuid project_id FK
+    timestamp(6) created_at
+    timestamp(6) updated_at
+    varchar(128) external_id
+    text external_url
+    varchar(32) upload_status
+    text upload_error
+    integer attempts
+    timestamp(6) withdrawn_at
+    varchar(36) withdrawn_by
+    text withdraw_reason
+  }
+  USERS {
+    varchar(36) id PK
+  }
+  WORKSPACES {
+    varchar(36) id PK
+  }
+  CLIPS |o--o{ AI_REQUESTS : "clip_id"
+  CLIPS |o--o{ PUBLICATIONS : "clip_id"
+  CLIPS |o..o{ FEEDBACK_COMMENTS : "clip_id"
+  CLIP_PROJECTS |o..o{ AI_REQUESTS : "project_id"
+  CLIP_PROJECTS ||--o{ COMPOSITIONS : "project_id"
+  CLIP_PROJECTS ||--o{ FEEDBACK_COMMENTS : "project_id"
+  CLIP_PROJECTS ||--o{ PUBLICATIONS : "project_id"
+  CLIP_PROJECTS ||--o{ PUBLISH_RECORDS : "project_id"
+  CLIP_PROJECTS ||--o{ RENDER_JOBS : "project_id"
+  CLIP_PROJECTS ||--o{ SCRIPT_VERSIONS : "project_id"
+  CLIP_PROJECTS ||--o{ STATUS_HISTORIES : "project_id"
+  COMPOSITIONS |o--o{ RENDER_JOBS : "composition_id"
+  FEEDBACK_COMMENTS |o--o{ FEEDBACK_COMMENTS : "parent_id"
+  RENDER_JOBS ||--o| CLIPS : "render_job_id"
+  SCENES |o--o{ AI_REQUESTS : "scene_id"
+  SCENES |o--o{ FEEDBACK_COMMENTS : "scene_id"
+  SCRIPT_VERSIONS |o--o{ AI_REQUESTS : "script_version_id"
+  SCRIPT_VERSIONS |o..o{ FEEDBACK_COMMENTS : "script_version_id"
+  SCRIPT_VERSIONS ||--o{ RENDER_JOBS : "version_id"
+  SCRIPT_VERSIONS ||--o{ SCENES : "version_id"
+  SCRIPT_VERSIONS ||--o| COMPOSITIONS : "script_version_id"
+  USERS |o--o{ AI_REQUESTS : "requester_id"
+  USERS |o--o{ COMPOSITIONS : "producer_id"
+  USERS |o--o{ FEEDBACK_COMMENTS : "resolved_by"
+  USERS |o--o{ PUBLICATIONS : "publisher_id"
+  USERS ||--o{ CLIP_PROJECTS : "owner_id"
+  USERS ||--o{ FEEDBACK_COMMENTS : "author_id"
+  USERS ||--o{ PUBLISH_RECORDS : "published_by"
+  USERS ||--o{ RENDER_JOBS : "requested_by"
+  USERS ||--o{ SCRIPT_VERSIONS : "created_by"
+  USERS ||--o{ STATUS_HISTORIES : "changed_by"
+  WORKSPACES ||--o{ CLIP_PROJECTS : "workspace_id"

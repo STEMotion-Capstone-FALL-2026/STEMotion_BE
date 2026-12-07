@@ -1,0 +1,45 @@
+flowchart TB
+  subgraph R[Reviewer]
+
+    r0([Start]) --> r1[Watch the clip, read the QA report, add timestamp notes]
+    r1 --> r2[Verify the clip against the learning objectives]
+    r3{Clip acceptable?}
+    r4[Send back with a reason BR-07]
+    r5[Approve the video]
+  end
+  subgraph S[STEMotion]
+
+    s0{Did this user produce the clip? BR-30}
+    s0 -->|yes| sz[403, nothing changes]
+    s0 -->|no| s1{Open notes on the current clip? BR-13}
+    s1 -->|yes| sx[400: resolve the notes first]
+    s1 -->|no| s2[Video APPROVED]
+    s3[Video NOT_RENDERED; back to WF-03]
+    s4{Approved video passes QA, STEM decision for the<br/>same clip, target not used yet? BR-ST14, BR-14}
+    s4 -->|no| sy[Refused with the reason]
+    s4 -->|yes| s5[Library entry, LMS embed code, YouTube upload, learning card BR-ST12]
+    s6([Video PUBLISHED])
+  end
+  subgraph P[Producer]
+
+    p1[Choose targets, title and description, then publish]
+  end
+  subgraph U[Library user]
+
+    u1([Find the clip by level, grade, outcome and context])
+  end
+  subgraph R2[Reviewer, Leader or Admin, later]
+
+    r6[Error found in a published clip: withdraw it with a reason BR-14]
+  end
+  subgraph S2[STEMotion]
+
+    s7([Video WITHDRAWN: out of the library; YouTube removed by hand])
+  end
+  r2 --> r3
+  r3 -->|no| r4 --> s3
+  r3 -->|yes| r5 --> s0
+  sx --> r1
+  s2 --> p1 --> s4
+  s5 --> s6 --> u1
+  u1 -.-> r6 --> s7

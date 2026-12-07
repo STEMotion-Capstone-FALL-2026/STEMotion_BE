@@ -1,0 +1,29 @@
+sequenceDiagram
+  actor P as Producer
+  participant RC as RenderController
+  participant RS as RenderService
+  participant ST as StemService
+  participant W as Render worker
+  participant CA as ClipArtifactService
+  P->>RC: POST /render/projects/{id}/start (resolution)
+  RC->>RS: start(id, user, request)
+  RS->>ST: checkRenderFingerprint(project)
+  alt a job of the project is QUEUED or PROCESSING (BR-09)
+    RS-->>P: 409 CONFLICT
+  else content changed since the STEM decision (BR-ST12)
+    ST-->>P: 409 STEM_STALE_TARGET
+  else allowed
+    RS->>RS: freeze the composition revision, video RENDERING
+    RS->>W: POST /render (inputProps, callback URL, service key)
+    RS-->>P: 202 RenderJobResponse QUEUED
+    W->>W: TTS per scene, duration sync, render the MP4
+    W->>RS: POST /render/callback (PROCESSING, progress)
+    alt render completed
+      W->>RS: POST /render/callback (COMPLETED, videoUrl)
+      RS->>CA: recordCompleted(job, videoUrl)
+      RS->>RS: video IN_QA
+    else render failed
+      W->>RS: POST /render/callback (FAILED, error)
+      RS->>RS: retry up to 3 times, then video NOT_RENDERED
+    end
+  end

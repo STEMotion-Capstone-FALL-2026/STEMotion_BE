@@ -1,0 +1,45 @@
+sequenceDiagram
+  actor R as Reviewer
+  actor P as Producer
+  participant FS as FeedbackService
+  participant DB as PostgreSQL
+  participant RG as ReviewIndependenceGuard
+  participant PS as PublishService
+  participant QA as ClipQaService
+  participant SA as StemArtifactService
+  participant YU as YoutubeUploadService
+  participant YT as YouTube Data API
+  R->>FS: approveVideo(projectId, reviewer, note)
+  FS->>DB: lockOrThrow(projectId): SELECT … FOR UPDATE (5 s, else 409 PROJECT_BUSY)
+  FS->>RG: requireIndependentVideoReviewer(project, reviewer)
+  alt the reviewer produced or sent this clip, any role (BR-30)
+    RG-->>R: 403 SELF_REVIEW_FORBIDDEN
+  else open notes on the current clip (BR-13)
+    FS-->>R: 400 resolve the open review notes
+  else the QA report has a FAIL finding (BR-08)
+    FS->>QA: run(projectId), or runOnComposition before the MP4 exists
+    FS-->>R: 400 QA_FAILED with the findings, the clip stays IN_QA
+  else no open notes and QA passes
+    FS->>FS: video APPROVED, decision recorded
+  end
+  P->>PS: publish(projectId, targets, title, privacy)
+  PS->>DB: lockOrThrow(projectId)
+  alt the clip was WITHDRAWN (BR-14)
+    PS-->>P: 409 PROJECT_WITHDRAWN
+  else the QA report has a FAIL finding (BR-ST14)
+    PS->>QA: run(projectId)
+    PS-->>P: 400 with the number of failed checks
+  else the target was already published (BR-14)
+    PS-->>P: 409 CONFLICT
+  else legacy clip without acknowledgement
+    PS->>SA: beforePublish(project)
+    SA-->>P: 409 STEM_STALE_TARGET (LEGACY_ACK_REQUIRED)
+  else allowed
+    PS->>SA: beforePublish(project), then published(snapshot)
+    PS->>PS: library entry, LMS embed code, learning card, video PUBLISHED
+    PS->>YU: uploadAsync(publication)
+    PS-->>P: 201 PublishResponse, uploadStatus PENDING
+    YU->>YT: resumable upload, privacy private
+    YT-->>YU: video ID
+    YU->>YU: uploadStatus UPLOADED or FAILED
+  end
