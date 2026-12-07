@@ -1,0 +1,275 @@
+{
+ "replace": [
+  [
+   "[Project name]",
+   "STEMotion - AI-Assisted STEM Video Production Platform Using Remotion"
+  ],
+  [
+   "<Group Name>",
+   "FA26SE054"
+  ],
+  [
+   "- Hanoi, <month>/<year> -",
+   "- Ho Chi Minh City, 12/2026 -"
+  ]
+ ],
+ "members": [
+  "Nguyễn Việt Hoàng (Leader) - SE182984",
+  "Trần Nguyễn Hoàng Lê - SE181662",
+  "Phan Phước Long Trì - SE184536",
+  "Phan Thế Trung - SE184722"
+ ],
+ "coverCells": [
+  [
+   "Supervisor",
+   "Mr. Lại Đức Hùng"
+  ],
+  [
+   "Ext Supervisor",
+   "None"
+  ],
+  [
+   "Capstone Project code",
+   "FA26SE054"
+  ]
+ ],
+ "ack": "We thank our supervisor, Mr. Lại Đức Hùng, for his guidance and his demanding feedback at every review, and the members of the Review 1 and Review 2 committees, whose comments reshaped the STEM part of the product. We also thank FPT University for the capstone framework and the teachers and classmates who tried early versions of STEMotion and told us what did not work.",
+ "acronyms": [
+  [
+   "ADR",
+   "Architecture Decision Record"
+  ],
+  [
+   "AI",
+   "Artificial Intelligence"
+  ],
+  [
+   "API",
+   "Application Programming Interface"
+  ],
+  [
+   "AT",
+   "Acceptance Test (STEM scenarios AT01 to AT24)"
+  ],
+  [
+   "BE / FE",
+   "Back end (core API) / Front end (web application)"
+  ],
+  [
+   "BR",
+   "Business Rule"
+  ],
+  [
+   "CI",
+   "Continuous Integration (GitHub Actions)"
+  ],
+  [
+   "CTGDPT 2018",
+   "Chương trình Giáo dục phổ thông 2018 (2018 general education programme)"
+  ],
+  [
+   "CV 909 / CV 3089",
+   "Official Letters 909/BGDĐT-GDTH (primary) and 3089/BGDĐT-GDTrH (secondary) on STEM education"
+  ],
+  [
+   "DS",
+   "Demo Scenario (DS-01a to DS-04b)"
+  ],
+  [
+   "E2E",
+   "End-to-end test"
+  ],
+  [
+   "ERD",
+   "Entity Relationship Diagram"
+  ],
+  [
+   "F",
+   "Mandatory feature of the Review 2 Commitment (F-01 to F-17)"
+  ],
+  [
+   "FR / NFR",
+   "Functional / Non-functional Requirement"
+  ],
+  [
+   "JWT",
+   "JSON Web Token"
+  ],
+  [
+   "LMS",
+   "Learning Management System"
+  ],
+  [
+   "NFR",
+   "Non-Functional Requirement"
+  ],
+  [
+   "OAuth",
+   "Open Authorization (Google sign-in, YouTube channel)"
+  ],
+  [
+   "OBJ",
+   "Project objective (Report 1 section 6)"
+  ],
+  [
+   "PB",
+   "Problem statement item (Report 1 section 3)"
+  ],
+  [
+   "QA",
+   "Quality Assurance (automated pre-publish checks)"
+  ],
+  [
+   "QO",
+   "Quality objective (Report 2 section 1)"
+  ],
+  [
+   "RF",
+   "Review fix item committed after Review 2"
+  ],
+  [
+   "SDD",
+   "Software Design Description"
+  ],
+  [
+   "SPMP",
+   "Software Project Management Plan"
+  ],
+  [
+   "SRS",
+   "Software Requirement Specification"
+  ],
+  [
+   "STEM",
+   "Science, Technology, Engineering and Mathematics"
+  ],
+  [
+   "TC",
+   "Test Case"
+  ],
+  [
+   "TR",
+   "State transition test item"
+  ],
+  [
+   "TTS",
+   "Text To Speech"
+  ],
+  [
+   "UAT",
+   "User Acceptance Test"
+  ],
+  [
+   "UC",
+   "Use Case"
+  ],
+  [
+   "UI",
+   "User Interface screen code (UI-01 to UI-20)"
+  ],
+  [
+   "WF",
+   "Core workflow (WF-01 to WF-04)"
+  ],
+  [
+   "WP",
+   "Work package (Report 1 section 8)"
+  ],
+  [
+   "YCCĐ",
+   "Yêu cầu cần đạt (curriculum learning outcome)"
+  ]
+ ],
+ "sections": [
+  {
+   "target": "I. Project Introduction",
+   "file": "Report1_Project Introduction.docx",
+   "anchor": "II. Project Introduction",
+   "anchorLevel": 1
+  },
+  {
+   "target": "II. Project Management Plan",
+   "file": "Report2_Project Management Plan.docx",
+   "anchor": "II. Project Management Plan",
+   "anchorLevel": 1
+  },
+  {
+   "target": "III. Software Requirement Specification",
+   "file": "Report3_Software Requirement Specification.docx",
+   "anchor": "II. Software Requirement Specification",
+   "anchorLevel": 1
+  },
+  {
+   "target": "V. Software Design Description",
+   "file": "Report4_Software Design Document.docx",
+   "anchor": "II. Software Design Document",
+   "anchorLevel": 1
+  },
+  {
+   "target": "VI. Software Testing Documentation",
+   "file": "Report5_Test Documentation.docx",
+   "anchor": "II. Testing Documentation",
+   "anchorLevel": 1
+  },
+  {
+   "target": "VII. Release Package & User Guides",
+   "file": "Report6_Software User Guides.docx",
+   "anchor": "II. Release Package & User Guides",
+   "anchorLevel": 1
+  }
+ ],
+ "appendix": [
+  {
+   "t": "h1",
+   "x": "References"
+  },
+  {
+   "t": "p",
+   "x": "[1] ISO/IEC 29110-5-1-2:2025, Systems and software engineering — Lifecycle profiles for Very Small Entities, Basic profile management and engineering guide."
+  },
+  {
+   "t": "p",
+   "x": "[2] ISO/IEC/IEEE 29148:2018, Systems and software engineering — Life cycle processes — Requirements engineering."
+  },
+  {
+   "t": "p",
+   "x": "[3] ISO/IEC/IEEE 42010:2022, Software, systems and enterprise — Architecture description."
+  },
+  {
+   "t": "p",
+   "x": "[4] ISO/IEC 25010:2023, Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model."
+  },
+  {
+   "t": "p",
+   "x": "[5] ISO/IEC/IEEE 29119-3:2021, Software and systems engineering — Software testing — Part 3: Test documentation."
+  },
+  {
+   "t": "p",
+   "x": "[6] K. Wiegers and J. Beatty, Software Requirements, 3rd ed., Microsoft Press, 2013."
+  },
+  {
+   "t": "p",
+   "x": "[7] M. Nygard, \"Documenting Architecture Decisions\", 2011."
+  },
+  {
+   "t": "p",
+   "x": "[8] Ministry of Education and Training, General Education Programme (Circular 32/2018/TT-BGDĐT), 2018."
+  },
+  {
+   "t": "p",
+   "x": "[9] Ministry of Education and Training, Official Letter 909/BGDĐT-GDTH on STEM education in primary schools."
+  },
+  {
+   "t": "p",
+   "x": "[10] Ministry of Education and Training, Official Letter 3089/BGDĐT-GDTrH on STEM education in secondary schools."
+  },
+  {
+   "t": "p",
+   "x": "[11] Remotion documentation, https://www.remotion.dev/docs."
+  },
+  {
+   "t": "p",
+   "x": "[12] FPT University, SEP490 document guide (ISO/IEC 29110 template v2), https://ongoing.f-caps.net, 2026."
+  }
+ ]
+}

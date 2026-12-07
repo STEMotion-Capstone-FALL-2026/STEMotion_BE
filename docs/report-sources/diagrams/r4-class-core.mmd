@@ -1,0 +1,122 @@
+classDiagram
+  direction LR
+  class Workspace {
+    UUID id
+    String name
+    String department
+    WorkspaceStatus status
+  }
+  class WorkspaceMember {
+    WorkspaceRole role
+    MemberStatus status
+    boolean isLeader
+  }
+  class User {
+    String username
+    SystemRole systemRole
+    boolean mustChangePassword
+  }
+  class ClipProject {
+    String title
+    StemSubject subject
+    String gradeLevel
+    ScriptStatus scriptStatus
+    VideoStatus videoStatus
+    boolean archived
+  }
+  class ScriptVersion {
+    int versionNo
+    boolean isCurrent
+    long draftRevision
+  }
+  class Scene {
+    int orderIndex
+    SceneType sceneType
+    String narration
+    int durationInFrames
+  }
+  class Composition {
+    String resolution
+    String visualTheme
+  }
+  class RenderJob {
+    RenderStatus status
+    int progress
+    int attemptCount
+    long compositionRevision
+  }
+  class Clip {
+    String videoUrl
+    String qaStatus
+  }
+  class Publication {
+    PublishTarget platform
+    String uploadStatus
+  }
+  class FeedbackComment {
+    String targetType
+    Double timestampSec
+    String status
+  }
+  class ScriptService {
+    +submitForReview(id, user)
+    +approve(id, request, user)
+    +requestChanges(id, request, user)
+    +updateDraft(id, request, user)
+  }
+  class RenderService {
+    +start(id, user, request)
+    +applyCallback(callback)
+    +retry(jobId, user)
+  }
+  class FeedbackService {
+    +approveVideo(projectId, user, note)
+    +sendBackToProduction(projectId, user, reason)
+    -requireQaPassed(projectId, rendered)
+  }
+  class PublishService {
+    +publish(projectId, request, user)
+  }
+  class ClipQaService {
+    +run(projectId) QaReport
+    +runOnComposition(projectId) QaReport
+  }
+  class ReviewIndependenceGuard {
+    +requireIndependentScriptReviewer(project, user)
+    +requireIndependentVideoReviewer(project, user)
+  }
+  class WorkspaceGuard {
+    +requireWritable(workspace)
+  }
+  class PublicationWithdrawalService {
+    +withdraw(projectId, request, user)
+  }
+  class PublicationWithdrawalEffects {
+    +apply(projectId) WithdrawalEffects
+  }
+  class WorkspaceAccess {
+    +hasProjectRole(projectId, user, roles)
+    +hasWorkspaceRole(workspaceId, user, roles)
+  }
+  Workspace "1" --> "3..*" WorkspaceMember : has
+  User "1" --> "*" WorkspaceMember : holds
+  Workspace "1" --> "*" ClipProject : owns
+  ClipProject "1" --> "1..*" ScriptVersion : versions
+  ScriptVersion "1" --> "1..*" Scene : scenes
+  ScriptVersion "1" --> "0..1" Composition : produced as
+  ClipProject "1" --> "*" RenderJob : renders
+  RenderJob "1" --> "0..1" Clip : produces
+  Clip "1" --> "*" Publication : released as
+  ClipProject "1" --> "*" FeedbackComment : notes
+  ScriptService ..> ClipProject : BR-05 to BR-08, BR-10
+  RenderService ..> RenderJob : BR-09, BR-ST12
+  FeedbackService ..> ClipProject : BR-07, BR-13
+  PublishService ..> Publication : BR-14, BR-ST14
+  PublishService ..> ClipQaService : runs QA
+  WorkspaceAccess ..> WorkspaceMember : BR-20, BR-30
+  ScriptService ..> ReviewIndependenceGuard : BR-30
+  FeedbackService ..> ReviewIndependenceGuard : BR-30
+  ScriptService ..> WorkspaceGuard : lockOrThrow, BR-16
+  PublicationWithdrawalService ..> Publication : BR-14
+  PublicationWithdrawalEffects ..> Publication : YouTube private, worker file blocked
+  FeedbackService ..> ClipQaService : QA gate, BR-08

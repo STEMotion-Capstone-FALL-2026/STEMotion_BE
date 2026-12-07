@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1060" viewBox="0 0 1700 1060" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect width="1700" height="1060" fill="#ffffff"/>
+<line x1="266" y1="253" x2="694" y2="467" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="316" y="373" width="301" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="467" y="392" font-size="17" text-anchor="middle" fill="#1f4e79">scenes, narration text, STEM brief</text>
+<line x1="706" y1="443" x2="278" y2="229" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="363" y="286" width="284" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="505" y="305" font-size="17" text-anchor="middle" fill="#7a3b00">review comments, AI suggestions,</text>
+<text x="505" y="326" font-size="17" text-anchor="middle" fill="#7a3b00">STEM findings</text>
+<line x1="320" y1="543" x2="700" y2="543" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="381" y="549" width="258" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="510" y="568" font-size="17" text-anchor="middle" fill="#1f4e79">approval decisions, comments,</text>
+<text x="510" y="589" font-size="17" text-anchor="middle" fill="#1f4e79">rubric scores</text>
+<line x1="700" y1="517" x2="320" y2="517" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="372" y="463" width="276" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="510" y="482" font-size="17" text-anchor="middle" fill="#7a3b00">scripts and clips to review, QA</text>
+<text x="510" y="503" font-size="17" text-anchor="middle" fill="#7a3b00">report</text>
+<line x1="278" y1="831" x2="706" y2="617" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="367" y="726" width="276" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="505" y="745" font-size="17" text-anchor="middle" fill="#1f4e79">scene edits, render and publish</text>
+<text x="505" y="766" font-size="17" text-anchor="middle" fill="#1f4e79">requests</text>
+<line x1="694" y1="593" x2="266" y2="807" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="316" y="660" width="301" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="467" y="679" font-size="17" text-anchor="middle" fill="#7a3b00">preview, render progress, MP4 clip</text>
+<line x1="837" y1="126" x2="837" y2="455" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="866" y="161" width="242" height="69" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="987" y="180" font-size="17" text-anchor="middle" fill="#1f4e79">accounts, Google whitelist,</text>
+<text x="987" y="201" font-size="17" text-anchor="middle" fill="#1f4e79">workspaces, STEM catalogue,</text>
+<text x="987" y="222" font-size="17" text-anchor="middle" fill="#1f4e79">templates, AI budgets</text>
+<line x1="863" y1="455" x2="863" y2="126" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="601" y="172" width="224" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="713" y="190" font-size="17" text-anchor="middle" fill="#7a3b00">render queue, job success</text>
+<text x="713" y="212" font-size="17" text-anchor="middle" fill="#7a3b00">rate, AI cost</text>
+<line x1="863" y1="939" x2="863" y2="605" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="905" y="748" width="216" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1013" y="767" font-size="17" text-anchor="middle" fill="#1f4e79">level, grade and outcome</text>
+<text x="1013" y="788" font-size="17" text-anchor="middle" fill="#1f4e79">filters</text>
+<line x1="837" y1="605" x2="837" y2="939" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="575" y="748" width="224" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="687" y="767" font-size="17" text-anchor="middle" fill="#7a3b00">published clips, learning</text>
+<text x="687" y="788" font-size="17" text-anchor="middle" fill="#7a3b00">cards, LMS embed codes</text>
+<line x1="1436" y1="160" x2="967" y2="444" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1078" y="263" width="216" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1186" y="282" font-size="17" text-anchor="middle" fill="#1f4e79">verified Google identity</text>
+<line x1="980" y1="466" x2="1449" y2="182" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1161" y="336" width="140" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1230" y="355" font-size="17" text-anchor="middle" fill="#7a3b00">sign-in request</text>
+<line x1="1377" y1="409" x2="997" y2="487" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1056" y="405" width="250" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1181" y="424" font-size="17" text-anchor="middle" fill="#1f4e79">draft scenes and suggestions</text>
+<line x1="1003" y1="512" x2="1383" y2="434" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1052" y="489" width="292" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1199" y="508" font-size="17" text-anchor="middle" fill="#7a3b00">prompt with script and STEM brief</text>
+<line x1="1383" y1="626" x2="1003" y2="548" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1129" y="544" width="140" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1199" y="563" font-size="17" text-anchor="middle" fill="#1f4e79">narration audio</text>
+<line x1="997" y1="573" x2="1377" y2="651" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1073" y="628" width="216" height="27" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1181" y="647" font-size="17" text-anchor="middle" fill="#7a3b00">narration text and voice</text>
+<line x1="1449" y1="878" x2="980" y2="594" stroke="#1f4e79" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1184" y="711" width="174" height="48" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1270" y="730" font-size="17" text-anchor="middle" fill="#1f4e79">video ID and upload</text>
+<text x="1270" y="751" font-size="17" text-anchor="middle" fill="#1f4e79">status</text>
+<line x1="967" y1="616" x2="1436" y2="900" stroke="#7a3b00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1126" y="774" width="199" height="69" rx="4" fill="#ffffff" fill-opacity="0.93"/>
+<text x="1226" y="793" font-size="17" text-anchor="middle" fill="#7a3b00">MP4 file, title,</text>
+<text x="1226" y="814" font-size="17" text-anchor="middle" fill="#7a3b00">description; withdrawn</text>
+<text x="1226" y="835" font-size="17" text-anchor="middle" fill="#7a3b00">video set private</text>
+<rect x="60.0" y="159.0" width="260" height="82" rx="16" fill="#e8f1fb" stroke="#1f4e79" stroke-width="2"/>
+<text x="190" y="206" font-size="22" font-weight="700" text-anchor="middle" fill="#1f2d3d">Writer</text>
+<rect x="60.0" y="489.0" width="260" height="82" rx="16" fill="#e8f1fb" stroke="#1f4e79" stroke-width="2"/>
+<text x="190" y="536" font-size="22" font-weight="700" text-anchor="middle" fill="#1f2d3d">Reviewer</text>
+<rect x="60.0" y="819.0" width="260" height="82" rx="16" fill="#e8f1fb" stroke="#1f4e79" stroke-width="2"/>
+<text x="190" y="866" font-size="22" font-weight="700" text-anchor="middle" fill="#1f2d3d">Producer</text>
+<rect x="720.0" y="44.0" width="260" height="82" rx="16" fill="#e8f1fb" stroke="#1f4e79" stroke-width="2"/>
+<text x="850" y="91" font-size="22" font-weight="700" text-anchor="middle" fill="#1f2d3d">Admin</text>
+<rect x="720.0" y="939.0" width="260" height="82" rx="16" fill="#e8f1fb" stroke="#1f4e79" stroke-width="2"/>
+<text x="850" y="976" font-size="22" font-weight="700" text-anchor="middle" fill="#1f2d3d">Library user</text>
+<text x="850" y="996" font-size="16" font-weight="400" text-anchor="middle" fill="#1f2d3d">(teacher, team member)</text>
+<rect x="1380.0" y="89.0" width="260" height="82" fill="#f2f2f2" stroke="#555" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="1510" y="106.0" font-size="12" text-anchor="middle" fill="#555">«external system»</text>
+<text x="1510" y="128" font-size="21" font-weight="700" text-anchor="middle" fill="#1f2d3d">Google Identity</text>
+<text x="1510" y="147" font-size="15" font-weight="400" text-anchor="middle" fill="#1f2d3d">(OAuth 2.0)</text>
+<rect x="1380.0" y="354.0" width="260" height="82" fill="#f2f2f2" stroke="#555" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="1510" y="371.0" font-size="12" text-anchor="middle" fill="#555">«external system»</text>
+<text x="1510" y="393" font-size="21" font-weight="700" text-anchor="middle" fill="#1f2d3d">LLM provider</text>
+<text x="1510" y="412" font-size="15" font-weight="400" text-anchor="middle" fill="#1f2d3d">(OpenAI by default)</text>
+<rect x="1380.0" y="624.0" width="260" height="82" fill="#f2f2f2" stroke="#555" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="1510" y="641.0" font-size="12" text-anchor="middle" fill="#555">«external system»</text>
+<text x="1510" y="663" font-size="21" font-weight="700" text-anchor="middle" fill="#1f2d3d">TTS provider</text>
+<text x="1510" y="682" font-size="15" font-weight="400" text-anchor="middle" fill="#1f2d3d">(FPT.AI, Google Cloud TTS, Vbee)</text>
+<rect x="1380.0" y="889.0" width="260" height="82" fill="#f2f2f2" stroke="#555" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="1510" y="906.0" font-size="12" text-anchor="middle" fill="#555">«external system»</text>
+<text x="1510" y="928" font-size="21" font-weight="700" text-anchor="middle" fill="#1f2d3d">YouTube Data API</text>
+<rect x="700.0" y="455.0" width="300" height="150" rx="22" fill="#14233a" stroke="#14233a"/>
+<text x="850" y="524" font-size="30" font-weight="700" text-anchor="middle" fill="#ffffff">STEMotion</text>
+<text x="850" y="556" font-size="15" text-anchor="middle" fill="#cfd8e3">STEM clip production platform</text>
+<text x="24" y="1042" font-size="13" fill="#555">Blue arrows: data into STEMotion. Brown arrows: data out of STEMotion. Rounded boxes: user roles. Dashed boxes: external systems.</text>
+</svg>

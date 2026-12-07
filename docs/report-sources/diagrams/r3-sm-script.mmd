@@ -1,0 +1,8 @@
+stateDiagram-v2
+  direction TB
+  [*] --> DRAFT: Writer creates the project
+  DRAFT --> IN_REVIEW: Writer submits [BR-08, STRICT mode BR-ST01 to ST07, BR-ST09]
+  IN_REVIEW --> APPROVED: Reviewer approves [BR-30, BR-ST08, BR-ST10]
+  IN_REVIEW --> CHANGE_REQUESTED: Reviewer requests changes [BR-07]
+  CHANGE_REQUESTED --> IN_REVIEW: Writer resubmits the new draft [BR-08]
+  APPROVED --> [*]

@@ -1,0 +1,30 @@
+sequenceDiagram
+  actor W as Writer
+  participant AC as AiController
+  participant AS as AiScriptService
+  participant SET as AiSettingsService
+  participant AI as AI service
+  participant LLM as LLM provider
+  participant LOG as AiRequestLogService
+  W->>AC: POST AI action on a script (type)
+  AC->>AS: runAction(id, user, request)
+  AS->>SET: checkBudget(user, project)
+  alt monthly or per-clip budget used up
+    SET-->>W: 429, provider not called
+  else within budget
+    AS->>AI: POST /script/action (scenes, grade, brief)
+    AI->>LLM: prompt with a structured output schema
+    alt timeout or provider error
+      AI-->>AS: error
+      AS->>LOG: log FAILED with model and latency
+      AS-->>W: 502 message, script unchanged
+    else output does not match the schema, or the topic is not STEM
+      AI-->>AS: refused or malformed
+      AS->>LOG: log REFUSED
+      AS-->>W: 400 with explanation, script unchanged
+    else valid suggestion
+      AI-->>AS: suggestion JSON
+      AS->>LOG: log model, tokens, cost
+      AS-->>W: suggestion, nothing written until accepted (BR-12)
+    end
+  end

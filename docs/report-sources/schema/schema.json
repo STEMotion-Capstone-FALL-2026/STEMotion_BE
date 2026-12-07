@@ -1,0 +1,2354 @@
+{
+ "migrations": [
+  "V1__initial_schema.sql",
+  "V2__promote_longtri_to_admin.sql",
+  "V3__illustrated_explainer_scene.sql",
+  "V4__render_resolution_1440p.sql",
+  "V5__user_display_name.sql",
+  "V6__align_shared_scene_order.sql",
+  "V7__align_feedback_targets.sql",
+  "V8__align_subject_and_user_status.sql",
+  "V9__workspace_invitation_tokens.sql",
+  "V10__clip_artifacts.sql",
+  "V11__explicit_review_decisions.sql",
+  "V12__ai_request_tracking.sql",
+  "V13__publication_transition.sql",
+  "V14__director_template_metadata.sql",
+  "V15__composed_scene.sql",
+  "V16__member_status_inactive_value.sql",
+  "V17__admin_provisioned_membership.sql",
+  "V18__ai_pricing_provenance.sql",
+  "V19__production_composition.sql",
+  "V20__review_loop_and_theme.sql",
+  "V21__restore_v1_indexes.sql",
+  "V22__script_draft_revision.sql",
+  "V23__assert_stem_bridge_prerequisites.sql",
+  "V24__create_stem_domain.sql",
+  "V25__create_stem_artifact_lineage.sql",
+  "V26__allow_stem_strict_mode.sql",
+  "V27__youtube_channel_connections.sql",
+  "V28__collaboration_and_ai_settings.sql",
+  "V29__more_visual_themes.sql",
+  "V30__workspace_lifecycle.sql",
+  "V31__publication_withdrawal.sql",
+  "01_expand.sql",
+  "01_expand_roles_and_notifications.sql"
+ ],
+ "tables": {
+  "users": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "full_name",
+    "email",
+    "google_id",
+    "password_hash",
+    "role",
+    "status",
+    "display_name",
+    "must_change_password",
+    "username",
+    "auth_version",
+    "system_role",
+    "version"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "full_name": "VARCHAR(255)",
+    "email": "VARCHAR(255)",
+    "google_id": "VARCHAR(255)",
+    "password_hash": "VARCHAR(255)",
+    "role": "VARCHAR(20)",
+    "status": "VARCHAR(20)",
+    "display_name": "VARCHAR(255)",
+    "must_change_password": "BOOLEAN",
+    "username": "VARCHAR(254)",
+    "auth_version": "BIGINT",
+    "system_role": "VARCHAR(16)",
+    "version": "BIGINT"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "full_name",
+    "status",
+    "display_name",
+    "must_change_password",
+    "auth_version",
+    "system_role",
+    "version"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [
+    "email",
+    "google_id",
+    "username"
+   ],
+   "checks": 4,
+   "since": "V1"
+  },
+  "workspaces": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "name",
+    "department",
+    "created_by",
+    "status",
+    "status_reason",
+    "status_changed_by",
+    "status_changed_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "name": "VARCHAR(255)",
+    "department": "VARCHAR(255)",
+    "created_by": "VARCHAR(36)",
+    "status": "VARCHAR(16)",
+    "status_reason": "TEXT",
+    "status_changed_by": "VARCHAR(36)",
+    "status_changed_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "name",
+    "status"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "created_by -> users"
+   ],
+   "unique": [],
+   "checks": 1,
+   "since": "V1"
+  },
+  "workspace_members": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "workspace_id",
+    "user_id",
+    "role",
+    "status",
+    "is_leader"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "workspace_id": "VARCHAR(36)",
+    "user_id": "VARCHAR(36)",
+    "invited_email": "VARCHAR(255)",
+    "role": "VARCHAR(20)",
+    "status": "VARCHAR(20)",
+    "invitation_token_hash": "VARCHAR(64)",
+    "invitation_expires_at": "TIMESTAMPTZ",
+    "is_leader": "BOOLEAN"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "workspace_id",
+    "role",
+    "status",
+    "is_leader",
+    "user_id"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "user_id -> users",
+    "workspace_id -> workspaces"
+   ],
+   "unique": [
+    "invitation_token_hash",
+    "workspace_id, invited_email",
+    "workspace_id, user_id"
+   ],
+   "checks": 5,
+   "since": "V1"
+  },
+  "clip_projects": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "title",
+    "subject",
+    "grade_level",
+    "fps",
+    "total_duration_seconds",
+    "script_status",
+    "video_status",
+    "video_url",
+    "archived",
+    "owner_id",
+    "workspace_id"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "title": "VARCHAR(255)",
+    "subject": "VARCHAR(30)",
+    "grade_level": "VARCHAR(255)",
+    "fps": "INTEGER",
+    "total_duration_seconds": "INTEGER",
+    "script_status": "VARCHAR(30)",
+    "video_status": "VARCHAR(30)",
+    "video_url": "VARCHAR(500)",
+    "archived": "BOOLEAN",
+    "owner_id": "VARCHAR(36)",
+    "workspace_id": "VARCHAR(36)"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "title",
+    "subject",
+    "fps",
+    "total_duration_seconds",
+    "script_status",
+    "video_status",
+    "archived",
+    "owner_id",
+    "workspace_id"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "owner_id -> users",
+    "workspace_id -> workspaces"
+   ],
+   "unique": [],
+   "checks": 4,
+   "since": "V1"
+  },
+  "script_versions": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "version_no",
+    "title",
+    "summary",
+    "status",
+    "review_note",
+    "is_current",
+    "project_id",
+    "created_by",
+    "draft_revision"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "version_no": "INTEGER",
+    "title": "VARCHAR(255)",
+    "summary": "TEXT",
+    "status": "VARCHAR(30)",
+    "review_note": "TEXT",
+    "is_current": "BOOLEAN",
+    "project_id": "VARCHAR(36)",
+    "created_by": "VARCHAR(36)",
+    "draft_revision": "INTEGER"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "version_no",
+    "title",
+    "status",
+    "is_current",
+    "project_id",
+    "created_by",
+    "draft_revision"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "created_by -> users",
+    "project_id -> clip_projects"
+   ],
+   "unique": [
+    "project_id, version_no"
+   ],
+   "checks": 2,
+   "since": "V1"
+  },
+  "scenes": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "order_no",
+    "scene_type",
+    "title",
+    "narration",
+    "duration_in_frames",
+    "props",
+    "version_id",
+    "order_index"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "order_no": "INTEGER",
+    "scene_type": "VARCHAR(40)",
+    "title": "VARCHAR(255)",
+    "narration": "TEXT",
+    "duration_in_frames": "INTEGER",
+    "props": "JSONB",
+    "version_id": "VARCHAR(36)",
+    "order_index": "INTEGER"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "order_no",
+    "scene_type",
+    "title",
+    "duration_in_frames",
+    "version_id",
+    "order_index"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "version_id -> script_versions"
+   ],
+   "unique": [],
+   "checks": 3,
+   "since": "V1"
+  },
+  "feedback_comments": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "scene_id",
+    "author_id",
+    "timestamp_sec",
+    "content",
+    "tag",
+    "status",
+    "target_type",
+    "script_version_id",
+    "scene_key",
+    "timestamp_val",
+    "clip_id",
+    "parent_id",
+    "resolved_by",
+    "resolved_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "project_id": "VARCHAR(36)",
+    "scene_id": "VARCHAR(36)",
+    "author_id": "VARCHAR(36)",
+    "timestamp_sec": "DOUBLE PRECISION",
+    "content": "TEXT",
+    "tag": "VARCHAR(255)",
+    "status": "VARCHAR(20)",
+    "target_type": "VARCHAR(30)",
+    "script_version_id": "VARCHAR(36)",
+    "scene_key": "VARCHAR(255)",
+    "timestamp_val": "DOUBLE PRECISION",
+    "clip_id": "VARCHAR(36)",
+    "parent_id": "UUID",
+    "resolved_by": "UUID",
+    "resolved_at": "TIMESTAMP WITH TIME ZONE"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "author_id",
+    "content",
+    "status",
+    "target_type"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "author_id -> users",
+    "parent_id -> feedback_comments",
+    "project_id -> clip_projects",
+    "resolved_by -> users",
+    "scene_id -> scenes"
+   ],
+   "unique": [],
+   "checks": 2,
+   "since": "V1"
+  },
+  "remotion_templates": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "name",
+    "category",
+    "props_schema",
+    "preview_url",
+    "is_active",
+    "subject",
+    "asset_pack",
+    "slots",
+    "recommended_subjects",
+    "default_visual_theme"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "name": "VARCHAR(255)",
+    "category": "VARCHAR(255)",
+    "props_schema": "TEXT",
+    "preview_url": "VARCHAR(500)",
+    "is_active": "BOOLEAN",
+    "subject": "VARCHAR(32)",
+    "asset_pack": "VARCHAR(128)",
+    "slots": "JSONB",
+    "recommended_subjects": "JSONB",
+    "default_visual_theme": "VARCHAR(32)"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "name",
+    "is_active",
+    "recommended_subjects"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [
+    "name"
+   ],
+   "checks": 3,
+   "since": "V1"
+  },
+  "render_jobs": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "version_id",
+    "requested_by",
+    "external_job_id",
+    "status",
+    "progress",
+    "stage",
+    "video_url",
+    "error_message",
+    "resolution",
+    "fps",
+    "tts_voice",
+    "attempt_count",
+    "composition_id",
+    "composition_revision",
+    "input_props"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "project_id": "VARCHAR(36)",
+    "version_id": "VARCHAR(36)",
+    "requested_by": "VARCHAR(36)",
+    "external_job_id": "VARCHAR(255)",
+    "status": "VARCHAR(20)",
+    "progress": "INTEGER",
+    "stage": "VARCHAR(255)",
+    "video_url": "VARCHAR(500)",
+    "error_message": "TEXT",
+    "resolution": "VARCHAR(20)",
+    "fps": "INTEGER",
+    "tts_voice": "VARCHAR(255)",
+    "attempt_count": "INTEGER",
+    "composition_id": "UUID",
+    "composition_revision": "INTEGER",
+    "input_props": "JSONB"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "version_id",
+    "requested_by",
+    "status",
+    "progress",
+    "resolution",
+    "fps",
+    "attempt_count"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "composition_id -> compositions",
+    "project_id -> clip_projects",
+    "requested_by -> users",
+    "version_id -> script_versions"
+   ],
+   "unique": [],
+   "checks": 4,
+   "since": "V1"
+  },
+  "publish_records": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "published_by",
+    "targets",
+    "title",
+    "description",
+    "lms_embed_code",
+    "youtube_url"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "project_id": "VARCHAR(36)",
+    "published_by": "VARCHAR(36)",
+    "targets": "VARCHAR(255)",
+    "title": "VARCHAR(255)",
+    "description": "TEXT",
+    "lms_embed_code": "TEXT",
+    "youtube_url": "VARCHAR(500)"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "published_by",
+    "targets",
+    "title"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "project_id -> clip_projects",
+    "published_by -> users"
+   ],
+   "unique": [],
+   "checks": 0,
+   "since": "V1"
+  },
+  "status_histories": {
+   "columns": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "from_status",
+    "to_status",
+    "note",
+    "changed_by",
+    "event_type",
+    "target_type",
+    "target_id",
+    "decision",
+    "reason"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "project_id": "VARCHAR(36)",
+    "from_status": "VARCHAR(30)",
+    "to_status": "VARCHAR(30)",
+    "note": "TEXT",
+    "changed_by": "VARCHAR(36)",
+    "event_type": "VARCHAR(32)",
+    "target_type": "VARCHAR(16)",
+    "target_id": "VARCHAR(36)",
+    "decision": "VARCHAR(16)",
+    "reason": "TEXT"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "to_status",
+    "changed_by",
+    "event_type",
+    "target_type",
+    "target_id"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "changed_by -> users",
+    "project_id -> clip_projects"
+   ],
+   "unique": [],
+   "checks": 4,
+   "since": "V1"
+  },
+  "clips": {
+   "columns": [
+    "id",
+    "render_job_id",
+    "video_url",
+    "duration_sec",
+    "qa_status",
+    "qa_report",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "UUID",
+    "render_job_id": "UUID",
+    "video_url": "TEXT",
+    "duration_sec": "INTEGER",
+    "qa_status": "VARCHAR(16)",
+    "qa_report": "JSONB",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "render_job_id",
+    "video_url",
+    "qa_status",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "render_job_id -> render_jobs"
+   ],
+   "unique": [
+    "render_job_id"
+   ],
+   "checks": 5,
+   "since": "V10"
+  },
+  "ai_requests": {
+   "columns": [
+    "id",
+    "requester_id",
+    "request_type",
+    "script_version_id",
+    "scene_id",
+    "clip_id",
+    "model",
+    "response_data",
+    "decision",
+    "cost_tokens",
+    "latency_ms",
+    "created_at",
+    "updated_at",
+    "request_data",
+    "call_status",
+    "input_tokens",
+    "output_tokens",
+    "monetary_cost",
+    "cost_currency",
+    "pricing_version",
+    "pricing_input_per_million",
+    "pricing_output_per_million",
+    "project_id"
+   ],
+   "types": {
+    "id": "UUID",
+    "requester_id": "UUID",
+    "request_type": "VARCHAR(32)",
+    "script_version_id": "UUID",
+    "scene_id": "UUID",
+    "clip_id": "UUID",
+    "model": "VARCHAR(255)",
+    "response_data": "JSONB",
+    "decision": "VARCHAR(16)",
+    "cost_tokens": "INTEGER",
+    "latency_ms": "INTEGER",
+    "created_at": "TIMESTAMPTZ",
+    "updated_at": "TIMESTAMP(6)",
+    "request_data": "JSONB",
+    "call_status": "VARCHAR(16)",
+    "input_tokens": "INTEGER",
+    "output_tokens": "INTEGER",
+    "monetary_cost": "NUMERIC(20,10)",
+    "cost_currency": "VARCHAR(3)",
+    "pricing_version": "VARCHAR(128)",
+    "pricing_input_per_million": "NUMERIC(20,10)",
+    "pricing_output_per_million": "NUMERIC(20,10)",
+    "project_id": "VARCHAR(36)"
+   },
+   "notnull": [
+    "id",
+    "request_type",
+    "model",
+    "updated_at",
+    "call_status"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "clip_id -> clips",
+    "requester_id -> users",
+    "scene_id -> scenes",
+    "script_version_id -> script_versions"
+   ],
+   "unique": [],
+   "checks": 5,
+   "since": "V12"
+  },
+  "publications": {
+   "columns": [
+    "id",
+    "clip_id",
+    "publisher_id",
+    "platform",
+    "metadata",
+    "published_at",
+    "project_id",
+    "created_at",
+    "updated_at",
+    "external_id",
+    "external_url",
+    "upload_status",
+    "upload_error",
+    "attempts",
+    "withdrawn_at",
+    "withdrawn_by",
+    "withdraw_reason"
+   ],
+   "types": {
+    "id": "UUID",
+    "clip_id": "UUID",
+    "publisher_id": "UUID",
+    "platform": "VARCHAR(32)",
+    "metadata": "JSONB",
+    "published_at": "TIMESTAMPTZ",
+    "project_id": "UUID",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "external_id": "VARCHAR(128)",
+    "external_url": "TEXT",
+    "upload_status": "VARCHAR(32)",
+    "upload_error": "TEXT",
+    "attempts": "INTEGER",
+    "withdrawn_at": "TIMESTAMP(6)",
+    "withdrawn_by": "VARCHAR(36)",
+    "withdraw_reason": "TEXT"
+   },
+   "notnull": [
+    "id",
+    "platform",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "attempts"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "clip_id -> clips",
+    "project_id -> clip_projects",
+    "publisher_id -> users"
+   ],
+   "unique": [
+    "project_id,platform"
+   ],
+   "checks": 1,
+   "since": "V13"
+  },
+  "compositions": {
+   "columns": [
+    "id",
+    "script_version_id",
+    "producer_id",
+    "resolution",
+    "fps",
+    "created_at",
+    "updated_at",
+    "project_id",
+    "revision",
+    "scenes",
+    "visual_theme"
+   ],
+   "types": {
+    "id": "UUID",
+    "script_version_id": "UUID",
+    "producer_id": "UUID",
+    "resolution": "VARCHAR(50)",
+    "fps": "INTEGER",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)",
+    "project_id": "UUID",
+    "revision": "INTEGER",
+    "scenes": "JSONB",
+    "visual_theme": "VARCHAR(32)"
+   },
+   "notnull": [
+    "id",
+    "created_at",
+    "updated_at",
+    "script_version_id",
+    "project_id",
+    "revision",
+    "scenes",
+    "visual_theme"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "producer_id -> users",
+    "project_id -> clip_projects",
+    "script_version_id -> script_versions"
+   ],
+   "unique": [
+    "script_version_id"
+   ],
+   "checks": 3,
+   "since": "V19"
+  },
+  "stem_catalog": {
+   "columns": [
+    "id",
+    "kind",
+    "logical_key",
+    "version_no",
+    "revision",
+    "parent_id",
+    "source_id",
+    "status",
+    "data"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "kind": "VARCHAR(30)",
+    "logical_key": "VARCHAR(128)",
+    "version_no": "INTEGER",
+    "revision": "INTEGER",
+    "parent_id": "VARCHAR(36)",
+    "source_id": "VARCHAR(36)",
+    "status": "VARCHAR(20)",
+    "data": "JSONB"
+   },
+   "notnull": [
+    "id",
+    "kind",
+    "logical_key",
+    "version_no",
+    "revision",
+    "status",
+    "data"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "parent_id -> stem_catalog",
+    "source_id -> stem_catalog"
+   ],
+   "unique": [
+    "kind, logical_key, version_no"
+   ],
+   "checks": 5,
+   "since": "V24"
+  },
+  "stem_briefs": {
+   "columns": [
+    "id",
+    "version_id",
+    "revision",
+    "status",
+    "readiness",
+    "payload",
+    "policy_id",
+    "topic_id",
+    "copied_from"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "version_id": "UUID",
+    "revision": "INTEGER",
+    "status": "VARCHAR(20)",
+    "readiness": "VARCHAR(30)",
+    "payload": "JSONB",
+    "policy_id": "VARCHAR(36)",
+    "topic_id": "VARCHAR(36)",
+    "copied_from": "VARCHAR(36)"
+   },
+   "notnull": [
+    "id",
+    "version_id",
+    "revision",
+    "status",
+    "readiness",
+    "payload"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "copied_from -> stem_briefs",
+    "policy_id -> stem_catalog",
+    "topic_id -> stem_catalog",
+    "version_id -> script_versions"
+   ],
+   "unique": [
+    "version_id"
+   ],
+   "checks": 3,
+   "since": "V24"
+  },
+  "stem_evidence": {
+   "columns": [
+    "id",
+    "brief_id",
+    "scene_id",
+    "original_scene_id",
+    "task_key",
+    "objective_key",
+    "component",
+    "retired",
+    "explanation",
+    "copied_from",
+    "status"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "brief_id": "VARCHAR(36)",
+    "scene_id": "UUID",
+    "original_scene_id": "VARCHAR(128)",
+    "task_key": "VARCHAR(128)",
+    "objective_key": "VARCHAR(128)",
+    "component": "VARCHAR(1)",
+    "retired": "BOOLEAN",
+    "explanation": "TEXT",
+    "copied_from": "VARCHAR(36)",
+    "status": "VARCHAR(20)"
+   },
+   "notnull": [
+    "id",
+    "brief_id",
+    "component",
+    "retired",
+    "status"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "brief_id -> stem_briefs",
+    "scene_id -> scenes"
+   ],
+   "unique": [],
+   "checks": 3,
+   "since": "V24"
+  },
+  "stem_settings": {
+   "columns": [
+    "workspace_id",
+    "revision",
+    "mode",
+    "policy_ids",
+    "default_policy_id",
+    "legacy_modes"
+   ],
+   "types": {
+    "workspace_id": "UUID",
+    "revision": "INTEGER",
+    "mode": "VARCHAR(12)",
+    "policy_ids": "JSONB",
+    "default_policy_id": "VARCHAR(36)",
+    "legacy_modes": "JSONB"
+   },
+   "notnull": [
+    "workspace_id",
+    "revision",
+    "mode",
+    "policy_ids",
+    "legacy_modes"
+   ],
+   "pk": [
+    "workspace_id"
+   ],
+   "fk": [
+    "default_policy_id -> stem_catalog",
+    "workspace_id -> workspaces"
+   ],
+   "unique": [],
+   "checks": 4,
+   "since": "V24"
+  },
+  "stem_assessments": {
+   "columns": [
+    "id",
+    "version_id",
+    "brief_id",
+    "decision_id",
+    "actor_id",
+    "phase",
+    "brief_revision",
+    "script_revision",
+    "mode_revision",
+    "composition_revision",
+    "payload",
+    "verification_status",
+    "freshness"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "version_id": "UUID",
+    "brief_id": "VARCHAR(36)",
+    "decision_id": "UUID",
+    "actor_id": "UUID",
+    "phase": "VARCHAR(10)",
+    "brief_revision": "INTEGER",
+    "script_revision": "INTEGER",
+    "mode_revision": "INTEGER",
+    "composition_revision": "INTEGER",
+    "payload": "JSONB",
+    "verification_status": "VARCHAR(20)",
+    "freshness": "VARCHAR(30)"
+   },
+   "notnull": [
+    "id",
+    "version_id",
+    "brief_id",
+    "decision_id",
+    "actor_id",
+    "phase",
+    "brief_revision",
+    "script_revision",
+    "mode_revision",
+    "payload",
+    "verification_status",
+    "freshness"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "actor_id -> users",
+    "brief_id -> stem_briefs",
+    "decision_id -> status_histories",
+    "version_id -> script_versions"
+   ],
+   "unique": [
+    "decision_id"
+   ],
+   "checks": 2,
+   "since": "V24"
+  },
+  "stem_validation_runs": {
+   "columns": [
+    "id",
+    "brief_id",
+    "phase",
+    "brief_revision",
+    "script_revision",
+    "mode_revision",
+    "findings",
+    "created_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "brief_id": "VARCHAR(36)",
+    "phase": "VARCHAR(10)",
+    "brief_revision": "INTEGER",
+    "script_revision": "INTEGER",
+    "mode_revision": "INTEGER",
+    "findings": "JSONB",
+    "created_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "brief_id",
+    "phase",
+    "brief_revision",
+    "script_revision",
+    "mode_revision",
+    "findings",
+    "created_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "brief_id -> stem_briefs"
+   ],
+   "unique": [],
+   "checks": 1,
+   "since": "V24"
+  },
+  "stem_validation_limits": {
+   "columns": [
+    "actor_id",
+    "version_id",
+    "bucket",
+    "requests"
+   ],
+   "types": {
+    "actor_id": "UUID",
+    "version_id": "UUID",
+    "bucket": "BIGINT",
+    "requests": "INTEGER"
+   },
+   "notnull": [
+    "bucket",
+    "requests"
+   ],
+   "pk": [
+    "actor_id",
+    "version_id"
+   ],
+   "fk": [
+    "actor_id -> users",
+    "version_id -> script_versions"
+   ],
+   "unique": [],
+   "checks": 0,
+   "since": "V24"
+  },
+  "stem_receipts": {
+   "columns": [
+    "actor_id",
+    "operation",
+    "target",
+    "request_key",
+    "request_digest",
+    "response",
+    "expires_at"
+   ],
+   "types": {
+    "actor_id": "UUID",
+    "operation": "VARCHAR(30)",
+    "target": "VARCHAR(128)",
+    "request_key": "VARCHAR(128)",
+    "request_digest": "VARCHAR(64)",
+    "response": "JSONB",
+    "expires_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "target",
+    "request_digest",
+    "response",
+    "expires_at"
+   ],
+   "pk": [
+    "actor_id",
+    "operation",
+    "request_key"
+   ],
+   "fk": [
+    "actor_id -> users"
+   ],
+   "unique": [],
+   "checks": 0,
+   "since": "V24"
+  },
+  "stem_audit": {
+   "columns": [
+    "id",
+    "actor_id",
+    "target",
+    "event",
+    "payload",
+    "created_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "actor_id": "UUID",
+    "target": "VARCHAR(128)",
+    "event": "VARCHAR(50)",
+    "payload": "JSONB",
+    "created_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "target",
+    "event",
+    "payload",
+    "created_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "actor_id -> users"
+   ],
+   "unique": [],
+   "checks": 0,
+   "since": "V24"
+  },
+  "stem_p5_snapshots": {
+   "columns": [
+    "id",
+    "stage",
+    "project_id",
+    "version_id",
+    "workspace_id",
+    "actor_id",
+    "composition_id",
+    "composition_revision",
+    "job_id",
+    "clip_id",
+    "publication_id",
+    "decision_id",
+    "assessment_id",
+    "parent_id",
+    "approval_id",
+    "semantic_hash",
+    "contract_hash",
+    "input_hash",
+    "classification",
+    "assurance",
+    "payload",
+    "frozen_input",
+    "dedupe_key",
+    "created_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "stage": "VARCHAR(20)",
+    "project_id": "UUID",
+    "version_id": "UUID",
+    "workspace_id": "UUID",
+    "actor_id": "UUID",
+    "composition_id": "UUID",
+    "composition_revision": "INTEGER",
+    "job_id": "UUID",
+    "clip_id": "UUID",
+    "publication_id": "UUID",
+    "decision_id": "UUID",
+    "assessment_id": "VARCHAR(36)",
+    "parent_id": "VARCHAR(36)",
+    "approval_id": "VARCHAR(36)",
+    "semantic_hash": "VARCHAR(64)",
+    "contract_hash": "VARCHAR(64)",
+    "input_hash": "VARCHAR(64)",
+    "classification": "VARCHAR(12)",
+    "assurance": "VARCHAR(24)",
+    "payload": "JSONB",
+    "frozen_input": "JSONB",
+    "dedupe_key": "VARCHAR(64)",
+    "created_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "stage",
+    "project_id",
+    "version_id",
+    "workspace_id",
+    "semantic_hash",
+    "contract_hash",
+    "classification",
+    "assurance",
+    "payload",
+    "dedupe_key",
+    "created_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "actor_id -> users",
+    "approval_id -> stem_p5_snapshots",
+    "assessment_id -> stem_assessments",
+    "clip_id -> clips",
+    "composition_id -> compositions",
+    "decision_id -> status_histories",
+    "job_id -> render_jobs",
+    "parent_id -> stem_p5_snapshots",
+    "project_id -> clip_projects",
+    "publication_id -> publications",
+    "version_id -> script_versions",
+    "workspace_id -> workspaces"
+   ],
+   "unique": [
+    "clip_id",
+    "decision_id",
+    "dedupe_key",
+    "job_id",
+    "publication_id"
+   ],
+   "checks": 14,
+   "since": "V25"
+  },
+  "stem_p5_compatibility": {
+   "columns": [
+    "id",
+    "approval_id",
+    "before_id",
+    "after_id",
+    "proof_version",
+    "result",
+    "proof",
+    "created_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "approval_id": "VARCHAR(36)",
+    "before_id": "VARCHAR(36)",
+    "after_id": "VARCHAR(36)",
+    "proof_version": "VARCHAR(128)",
+    "result": "VARCHAR(16)",
+    "proof": "JSONB",
+    "created_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "approval_id",
+    "before_id",
+    "after_id",
+    "proof_version",
+    "result",
+    "proof",
+    "created_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "after_id -> stem_p5_snapshots",
+    "approval_id -> stem_p5_snapshots",
+    "before_id -> stem_p5_snapshots"
+   ],
+   "unique": [
+    "approval_id, before_id, after_id, proof_version"
+   ],
+   "checks": 2,
+   "since": "V25"
+  },
+  "youtube_channel_connections": {
+   "columns": [
+    "id",
+    "workspace_id",
+    "channel_id",
+    "channel_title",
+    "refresh_token_ciphertext",
+    "scopes",
+    "connected_by",
+    "connected_at",
+    "revoked_at",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "workspace_id": "VARCHAR(36)",
+    "channel_id": "VARCHAR(128)",
+    "channel_title": "TEXT",
+    "refresh_token_ciphertext": "TEXT",
+    "scopes": "TEXT",
+    "connected_by": "VARCHAR(36)",
+    "connected_at": "TIMESTAMPTZ",
+    "revoked_at": "TIMESTAMPTZ",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "workspace_id",
+    "channel_id",
+    "channel_title",
+    "refresh_token_ciphertext",
+    "scopes",
+    "connected_by",
+    "connected_at",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 0,
+   "since": "V27"
+  },
+  "project_proposals": {
+   "columns": [
+    "id",
+    "workspace_id",
+    "proposer_id",
+    "title",
+    "subject",
+    "grade_level",
+    "requested_roles",
+    "status",
+    "decision_reason",
+    "decided_by",
+    "decided_at",
+    "project_id",
+    "version",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "workspace_id": "VARCHAR(36)",
+    "proposer_id": "VARCHAR(36)",
+    "title": "VARCHAR(255)",
+    "subject": "VARCHAR(32)",
+    "grade_level": "VARCHAR(32)",
+    "requested_roles": "VARCHAR(128)",
+    "status": "VARCHAR(16)",
+    "decision_reason": "TEXT",
+    "decided_by": "VARCHAR(36)",
+    "decided_at": "TIMESTAMP(6)",
+    "project_id": "VARCHAR(36)",
+    "version": "BIGINT",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "workspace_id",
+    "proposer_id",
+    "title",
+    "subject",
+    "requested_roles",
+    "status",
+    "version",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 1,
+   "since": "V28"
+  },
+  "project_members": {
+   "columns": [
+    "id",
+    "project_id",
+    "user_id",
+    "role",
+    "status",
+    "revoked_by",
+    "revoked_at",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "project_id": "VARCHAR(36)",
+    "user_id": "VARCHAR(36)",
+    "role": "VARCHAR(16)",
+    "status": "VARCHAR(16)",
+    "revoked_by": "VARCHAR(36)",
+    "revoked_at": "TIMESTAMP(6)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "project_id",
+    "user_id",
+    "role",
+    "status",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [
+    "project_id, user_id"
+   ],
+   "checks": 2,
+   "since": "V28"
+  },
+  "project_join_requests": {
+   "columns": [
+    "id",
+    "project_id",
+    "user_id",
+    "role",
+    "status",
+    "reason",
+    "decided_by",
+    "decided_at",
+    "version",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "project_id": "VARCHAR(36)",
+    "user_id": "VARCHAR(36)",
+    "role": "VARCHAR(16)",
+    "status": "VARCHAR(16)",
+    "reason": "TEXT",
+    "decided_by": "VARCHAR(36)",
+    "decided_at": "TIMESTAMP(6)",
+    "version": "BIGINT",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "project_id",
+    "user_id",
+    "role",
+    "status",
+    "version",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 2,
+   "since": "V28"
+  },
+  "edit_leases": {
+   "columns": [
+    "id",
+    "resource_type",
+    "resource_id",
+    "holder_id",
+    "acquired_at",
+    "renewed_at",
+    "expires_at",
+    "released_by",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "resource_type": "VARCHAR(16)",
+    "resource_id": "VARCHAR(36)",
+    "holder_id": "VARCHAR(36)",
+    "acquired_at": "TIMESTAMP(6)",
+    "renewed_at": "TIMESTAMP(6)",
+    "expires_at": "TIMESTAMP(6)",
+    "released_by": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "resource_type",
+    "resource_id",
+    "holder_id",
+    "acquired_at",
+    "renewed_at",
+    "expires_at",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [
+    "resource_type, resource_id"
+   ],
+   "checks": 1,
+   "since": "V28"
+  },
+  "contribution_events": {
+   "columns": [
+    "id",
+    "project_id",
+    "actor_id",
+    "project_role",
+    "event_type",
+    "target_id",
+    "occurred_at",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "project_id": "VARCHAR(36)",
+    "actor_id": "VARCHAR(36)",
+    "project_role": "VARCHAR(16)",
+    "event_type": "VARCHAR(32)",
+    "target_id": "VARCHAR(36)",
+    "occurred_at": "TIMESTAMP(6)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "project_id",
+    "actor_id",
+    "project_role",
+    "event_type",
+    "occurred_at",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 1,
+   "since": "V28"
+  },
+  "ai_provider_settings": {
+   "columns": [
+    "id",
+    "allowed_ai_providers",
+    "allowed_models",
+    "allowed_voices",
+    "monthly_budget_usd",
+    "per_clip_cap_usd",
+    "revision",
+    "updated_by",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "allowed_ai_providers": "TEXT",
+    "allowed_models": "TEXT",
+    "allowed_voices": "TEXT",
+    "monthly_budget_usd": "NUMERIC(10,2)",
+    "per_clip_cap_usd": "NUMERIC(10,2)",
+    "revision": "INTEGER",
+    "updated_by": "VARCHAR(36)",
+    "created_at": "TIMESTAMP(6)",
+    "updated_at": "TIMESTAMP(6)"
+   },
+   "notnull": [
+    "id",
+    "allowed_ai_providers",
+    "allowed_models",
+    "allowed_voices",
+    "monthly_budget_usd",
+    "per_clip_cap_usd",
+    "revision",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 1,
+   "since": "V28"
+  },
+  "google_identities": {
+   "columns": [
+    "id",
+    "user_id",
+    "whitelist_id",
+    "google_subject",
+    "email",
+    "linked_at",
+    "last_login_at",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "UUID",
+    "user_id": "UUID",
+    "whitelist_id": "UUID",
+    "google_subject": "VARCHAR(255)",
+    "email": "VARCHAR(254)",
+    "linked_at": "TIMESTAMP",
+    "last_login_at": "TIMESTAMP",
+    "created_at": "TIMESTAMP",
+    "updated_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "user_id",
+    "whitelist_id",
+    "google_subject",
+    "email",
+    "linked_at",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "user_id -> users",
+    "whitelist_id -> google_login_whitelist"
+   ],
+   "unique": [
+    "email",
+    "google_subject",
+    "user_id",
+    "whitelist_id"
+   ],
+   "checks": 0,
+   "since": "01_expand.sql"
+  },
+  "google_login_whitelist": {
+   "columns": [
+    "id",
+    "email",
+    "status",
+    "created_by",
+    "updated_by",
+    "created_at",
+    "updated_at",
+    "revoked_at",
+    "version",
+    "grant_revision"
+   ],
+   "types": {
+    "id": "UUID",
+    "email": "VARCHAR(254)",
+    "status": "VARCHAR(16)",
+    "created_by": "VARCHAR(255)",
+    "updated_by": "VARCHAR(255)",
+    "created_at": "TIMESTAMP",
+    "updated_at": "TIMESTAMP",
+    "revoked_at": "TIMESTAMP",
+    "version": "BIGINT",
+    "grant_revision": "BIGINT"
+   },
+   "notnull": [
+    "id",
+    "email",
+    "status",
+    "created_by",
+    "updated_by",
+    "created_at",
+    "updated_at",
+    "version",
+    "grant_revision"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [
+    "email"
+   ],
+   "checks": 2,
+   "since": "01_expand.sql"
+  },
+  "google_auth_challenges": {
+   "columns": [
+    "id",
+    "nonce_hash",
+    "secret_hash",
+    "purpose",
+    "user_id",
+    "auth_version",
+    "expires_at",
+    "consumed_at",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "UUID",
+    "nonce_hash": "VARCHAR(64)",
+    "secret_hash": "VARCHAR(64)",
+    "purpose": "VARCHAR(16)",
+    "user_id": "VARCHAR(255)",
+    "auth_version": "BIGINT",
+    "expires_at": "TIMESTAMP",
+    "consumed_at": "TIMESTAMP",
+    "created_at": "TIMESTAMP",
+    "updated_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "nonce_hash",
+    "secret_hash",
+    "purpose",
+    "expires_at",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 2,
+   "since": "01_expand.sql"
+  },
+  "account_security_audit": {
+   "columns": [
+    "id",
+    "actor_id",
+    "user_id",
+    "action",
+    "old_role",
+    "new_role",
+    "old_status",
+    "new_status",
+    "created_at"
+   ],
+   "types": {
+    "id": "BIGSERIAL",
+    "actor_id": "VARCHAR(255)",
+    "user_id": "VARCHAR(255)",
+    "action": "VARCHAR(32)",
+    "old_role": "VARCHAR(16)",
+    "new_role": "VARCHAR(16)",
+    "old_status": "VARCHAR(16)",
+    "new_status": "VARCHAR(16)",
+    "created_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "actor_id",
+    "user_id",
+    "action",
+    "created_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 0,
+   "since": "01_expand_roles_and_notifications.sql"
+  },
+  "notification_outbox": {
+   "columns": [
+    "id",
+    "whitelist_id",
+    "grant_revision",
+    "event_type",
+    "template_version",
+    "recipient",
+    "provider",
+    "status",
+    "attempt_count",
+    "next_attempt_at",
+    "lease_until",
+    "claim_token",
+    "provider_message_id",
+    "error_code",
+    "created_at",
+    "updated_at",
+    "accepted_at",
+    "resend_day",
+    "resend_count"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "whitelist_id": "UUID",
+    "grant_revision": "BIGINT",
+    "event_type": "VARCHAR(32)",
+    "template_version": "INTEGER",
+    "recipient": "VARCHAR(254)",
+    "provider": "VARCHAR(16)",
+    "status": "VARCHAR(16)",
+    "attempt_count": "INTEGER",
+    "next_attempt_at": "TIMESTAMP",
+    "lease_until": "TIMESTAMP",
+    "claim_token": "VARCHAR(36)",
+    "provider_message_id": "VARCHAR(255)",
+    "error_code": "VARCHAR(64)",
+    "created_at": "TIMESTAMP",
+    "updated_at": "TIMESTAMP",
+    "accepted_at": "TIMESTAMP",
+    "resend_day": "DATE",
+    "resend_count": "INTEGER"
+   },
+   "notnull": [
+    "id",
+    "whitelist_id",
+    "grant_revision",
+    "event_type",
+    "template_version",
+    "recipient",
+    "provider",
+    "status",
+    "attempt_count",
+    "next_attempt_at",
+    "created_at",
+    "updated_at",
+    "resend_count"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "whitelist_id -> google_login_whitelist"
+   ],
+   "unique": [
+    "whitelist_id,grant_revision,event_type"
+   ],
+   "checks": 2,
+   "since": "01_expand_roles_and_notifications.sql"
+  },
+  "notification_audit": {
+   "columns": [
+    "id",
+    "event_id",
+    "actor_id",
+    "action",
+    "created_at"
+   ],
+   "types": {
+    "id": "BIGSERIAL",
+    "event_id": "VARCHAR(36)",
+    "actor_id": "VARCHAR(255)",
+    "action": "VARCHAR(32)",
+    "created_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "event_id",
+    "actor_id",
+    "action",
+    "created_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 0,
+   "since": "01_expand_roles_and_notifications.sql"
+  }
+ },
+ "indexes": [
+  {
+   "name": "idx_clip_projects_workspace",
+   "table": "clip_projects",
+   "unique": false,
+   "columns": "workspace_id, created_at DESC",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_clip_projects_owner",
+   "table": "clip_projects",
+   "unique": false,
+   "columns": "owner_id, created_at DESC",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_clip_projects_script_status",
+   "table": "clip_projects",
+   "unique": false,
+   "columns": "script_status",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_script_versions_project",
+   "table": "script_versions",
+   "unique": false,
+   "columns": "project_id, version_no DESC",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_scenes_version",
+   "table": "scenes",
+   "unique": false,
+   "columns": "version_id, order_no",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_feedback_project",
+   "table": "feedback_comments",
+   "unique": false,
+   "columns": "project_id, timestamp_sec",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_feedback_scene",
+   "table": "feedback_comments",
+   "unique": false,
+   "columns": "scene_id",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_render_jobs_project",
+   "table": "render_jobs",
+   "unique": false,
+   "columns": "project_id, created_at DESC",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_render_jobs_external",
+   "table": "render_jobs",
+   "unique": false,
+   "columns": "external_job_id",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_publish_project",
+   "table": "publish_records",
+   "unique": false,
+   "columns": "project_id, created_at DESC",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "idx_status_histories_project",
+   "table": "status_histories",
+   "unique": false,
+   "columns": "project_id, created_at DESC",
+   "where": "",
+   "since": "V1"
+  },
+  {
+   "name": "uk_workspace_invitation_token",
+   "table": "workspace_members",
+   "unique": true,
+   "columns": "invitation_token_hash",
+   "where": "WHERE invitation_token_hash IS NOT NULL",
+   "since": "V9"
+  },
+  {
+   "name": "idx_status_history_target",
+   "table": "status_histories",
+   "unique": false,
+   "columns": "target_type,target_id,created_at",
+   "where": "",
+   "since": "V11"
+  },
+  {
+   "name": "idx_ai_request_requester_created",
+   "table": "ai_requests",
+   "unique": false,
+   "columns": "requester_id,created_at",
+   "where": "",
+   "since": "V12"
+  },
+  {
+   "name": "idx_ai_usage_created_model_user",
+   "table": "ai_requests",
+   "unique": false,
+   "columns": "created_at, model, requester_id",
+   "where": "",
+   "since": "V18"
+  },
+  {
+   "name": "idx_compositions_project",
+   "table": "compositions",
+   "unique": false,
+   "columns": "project_id",
+   "where": "",
+   "since": "V19"
+  },
+  {
+   "name": "idx_render_jobs_composition",
+   "table": "render_jobs",
+   "unique": false,
+   "columns": "composition_id",
+   "where": "",
+   "since": "V19"
+  },
+  {
+   "name": "idx_feedback_comments_parent",
+   "table": "feedback_comments",
+   "unique": false,
+   "columns": "parent_id",
+   "where": "",
+   "since": "V20"
+  },
+  {
+   "name": "idx_feedback_comments_clip",
+   "table": "feedback_comments",
+   "unique": false,
+   "columns": "clip_id",
+   "where": "",
+   "since": "V20"
+  },
+  {
+   "name": "idx_clip_projects_workspace",
+   "table": "clip_projects",
+   "unique": false,
+   "columns": "workspace_id, created_at DESC",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_clip_projects_owner",
+   "table": "clip_projects",
+   "unique": false,
+   "columns": "owner_id, created_at DESC",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_clip_projects_script_status",
+   "table": "clip_projects",
+   "unique": false,
+   "columns": "script_status",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_clip_projects_video_status",
+   "table": "clip_projects",
+   "unique": false,
+   "columns": "video_status",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_script_versions_project",
+   "table": "script_versions",
+   "unique": false,
+   "columns": "project_id, version_no DESC",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_scenes_version",
+   "table": "scenes",
+   "unique": false,
+   "columns": "version_id, order_no",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_feedback_project",
+   "table": "feedback_comments",
+   "unique": false,
+   "columns": "project_id, timestamp_sec",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_feedback_scene",
+   "table": "feedback_comments",
+   "unique": false,
+   "columns": "scene_id",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_render_jobs_project",
+   "table": "render_jobs",
+   "unique": false,
+   "columns": "project_id, created_at DESC",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_render_jobs_external",
+   "table": "render_jobs",
+   "unique": false,
+   "columns": "external_job_id",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_publish_project",
+   "table": "publish_records",
+   "unique": false,
+   "columns": "project_id, created_at DESC",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_status_histories_project",
+   "table": "status_histories",
+   "unique": false,
+   "columns": "project_id, created_at DESC",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "idx_workspace_members_user",
+   "table": "workspace_members",
+   "unique": false,
+   "columns": "user_id",
+   "where": "",
+   "since": "V21"
+  },
+  {
+   "name": "stem_evidence_brief_idx",
+   "table": "stem_evidence",
+   "unique": false,
+   "columns": "brief_id",
+   "where": "",
+   "since": "V24"
+  },
+  {
+   "name": "stem_assessments_version_idx",
+   "table": "stem_assessments",
+   "unique": false,
+   "columns": "version_id",
+   "where": "",
+   "since": "V24"
+  },
+  {
+   "name": "stem_p5_job_unique",
+   "table": "stem_p5_snapshots",
+   "unique": true,
+   "columns": "job_id",
+   "where": "WHERE stage = 'RENDER_INPUT'",
+   "since": "V25"
+  },
+  {
+   "name": "stem_p5_clip_unique",
+   "table": "stem_p5_snapshots",
+   "unique": true,
+   "columns": "clip_id",
+   "where": "WHERE stage = 'CLIP'",
+   "since": "V25"
+  },
+  {
+   "name": "stem_p5_publication_unique",
+   "table": "stem_p5_snapshots",
+   "unique": true,
+   "columns": "publication_id",
+   "where": "WHERE stage = 'PUBLICATION'",
+   "since": "V25"
+  },
+  {
+   "name": "stem_p5_decision_unique",
+   "table": "stem_p5_snapshots",
+   "unique": true,
+   "columns": "decision_id",
+   "where": "WHERE stage = 'APPROVAL'",
+   "since": "V25"
+  },
+  {
+   "name": "stem_p5_target_idx",
+   "table": "stem_p5_snapshots",
+   "unique": false,
+   "columns": "project_id, version_id, stage",
+   "where": "",
+   "since": "V25"
+  },
+  {
+   "name": "idx_youtube_channel_conn_workspace_id",
+   "table": "youtube_channel_connections",
+   "unique": false,
+   "columns": "workspace_id",
+   "where": "",
+   "since": "V27"
+  },
+  {
+   "name": "idx_project_proposals_workspace_status",
+   "table": "project_proposals",
+   "unique": false,
+   "columns": "workspace_id, status",
+   "where": "",
+   "since": "V28"
+  },
+  {
+   "name": "idx_project_members_user",
+   "table": "project_members",
+   "unique": false,
+   "columns": "user_id",
+   "where": "",
+   "since": "V28"
+  },
+  {
+   "name": "idx_join_requests_project_status",
+   "table": "project_join_requests",
+   "unique": false,
+   "columns": "project_id, status",
+   "where": "",
+   "since": "V28"
+  },
+  {
+   "name": "idx_contribution_events_project",
+   "table": "contribution_events",
+   "unique": false,
+   "columns": "project_id, occurred_at",
+   "where": "",
+   "since": "V28"
+  },
+  {
+   "name": "idx_ai_requests_project",
+   "table": "ai_requests",
+   "unique": false,
+   "columns": "project_id",
+   "where": "",
+   "since": "V28"
+  },
+  {
+   "name": "uk_users_username",
+   "table": "users",
+   "unique": true,
+   "columns": "username",
+   "where": "",
+   "since": "01_expand.sql"
+  },
+  {
+   "name": "idx_google_challenges_expiry",
+   "table": "google_auth_challenges",
+   "unique": false,
+   "columns": "expires_at",
+   "where": "",
+   "since": "01_expand.sql"
+  },
+  {
+   "name": "idx_outbox_due",
+   "table": "notification_outbox",
+   "unique": false,
+   "columns": "status,next_attempt_at",
+   "where": "",
+   "since": "01_expand_roles_and_notifications.sql"
+  },
+  {
+   "name": "idx_outbox_whitelist",
+   "table": "notification_outbox",
+   "unique": false,
+   "columns": "whitelist_id,created_at DESC",
+   "where": "",
+   "since": "01_expand_roles_and_notifications.sql"
+  }
+ ]
+}

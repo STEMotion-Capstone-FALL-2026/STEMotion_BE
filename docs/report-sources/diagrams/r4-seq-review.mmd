@@ -1,0 +1,41 @@
+sequenceDiagram
+  actor W as Writer
+  actor R as Reviewer
+  participant SC as ScriptController
+  participant WA as WorkspaceAccess
+  participant SS as ScriptService
+  participant DB as PostgreSQL
+  participant RG as ReviewIndependenceGuard
+  participant ST as StemService
+  W->>SC: POST /scripts/{id}/submit-review
+  SC->>SS: submitForReview(id, user)
+  SS->>DB: lockOrThrow(id): SELECT … FOR UPDATE, workspace ACTIVE
+  SS->>WA: requireProjectRole(id, user, WRITER)
+  SS->>ST: submission(project, version)
+  alt no scene (BR-08) or a STRICT check fails (BR-ST01 to ST07, ST09)
+    ST-->>W: 400 STEM_INVALID_FIELD with the findings
+  else checks pass
+    SS->>SS: freeze the version, status IN_REVIEW (BR-06)
+    SS-->>W: 200 ScriptResponse
+  end
+  R->>SC: POST /scripts/{id}/approve or /request-changes
+  SC->>WA: hasProjectRole(id, user, REVIEWER)
+  SC->>SS: approve or requestChanges(id, request, user)
+  SS->>DB: lockOrThrow(id): SELECT … FOR UPDATE (lock timeout 5 s)
+  Note over SS,DB: Lock order: project, script version, workspace, composition, render job
+  alt the lock is not free within 5 s
+    SS-->>R: 409 PROJECT_BUSY, nothing changes
+  else workspace INACTIVE or ARCHIVED (BR-16)
+    SS-->>R: 409 WORKSPACE_READ_ONLY
+  else Admin without a Reviewer seat (D-ADM)
+    WA-->>R: 403
+  else the reviewer wrote or submitted this script, any role, Admin included (BR-30)
+    SS->>RG: requireIndependentScriptReviewer(project, reviewer)
+    RG-->>R: 403 SELF_REVIEW_FORBIDDEN
+  else request changes without a reason (BR-07)
+    SS-->>R: 400 REVIEW_REASON_REQUIRED
+  else valid decision
+    SS->>ST: prepare(review), then finish(decision)
+    SS->>SS: APPROVED with composition revision 1, or CHANGE_REQUESTED with a new draft
+    SS-->>R: 200 ScriptResponse
+  end

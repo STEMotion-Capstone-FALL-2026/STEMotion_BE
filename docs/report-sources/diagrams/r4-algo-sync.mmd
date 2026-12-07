@@ -1,0 +1,15 @@
+flowchart TB
+  a([Start: script scenes, fps, voice]) --> b{More scenes?}
+  b -- no --> z([Return the scenes with new durations])
+  b -- yes --> c{Scene has narration?}
+  c -- no --> b
+  c -- yes --> d[key = hash of the text and voice settings]
+  d --> e{Audio for key in the cache?}
+  e -- no --> f[Call the TTS provider, store tts_key.mp3]
+  f --> g{Audio produced?}
+  g -- no --> x([Stop: error, TTS did not produce audio])
+  e -- yes --> h
+  g -- yes --> h[speech = measured audio length in seconds]
+  h --> i[target = max of 2.5 and speech + 0.6]
+  i --> j[durationInFrames = round of target times fps]
+  j --> b

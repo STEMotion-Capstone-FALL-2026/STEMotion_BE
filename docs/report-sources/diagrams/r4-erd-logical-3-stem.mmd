@@ -1,0 +1,192 @@
+erDiagram
+  STEM_CATALOG {
+    varchar(36) id PK
+    varchar(30) kind
+    varchar(128) logical_key
+    integer version_no
+    integer revision
+    varchar(36) parent_id FK
+    varchar(36) source_id FK
+    varchar(20) status
+    jsonb data
+  }
+  STEM_SETTINGS {
+    uuid workspace_id PK, FK
+    integer revision
+    varchar(12) mode
+    jsonb policy_ids
+    varchar(36) default_policy_id FK
+    jsonb legacy_modes
+  }
+  STEM_BRIEFS {
+    varchar(36) id PK
+    uuid version_id FK, UK
+    integer revision
+    varchar(20) status
+    varchar(30) readiness
+    jsonb payload
+    varchar(36) policy_id FK
+    varchar(36) topic_id FK
+    varchar(36) copied_from FK
+  }
+  STEM_EVIDENCE {
+    varchar(36) id PK
+    varchar(36) brief_id FK
+    uuid scene_id FK
+    varchar(128) original_scene_id
+    varchar(128) task_key
+    varchar(128) objective_key
+    varchar(1) component
+    boolean retired
+    text explanation
+    varchar(36) copied_from
+    varchar(20) status
+  }
+  STEM_VALIDATION_RUNS {
+    varchar(36) id PK
+    varchar(36) brief_id FK
+    varchar(10) phase
+    integer brief_revision
+    integer script_revision
+    integer mode_revision
+    jsonb findings
+    timestamp created_at
+  }
+  STEM_VALIDATION_LIMITS {
+    uuid actor_id PK, FK
+    uuid version_id PK, FK
+    bigint bucket
+    integer requests
+  }
+  STEM_ASSESSMENTS {
+    varchar(36) id PK
+    uuid version_id FK
+    varchar(36) brief_id FK
+    uuid decision_id FK, UK
+    uuid actor_id FK
+    varchar(10) phase
+    integer brief_revision
+    integer script_revision
+    integer mode_revision
+    integer composition_revision
+    jsonb payload
+    varchar(20) verification_status
+    varchar(30) freshness
+  }
+  STEM_RECEIPTS {
+    uuid actor_id PK, FK
+    varchar(30) operation PK
+    varchar(128) target
+    varchar(128) request_key PK
+    varchar(64) request_digest
+    jsonb response
+    timestamp expires_at
+  }
+  STEM_AUDIT {
+    varchar(36) id PK
+    uuid actor_id FK
+    varchar(128) target
+    varchar(50) event
+    jsonb payload
+    timestamp created_at
+  }
+  STEM_P5_SNAPSHOTS {
+    varchar(36) id PK
+    varchar(20) stage
+    uuid project_id FK
+    uuid version_id FK
+    uuid workspace_id FK
+    uuid actor_id FK
+    uuid composition_id FK
+    integer composition_revision
+    uuid job_id FK, UK
+    uuid clip_id FK, UK
+    uuid publication_id FK, UK
+    uuid decision_id FK, UK
+    varchar(36) assessment_id FK
+    varchar(36) parent_id FK
+    varchar(36) approval_id FK
+    varchar(64) semantic_hash
+    varchar(64) contract_hash
+    varchar(64) input_hash
+    varchar(12) classification
+    varchar(24) assurance
+    jsonb payload
+    jsonb frozen_input
+    varchar(64) dedupe_key UK
+    timestamp created_at
+  }
+  STEM_P5_COMPATIBILITY {
+    varchar(36) id PK
+    varchar(36) approval_id FK
+    varchar(36) before_id FK
+    varchar(36) after_id FK
+    varchar(128) proof_version
+    varchar(16) result
+    jsonb proof
+    timestamp created_at
+  }
+  WORKSPACES {
+    varchar(36) id PK
+  }
+  SCRIPT_VERSIONS {
+    varchar(36) id PK
+  }
+  SCENES {
+    varchar(36) id PK
+  }
+  USERS {
+    varchar(36) id PK
+  }
+  STATUS_HISTORIES {
+    varchar(36) id PK
+  }
+  CLIPS {
+    uuid id PK
+  }
+  COMPOSITIONS {
+    uuid id PK
+  }
+  RENDER_JOBS {
+    varchar(36) id PK
+  }
+  CLIP_PROJECTS {
+    varchar(36) id PK
+  }
+  PUBLICATIONS {
+    uuid id PK
+  }
+  CLIPS |o--o| STEM_P5_SNAPSHOTS : "clip_id"
+  CLIP_PROJECTS ||--o{ STEM_P5_SNAPSHOTS : "project_id"
+  COMPOSITIONS |o--o{ STEM_P5_SNAPSHOTS : "composition_id"
+  PUBLICATIONS |o--o| STEM_P5_SNAPSHOTS : "publication_id"
+  RENDER_JOBS |o--o| STEM_P5_SNAPSHOTS : "job_id"
+  SCENES |o--o{ STEM_EVIDENCE : "scene_id"
+  SCRIPT_VERSIONS |o--o{ STEM_VALIDATION_LIMITS : "version_id"
+  SCRIPT_VERSIONS ||--o{ STEM_ASSESSMENTS : "version_id"
+  SCRIPT_VERSIONS ||--o{ STEM_P5_SNAPSHOTS : "version_id"
+  SCRIPT_VERSIONS ||--o| STEM_BRIEFS : "version_id"
+  STATUS_HISTORIES |o--o| STEM_P5_SNAPSHOTS : "decision_id"
+  STATUS_HISTORIES ||--o| STEM_ASSESSMENTS : "decision_id"
+  STEM_ASSESSMENTS |o--o{ STEM_P5_SNAPSHOTS : "assessment_id"
+  STEM_BRIEFS |o--o{ STEM_BRIEFS : "copied_from"
+  STEM_BRIEFS ||--o{ STEM_ASSESSMENTS : "brief_id"
+  STEM_BRIEFS ||--o{ STEM_EVIDENCE : "brief_id"
+  STEM_BRIEFS ||--o{ STEM_VALIDATION_RUNS : "brief_id"
+  STEM_CATALOG |o--o{ STEM_BRIEFS : "policy_id"
+  STEM_CATALOG |o--o{ STEM_BRIEFS : "topic_id"
+  STEM_CATALOG |o--o{ STEM_CATALOG : "parent_id"
+  STEM_CATALOG |o--o{ STEM_CATALOG : "source_id"
+  STEM_CATALOG |o--o{ STEM_SETTINGS : "default_policy_id"
+  STEM_P5_SNAPSHOTS |o--o{ STEM_P5_SNAPSHOTS : "approval_id"
+  STEM_P5_SNAPSHOTS |o--o{ STEM_P5_SNAPSHOTS : "parent_id"
+  STEM_P5_SNAPSHOTS ||--o{ STEM_P5_COMPATIBILITY : "after_id"
+  STEM_P5_SNAPSHOTS ||--o{ STEM_P5_COMPATIBILITY : "approval_id"
+  STEM_P5_SNAPSHOTS ||--o{ STEM_P5_COMPATIBILITY : "before_id"
+  USERS |o--o{ STEM_AUDIT : "actor_id"
+  USERS |o--o{ STEM_P5_SNAPSHOTS : "actor_id"
+  USERS |o--o{ STEM_RECEIPTS : "actor_id"
+  USERS |o--o{ STEM_VALIDATION_LIMITS : "actor_id"
+  USERS ||--o{ STEM_ASSESSMENTS : "actor_id"
+  WORKSPACES ||--o{ STEM_P5_SNAPSHOTS : "workspace_id"
+  WORKSPACES ||--o{ STEM_SETTINGS : "workspace_id"

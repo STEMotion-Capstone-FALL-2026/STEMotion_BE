@@ -1,0 +1,17 @@
+stateDiagram-v2
+  direction TB
+  [*] --> NOT_RENDERED: script approved
+  NOT_RENDERED --> RENDERING: Producer starts a render [BR-09, BR-ST12]
+  RENDERING --> IN_QA: render completed (callback)
+  RENDERING --> NOT_RENDERED: render failed after retries
+  IN_QA --> APPROVED: Reviewer approves [BR-13, BR-08 QA passes, BR-30 not by its producer]
+  IN_QA --> NOT_RENDERED: Reviewer sends back [BR-07]
+  APPROVED --> NOT_RENDERED: Reviewer sends back [BR-07, unpublished, no render running]
+  APPROVED --> PUBLISHED: Producer publishes [BR-ST14, BR-14]
+  PUBLISHED --> WITHDRAWN: Reviewer, Leader or Admin withdraws with a reason [BR-14]
+  PUBLISHED --> [*]
+  WITHDRAWN --> [*]
+  note right of WITHDRAWN
+    final: never rendered, approved
+    or published again (409)
+  end note

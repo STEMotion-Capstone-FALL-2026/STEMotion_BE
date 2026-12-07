@@ -1,0 +1,13 @@
+stateDiagram-v2
+  direction TB
+  [*] --> ACTIVE: Admin creates the workspace
+  ACTIVE --> INACTIVE: Admin pauses with a reason [BR-16, no render running]
+  INACTIVE --> ACTIVE: Admin reactivates (no reason needed)
+  ACTIVE --> ARCHIVED: Admin archives with a reason [BR-16, no render running]
+  INACTIVE --> ARCHIVED: Admin archives with a reason [BR-16, no render running]
+  ARCHIVED --> ACTIVE: Admin reactivates with a reason
+  note right of ARCHIVED
+    read-only, member seats frozen;
+    ARCHIVED to INACTIVE refused (409);
+    never deleted (405, ON DELETE RESTRICT)
+  end note
