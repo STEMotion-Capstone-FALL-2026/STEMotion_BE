@@ -63,6 +63,8 @@ class StemArtifactP5Test {
         });
     }
     String path(String action){return "/scripts/"+project+"/"+action;}
+    /** The composition carries captions synced from the voice, as submit-video-review requires, then goes to review. */
+    HttpResponse<String> submitVideo()throws Exception{com.stemotion.support.NarrationSyncFixture.captionsInPlace(context,project,producerId);return call("POST",path("submit-video-review"),Map.of(),producer);}
     static JsonNode node(HttpResponse<String> r)throws Exception{JsonNode n=JSON.readTree(r.body());return n.has("data")?n.get("data"):n;}
     static String login(String u,String p)throws Exception{var r=call("POST","/auth/login",Map.of("username",u,"password",p),null);assertThat(r.statusCode()).isEqualTo(200);return node(r).path("accessToken").asText();}
     static HttpResponse<String> call(String method,String path,Object body,String token)throws Exception{
@@ -82,7 +84,7 @@ class StemArtifactP5Test {
         var done=callback(job,withManifest?manifest(job):null,"https://example.invalid/"+project+".mp4");assertThat(done.statusCode()).as(done.body()).isEqualTo(200);return job;
     }
     String compositionApproved()throws Exception{
-        var submit=call("POST",path("submit-video-review"),Map.of(),producer);assertThat(submit.statusCode()).as(submit.body()).isEqualTo(200);
+        var submit=submitVideo();assertThat(submit.statusCode()).as(submit.body()).isEqualTo(200);
         var approve=call("POST",path("approve-video"),Map.of("note","TEST_ONLY workflow, not expert approval"),reviewer);assertThat(approve.statusCode()).as(approve.body()).isEqualTo(204);
         return db.queryForObject("select id from render_jobs where project_id=?",String.class,project);
     }
@@ -137,7 +139,7 @@ class StemArtifactP5Test {
     }
     @Test void G05bFailingCompositionIsNeverApproved()throws Exception{
         db.update("update scenes set duration_in_frames=1 where version_id=?",version);
-        var submit=call("POST",path("submit-video-review"),Map.of(),producer);assertThat(submit.statusCode()).as(submit.body()).isEqualTo(200);
+        var submit=submitVideo();assertThat(submit.statusCode()).as(submit.body()).isEqualTo(200);
         var approve=call("POST",path("approve-video"),Map.of("note","TEST_ONLY"),reviewer);assertThat(approve.statusCode()).as(approve.body()).isEqualTo(400);
         assertThat(approve.body()).contains("QA_FAILED").contains("\"findings\"");
         assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("IN_QA");
@@ -147,8 +149,19 @@ class StemArtifactP5Test {
         var back=call("POST",path("send-back"),Map.of("note","TEST_ONLY clip quá ngắn"),reviewer);assertThat(back.statusCode()).as(back.body()).isIn(200,204);
         assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("NOT_RENDERED");
     }
+    @Test void NarrationIsSyncedBeforeVideoReview()throws Exception{
+        // Without synced narration the reviewer's web player has no captions: the producer is told which scenes.
+        var refused=call("POST",path("submit-video-review"),Map.of(),producer);assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
+        assertThat(refused.body()).contains("NARRATION_NOT_SYNCED").contains("\"scenes\":[1,2]");
+        assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("NOT_RENDERED");
+        assertThat(count("SUBMISSION")).isZero();
+        // After the real sync path (a measured composition revision with captionWords) the clip goes to review.
+        com.stemotion.support.NarrationSyncFixture.sync(context,project,producerId);
+        var sent=call("POST",path("submit-video-review"),Map.of(),producer);assertThat(sent.statusCode()).as(sent.body()).isEqualTo(200);
+        assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("IN_QA");
+    }
     @Test void B04SendBackDoesNotRequireStemPass()throws Exception{
-        assertThat(call("POST",path("submit-video-review"),Map.of(),producer).statusCode()).isEqualTo(200);
+        assertThat(submitVideo().statusCode()).isEqualTo(200);
         assertThat(call("POST",path("send-back"),Map.of("note","TEST_ONLY needs work"),reviewer).statusCode()).isEqualTo(204);
         assertThat(count("APPROVAL")).isZero();assertThat(count("SUBMISSION")).isEqualTo(1);
     }
@@ -158,7 +171,7 @@ class StemArtifactP5Test {
         assertThat(db.queryForObject("select count(*) from pg_class where relname in ('stem_p5_snapshots','stem_p5_compatibility') and relrowsecurity",Integer.class)).isEqualTo(2);
     }
     @Test void AdminWithoutReviewerSeatCannotAttachVideoAssessment()throws Exception{
-        assertThat(call("POST",path("submit-video-review"),Map.of(),producer).statusCode()).isEqualTo(200);
+        assertThat(submitVideo().statusCode()).isEqualTo(200);
         String brief=UUID.randomUUID().toString();db.update("insert into stem_briefs(id,version_id,payload) values(?,?,?::jsonb)",brief,version,JSON.writeValueAsString(com.stemotion.domain.stem.StemDtos.empty()));
         var assessment=Map.of("expectedBriefRevision",0,"expectedScriptRevision",0,"expectedModeRevision",0,"expectedCompositionRevision",1,"criteria",List.of(Map.of("key","TEST_ONLY","judgment","NOT_ASSESSED","rationale","TEST_ONLY not expert feedback","evidenceIds",List.of())),"idempotencyKey","p5-"+UUID.randomUUID());
         var r=call("POST",path("approve-video"),Map.of("note","TEST_ONLY","stemAssessment",assessment),admin);assertThat(r.statusCode()).isEqualTo(403);assertThat(count("APPROVAL")).isZero();assertThat(count("RENDER_INPUT")).isZero();
@@ -169,7 +182,7 @@ class StemArtifactP5Test {
         a.putArray("criteria").add(JSON.createObjectNode().put("key","TEST_ONLY").put("judgment","NOT_ASSESSED").put("rationale","TEST_ONLY not expert review").set("evidenceIds",JSON.createArrayNode()));return a;
     }
     @Test void ConcurrentKeyedApproveCreatesOneDecisionAssessmentSnapshotAndJob()throws Exception{
-        call("POST",path("submit-video-review"),Map.of(),producer);JsonNode a=assessment();var body=Map.of("note","TEST_ONLY","stemAssessment",a);
+        submitVideo();JsonNode a=assessment();var body=Map.of("note","TEST_ONLY","stemAssessment",a);
         var first=java.util.concurrent.CompletableFuture.supplyAsync(()->{try{return call("POST",path("approve-video"),body,reviewer).statusCode();}catch(Exception e){throw new RuntimeException(e);}});
         var second=java.util.concurrent.CompletableFuture.supplyAsync(()->{try{return call("POST",path("approve-video"),body,reviewer).statusCode();}catch(Exception e){throw new RuntimeException(e);}});
         assertThat(first.get()).isEqualTo(204);assertThat(second.get()).isEqualTo(204);assertThat(count("APPROVAL")).isEqualTo(1);assertThat(count("RENDER_INPUT")).isEqualTo(1);
@@ -177,7 +190,7 @@ class StemArtifactP5Test {
         assertThat(call("POST",path("approve-video"),Map.of("note","TEST_ONLY changed","stemAssessment",a),reviewer).statusCode()).isEqualTo(409);
     }
     @Test void G06ModeChangeBetweenLoadAndVideoApprovalRollsBackAllWrites()throws Exception{
-        call("POST",path("submit-video-review"),Map.of(),producer);JsonNode a=assessment();
+        submitVideo();JsonNode a=assessment();
         var settings=Map.of("baseRevision",0,"mode","ADVISORY","policyVersionIds",List.of(),"idempotencyKey","p5-"+UUID.randomUUID());
         assertThat(call("PUT","/workspaces/"+workspace+"/stem-settings",settings,admin).statusCode()).isEqualTo(200);
         assertThat(call("POST",path("approve-video"),Map.of("note","TEST_ONLY","stemAssessment",a),reviewer).statusCode()).isEqualTo(409);assertThat(count("APPROVAL")).isZero();assertThat(count("RENDER_INPUT")).isZero();

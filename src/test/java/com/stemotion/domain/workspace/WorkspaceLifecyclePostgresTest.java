@@ -160,6 +160,8 @@ class WorkspaceLifecyclePostgresTest {
         Composition composition = Composition.builder().revision(1).build();
         composition.setId(UUID.randomUUID().toString());
         when(compositions.ensure(any(), any(), anyString())).thenReturn(composition);
+        // The submitted composition has no narrated scenes, so it needs no synced captions.
+        when(compositions.renderInput(any())).thenReturn(new CompositionService.RenderInput(composition, 1, List.of()));
         ClipArtifactService artifacts = mock(ClipArtifactService.class);
         when(artifacts.findCurrent(any(), anyString())).thenReturn(Optional.empty());
         feedback = new FeedbackService(comments, scenes, projects, scripts, auth, artifacts, statuses, compositions,
