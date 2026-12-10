@@ -10,6 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.util.HtmlUtils;
 import java.time.*;
 import java.util.*;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Durable notification queue. No provider call is made inside a database transaction. */
 @Service @EnableScheduling @lombok.extern.slf4j.Slf4j
@@ -23,13 +24,13 @@ public class NotificationService {
     public NotificationService(JdbcTemplate jdbc, EmailProperties properties, NotificationSender sender, PlatformTransactionManager manager) {
         this.jdbc = jdbc; this.properties = properties; this.sender = sender; this.transaction = new TransactionTemplate(manager);
     }
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void enqueue(GoogleWhitelist whitelist) {
         if (!properties.isEnabled()) return;
         jdbc.update("insert into notification_outbox(id,whitelist_id,grant_revision,recipient,provider,status) values (?,?,?,?,?, 'PENDING') on conflict (whitelist_id,grant_revision,event_type) do nothing",
             UUID.randomUUID().toString(), whitelist.getId(), whitelist.getGrantRevision(), whitelist.getEmail(),properties.getProvider());
     }
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void cancel(String whitelistId) {
         jdbc.update("update notification_outbox set status='CANCELLED',updated_at=CURRENT_TIMESTAMP where whitelist_id::text=? and status in ('PENDING','RETRY')", whitelistId);
     }
@@ -49,7 +50,7 @@ public class NotificationService {
         }, ids.toArray());
         return result;
     }
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void resend(GoogleWhitelist whitelist, String actor) {
         if (!properties.isEnabled()) throw ApiException.conflict("Email thông báo chưa được bật.");
         if (!whitelist.isActive()) throw ApiException.conflict("Gmail đã bị thu hồi quyền.");

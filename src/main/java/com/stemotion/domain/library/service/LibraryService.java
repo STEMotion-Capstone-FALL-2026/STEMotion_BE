@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * The internal media library: everything that reached PUBLISHED, with the
@@ -34,9 +35,9 @@ public class LibraryService {
     private final SceneRepository sceneRepository;
     private final ScriptService scriptService;
     private final com.stemotion.domain.production.repository.PublicationRepository publicationRepository;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private StemLibraryQuery stemLibrary;
 
     @Transactional(readOnly=true)

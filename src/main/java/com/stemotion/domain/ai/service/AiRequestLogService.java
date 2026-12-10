@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Audit writes survive failure/rollback of the caller. Never stores credentials or raw exceptions. */
 @Service @RequiredArgsConstructor
@@ -20,7 +21,7 @@ public class AiRequestLogService {
     private final UserRepository users;
     private final AiCostCalculator costs;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.AiSettingsService aiSettings;
 
     /** The project the current HTTP request names ({projectId} in its path), if any. */

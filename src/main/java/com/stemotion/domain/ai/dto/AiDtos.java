@@ -6,8 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.util.List;
-
 public final class AiDtos {
 
     private AiDtos() {}
@@ -104,14 +102,4 @@ public final class AiDtos {
     public record AiDecisionRequest(@NotNull com.stemotion.domain.ai.entity.AiRequest.Decision decision,JsonNode grounding) {
         public AiDecisionRequest(com.stemotion.domain.ai.entity.AiRequest.Decision decision){this(decision,null);}
     }
-
-    /** Suggestions returned by {@code resegment}, ready to become scenes. */
-    public record SuggestedScene(
-        String type,
-        String title,
-        String narration,
-        Integer suggestedDurationSec,
-        List<String> concepts,
-        List<String> suggestedIcons
-    ) {}
 }

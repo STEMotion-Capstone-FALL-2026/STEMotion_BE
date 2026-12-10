@@ -5,11 +5,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.context.annotation.Bean;
 
 @Configuration
 @RequiredArgsConstructor
 public class ResourceAccessConfig implements WebMvcConfigurer {
-    @org.springframework.context.annotation.Bean
+    @Bean
     public org.springframework.web.context.request.RequestContextListener authRequestContextListener() {
         return new org.springframework.web.context.request.RequestContextListener();
     }

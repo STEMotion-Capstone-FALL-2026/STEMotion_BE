@@ -16,6 +16,7 @@ import java.util.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import static com.stemotion.domain.stem.StemDtos.*;
+import org.springframework.beans.factory.annotation.Autowired;
 @Service
 @ConditionalOnProperty(name="app.stem.enabled",havingValue="true")
 @Transactional
@@ -23,7 +24,7 @@ public class StemService {
  private final StemRepository db; private final StemValidator validator;private final WorkspaceAccess access;private final ScriptVersionRepository versions;private final ClipProjectRepository projects;
  private final StemFingerprint fingerprint;
  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
- @org.springframework.beans.factory.annotation.Autowired(required=false) private StemArtifactService artifacts;
+ @Autowired(required=false) private StemArtifactService artifacts;
  public StemService(StemRepository db,StemValidator validator,WorkspaceAccess access,ScriptVersionRepository versions,ClipProjectRepository projects){this.db=db;this.validator=validator;this.access=access;this.versions=versions;this.projects=projects;this.fingerprint=new StemFingerprint(db.json());}
  private void revision(Integer expected,int actual,String field){validator.rev(expected,field);if(expected!=actual)throw ApiException.staleRevision(field,actual,expected,"STEM target changed; reload");}
  private ScriptVersion target(String project,String version,String actor,boolean write){

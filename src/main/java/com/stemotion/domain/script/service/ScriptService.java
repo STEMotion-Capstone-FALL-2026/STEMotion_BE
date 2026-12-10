@@ -31,6 +31,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 
 /**
  * Owns the editorial half of the pipeline: Draft → In review → Approved,
@@ -41,7 +43,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @lombok.extern.slf4j.Slf4j
 public class ScriptService {
-    @org.springframework.beans.factory.annotation.Value("${app.draft.require-base-revision:false}")
+    @Value("${app.draft.require-base-revision:false}")
     private boolean requireBaseRevision;
 
     private final ClipProjectRepository projectRepository;
@@ -54,21 +56,21 @@ public class ScriptService {
     private final com.stemotion.core.security.WorkspaceAccess workspaceAccess;
 
     /** Read-only lookup of the production theme; optional so unit tests can build the service bare. */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.production.repository.CompositionRepository compositionRepository;
 
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemService stem;
 
     /** Collaboration (V28); optional so unit tests can build the service bare. */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.EditLeaseService editLeases;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.ContributionService contributions;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.ProjectTeamRules teamRules;
     /** Reviewer != author (BR-NEW-B); optional only so unit tests can build the service bare. */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.review.service.ReviewIndependenceGuard reviewGuard;
 
     private static String currentUserId() {
@@ -442,7 +444,7 @@ public class ScriptService {
     // ------------------------------------------------------------- shared API
 
     /** How long a request waits for another decision on the same project before 409 PROJECT_BUSY. */
-    @org.springframework.beans.factory.annotation.Value("${app.project-lock-timeout:5s}")
+    @Value("${app.project-lock-timeout:5s}")
     private String projectLockTimeout = "5s";
 
     /**

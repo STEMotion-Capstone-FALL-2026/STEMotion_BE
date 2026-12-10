@@ -26,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Production Workspace (proposal): the producer opens an approved script as
@@ -53,11 +54,11 @@ public class CompositionService {
     private final AuthService authService;
     private final ObjectMapper objectMapper;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.EditLeaseService editLeases;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.ContributionService contributions;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
 
     /** What a render draws: the saved composition, or the approved script as it is. */

@@ -8,13 +8,14 @@ import org.springframework.web.client.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Component
 public class ConfiguredNotificationSender implements NotificationSender {
     private final EmailProperties properties;
     private final RestOperations transport;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public ConfiguredNotificationSender(EmailProperties properties) {
         this(properties,transport(properties));
     }

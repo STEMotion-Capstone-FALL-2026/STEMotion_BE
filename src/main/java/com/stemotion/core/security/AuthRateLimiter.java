@@ -3,11 +3,12 @@ import com.stemotion.core.exception.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
 
 /** Bounded, single-instance sliding windows. Does not trust client-supplied forwarding headers. */
 @Component
 public class AuthRateLimiter {
-    @org.springframework.beans.factory.annotation.Value("${app.auth-v2.rate-limit-attempts:10}")
+    @Value("${app.auth-v2.rate-limit-attempts:10}")
     private int maxAttempts = 10;
     private final Map<String,ArrayDeque<Long>> windows = new HashMap<>();
     public synchronized void check(String key) {

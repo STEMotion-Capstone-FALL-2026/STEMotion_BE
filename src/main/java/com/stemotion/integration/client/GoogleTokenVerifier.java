@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import java.time.*;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Verifies Google signatures using cached, rotating public keys. Never logs tokens. */
 @Component
@@ -19,7 +20,7 @@ public class GoogleTokenVerifier {
     }
     private final IntegrationProperties properties;
     private final JwtDecoder decoder;
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public GoogleTokenVerifier(IntegrationProperties properties) {
         this(properties, defaultDecoder());
     }

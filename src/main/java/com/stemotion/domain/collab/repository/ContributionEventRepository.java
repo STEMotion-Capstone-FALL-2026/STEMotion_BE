@@ -6,6 +6,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ContributionEventRepository extends JpaRepository<ContributionEvent, String> {
     List<ContributionEvent> findByProjectIdOrderByOccurredAtDesc(String projectId);
@@ -13,9 +15,9 @@ public interface ContributionEventRepository extends JpaRepository<ContributionE
     Page<ContributionEvent> findByProjectIdOrderByOccurredAtDesc(String projectId, Pageable pageable);
 
     /** Everyone who recorded one of these kinds of contribution on the project. */
-    @org.springframework.data.jpa.repository.Query("select distinct e.actorId from ContributionEvent e "
+    @Query("select distinct e.actorId from ContributionEvent e "
         + "where e.projectId = :projectId and e.eventType in :types")
-    List<String> findActorIds(@org.springframework.data.repository.query.Param("projectId") String projectId,
-                              @org.springframework.data.repository.query.Param("types")
+    List<String> findActorIds(@Param("projectId") String projectId,
+                              @Param("types")
                               java.util.Collection<com.stemotion.domain.collab.entity.CollabEnums.ContributionType> types);
 }

@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Clip QA: timestamped review notes, their replies, and the video approval gate.
@@ -67,18 +68,18 @@ public class FeedbackService {
     private final ClipQaService clipQaService;
     private final PublicationRepository publicationRepository;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.ContributionService contributions;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.core.security.WorkspaceAccess workspaceAccess;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
     /** Reviewer != producer (BR-NEW-B); optional only so unit tests can build the service bare. */
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private ReviewIndependenceGuard reviewGuard;
 
 
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemService stem;
 
     /**
