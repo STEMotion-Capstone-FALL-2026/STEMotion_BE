@@ -13,6 +13,7 @@ import com.stemotion.domain.production.entity.Composition;
 import com.stemotion.domain.production.repository.PublicationRepository;
 import com.stemotion.domain.production.service.ClipArtifactService;
 import com.stemotion.domain.production.service.CompositionService;
+import com.stemotion.domain.production.service.NarrationSync;
 import com.stemotion.domain.production.service.RenderService;
 import com.stemotion.domain.project.entity.ClipProject;
 import com.stemotion.domain.project.entity.StatusHistory;
@@ -261,6 +262,9 @@ public class FeedbackService {
         }
         ScriptVersion version = scriptService.currentVersion(project);
         Composition composition = compositionService.ensure(project, version, producerId);
+        // The reviewer watches this composition in the web player: without synced narration it
+        // has no captions, and its scene lengths are guesses rather than the voice's.
+        NarrationSync.requireSynced(compositionService.renderInput(version).scenes());
         if(stem!=null)stem.submission(project,version);
         if(stem!=null)stem.checkSubmitVideoReview(project,version,producerId);
         if(stemArtifacts!=null)stemArtifacts.submission(project,producerId);

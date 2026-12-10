@@ -117,6 +117,21 @@ class CompositionServiceTest {
     }
 
     @Test
+    @DisplayName("captions synced from the voice survive the producer's later edits of the scene")
+    void keepsSyncedCaptionsThroughEdits() {
+        Map<String, Object> props = new java.util.HashMap<>(quiz(1));
+        List<Map<String, Object>> words = List.of(Map.of("text", "Lời", "start", 0.0, "end", 0.4),
+            Map.of("text", "đọc", "start", 0.4, "end", 0.8), Map.of("text", "đã", "start", 0.8, "end", 1.0),
+            Map.of("text", "chỉnh", "start", 1.0, "end", 1.4));
+        props.put("captionWords", words);
+        CompositionResponse saved = service.update("project",
+            new UpdateCompositionRequest(0, List.of(edit("s1", SceneType.STEM_QUIZ, 240, props))), "producer");
+
+        assertThat(saved.scenes().get(0)).containsEntry("captionWords", words);
+        assertThat(NarrationSync.unsyncedScenes(saved.scenes())).isEmpty();
+    }
+
+    @Test
     @DisplayName("the producer's per-scene edits become composition revision 1; the script is untouched")
     void savesEditsAsNextRevision() {
         CompositionResponse saved = service.update("project",

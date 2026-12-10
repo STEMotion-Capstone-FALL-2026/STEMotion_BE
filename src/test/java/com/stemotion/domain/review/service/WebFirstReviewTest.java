@@ -103,6 +103,23 @@ class WebFirstReviewTest {
     }
 
     @Test
+    @DisplayName("a composition whose narrated scenes have no synced captions is not sent for review")
+    void submitRefusesUnsyncedNarration() {
+        java.util.Map<String, Object> synced = new java.util.HashMap<String, Object>(java.util.Map.of("narration", "Định luật Ôm",
+            "captionWords", List.of(java.util.Map.of("text", "Định"), java.util.Map.of("text", "luật"), java.util.Map.of("text", "Ôm"))));
+        java.util.Map<String, Object> unsynced = new java.util.HashMap<String, Object>(java.util.Map.of("narration", "Chưa đồng bộ"));
+        when(compositions.renderInput(version)).thenReturn(new CompositionService.RenderInput(composition, 3, List.of(synced, unsynced)));
+
+        assertThatThrownBy(() -> service.submitForVideoReview("project", "producer"))
+            .isInstanceOfSatisfying(ApiException.class, ex -> {
+                assertThat(ex.getCode()).isEqualTo("NARRATION_NOT_SYNCED");
+                assertThat(ex.getMessage()).contains("cảnh 2");
+            });
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
+        verify(history, never()).record(any(), any(), any(), anyString());
+    }
+
+    @Test
     @DisplayName("approving in the web player approves the composition revision and renders its MP4")
     void approveTheCompositionThenRender() {
         project.setVideoStatus(VideoStatus.IN_QA);
