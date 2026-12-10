@@ -174,19 +174,33 @@ final class E2eFakes {
             return wav.array();
         }
 
-        /** Durations from the narration length: about 4 words per second, at least 3 s. */
+        /**
+         * Durations from the narration length: about 4 words per second, at least 3 s. Narrated
+         * scenes also get captions, one per word spread over the scene, spelling the narration as
+         * the real worker's forced alignment does.
+         */
         @Override
         public JsonNode syncDurations(Map<String, Object> script, int fps) {
             ObjectNode response = mapper.createObjectNode();
             ArrayNode scenes = response.putObject("script").putArray("scenes");
             for (Object raw : (List<?>) script.getOrDefault("scenes", List.of())) {
                 Map<?, ?> scene = (Map<?, ?>) raw;
-                String narration = String.valueOf(scene.get("narration"));
-                int words = narration.isBlank() ? 0 : narration.trim().split("\\s+").length;
-                double seconds = Math.max(3, words / 4.0);
-                scenes.addObject()
+                Object rawNarration = scene.get("narration");
+                String narration = rawNarration == null ? "" : String.valueOf(rawNarration).trim();
+                String[] words = narration.isEmpty() ? new String[0] : narration.split("\\s+");
+                double seconds = Math.max(3, words.length / 4.0);
+                ObjectNode out = scenes.addObject()
                     .put("id", String.valueOf(scene.get("id")))
                     .put("durationInFrames", (int) Math.round(seconds * fps));
+                if (words.length == 0) continue;
+                ArrayNode captions = out.putArray("captionWords");
+                double step = seconds / words.length;
+                for (int i = 0; i < words.length; i++) {
+                    captions.addObject().put("text", words[i])
+                        .put("start", Math.round(i * step * 1000) / 1000.0)
+                        .put("end", Math.round((i + 1) * step * 1000) / 1000.0)
+                        .put("probability", 1.0);
+                }
             }
             return response;
         }
