@@ -4,6 +4,7 @@ import asyncio
 from fastapi import HTTPException
 from .models import GenerationRequest
 from .schemas import drop_optional_nulls, json_schema, strict_schema
+from . import timeouts
 
 
 class AnthropicProvider:
@@ -21,7 +22,7 @@ class AnthropicProvider:
         payload = {"model": model, "max_tokens": int(os.getenv("ANTHROPIC_MAX_OUTPUT_TOKENS", "8192")),
             "system": request.systemInstruction, "messages": [{"role": "user", "content": request.prompt}],
             "output_config": {"format": {"type": "json_schema", "schema": strict_schema(schema)}}}
-        async with httpx.AsyncClient(timeout=55, follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=timeouts.client_timeout(), follow_redirects=False) as client:
             response = await client.post("https://api.anthropic.com/v1/messages", json=payload,
                 headers={"x-api-key": key, "anthropic-version": os.getenv("ANTHROPIC_API_VERSION", "2023-06-01")})
         if response.status_code in (401, 403):
@@ -65,7 +66,7 @@ class GeminiProvider:
         chain = llm.with_structured_output(schema, method="json_schema", include_raw=True)
         result = await asyncio.wait_for(chain.ainvoke([
             SystemMessage(content=request.systemInstruction), HumanMessage(content=request.prompt)
-        ]), timeout=60)
+        ]), timeout=timeouts.provider_timeout())
         parsed = result.get("parsed")
         if result.get("parsing_error") or not isinstance(parsed, dict):
             raise ValueError("Expected structured object")
@@ -83,7 +84,7 @@ class OpenAIProvider:
             raise HTTPException(503, "OpenAI provider is not configured")
         from langchain_openai import ChatOpenAI
         from langchain_core.messages import HumanMessage, SystemMessage
-        options = {"model": model, "api_key": key, "max_retries": 2, "timeout": 55}
+        options = {"model": model, "api_key": key, "max_retries": 2, "timeout": timeouts.client_timeout()}
         # Reasoning models may reject temperature. Omit it unless explicitly configured.
         if os.getenv("OPENAI_TEMPERATURE", "").strip():
             options["temperature"] = float(os.environ["OPENAI_TEMPERATURE"])
@@ -97,7 +98,7 @@ class OpenAIProvider:
         chain = llm.with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
         response = await asyncio.wait_for(chain.ainvoke([
             SystemMessage(content=request.systemInstruction), HumanMessage(content=request.prompt)
-        ]), timeout=60)
+        ]), timeout=timeouts.provider_timeout())
         parsed = response.get("parsed")
         if response.get("parsing_error") or not isinstance(parsed, dict):
             raise ValueError("Missing structured output or model refusal")
