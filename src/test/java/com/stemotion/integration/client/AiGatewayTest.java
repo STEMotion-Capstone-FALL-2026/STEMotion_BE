@@ -105,6 +105,12 @@ class AiGatewayTest {
         } finally { server.stop(0); }
     }
 
+    @Test void readTimeoutOutlastsTheAiServiceRequestBudget() {
+        // The AI service gives a whole request (first call and retry) 170 s by default. The BE must
+        // wait longer, or it gives up first and reports the AI service as unreachable.
+        assertThat(new IntegrationProperties().getAi().getTimeoutSeconds()).isEqualTo(180);
+    }
+
     @Test void remoteErrorsKeepTheirMeaningInsteadOfAllBecomingUnavailable() throws Exception {
         assertThat(AiGateway.remoteFailure(401, "{\"detail\":\"Invalid service key\"}").getCode()).isEqualTo("AI_SERVICE_KEY_MISMATCH");
         assertThat(AiGateway.remoteFailure(502, "{\"detail\":\"AI returned incomplete or invalid scientific content\"}").getCode()).isEqualTo("AI_INVALID_OUTPUT");

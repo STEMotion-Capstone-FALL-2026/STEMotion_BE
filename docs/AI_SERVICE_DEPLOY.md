@@ -31,6 +31,8 @@ Required means required for readiness/full operation, not for the intentionally 
 | AI_PROVIDER | AI, optional | openai | openai; gemini only for explicit rollback. |
 | OPENAI_MODEL_DRAFT | AI, optional | gpt-4o | Draft generation model. |
 | OPENAI_MODEL_LIGHT | AI, optional | gpt-4o-mini | resegment/grade/extract/terms. |
+| AI_PROVIDER_TIMEOUT_SEC | AI, optional | 110 | 10..600 seconds for one provider call; the provider HTTP client uses 5 s less. |
+| AI_REQUEST_TIMEOUT_SEC | AI, optional | 170 | 10..600 seconds for a whole request, the validation retry included. The retry is skipped when less than 15 s is left. Timeout answers 504. |
 | GEMINI_API_KEY | AI, only Gemini rollback | empty | Private provider key. BE may separately need it only in embedded rollback. |
 | GEMINI_MODEL | AI, Gemini rollback | gemini-3.5-flash-lite | Explicit fallback model; no silent failover. |
 | WHISPER_MODEL | AI, optional | small | Compose selects /models/small; launcher uses the verified absolute model directory internally. |
@@ -47,6 +49,7 @@ Required means required for readiness/full operation, not for the intentionally 
 | PORT | AI image, supplied by Render | 8000 | Bind 0.0.0.0; Compose fixes container port 8000. |
 | AI_SERVICE_MODE | BE, yes for remote | remote | embedded is explicit Java/Gemini rollback. |
 | AI_SERVICE_URL | BE, yes | http://localhost:8000 | Compose: http://ai-service:8000; Render: assigned HTTPS service origin. |
+| AI_SERVICE_TIMEOUT_SECONDS | BE, optional | 180 | Read timeout for AI calls. Keep it above AI_REQUEST_TIMEOUT_SEC, or the BE gives up first and reports the AI service as unreachable. |
 | AI_PRICING_JSON | **BE**, needed for cost estimates | {} | Exact response model -> inputPerMillion/outputPerMillion/version. See AI_USAGE_CONTRACT.md. Not read/enforced by Python. |
 | AI_USAGE_ZONE | BE, optional | Asia/Ho_Chi_Minh | Usage aggregation day boundaries. |
 | AI_MONTHLY_BUDGET_USD | **Reserved operator target only** | unset | Example 20. No code currently reads/enforces this budget, blocks requests or sends alerts. Setting it does not create a spend cap. Use provider-side controls and manual monitoring. |

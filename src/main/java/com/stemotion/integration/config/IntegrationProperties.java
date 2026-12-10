@@ -37,7 +37,12 @@ public class IntegrationProperties {
         private String mode = "embedded";
         private String baseUrl = "http://localhost:8000";
         private String apiKey = "";
-        private int timeoutSeconds = 70;
+        /**
+         * Read timeout for AI calls. Must stay above AI_REQUEST_TIMEOUT_SEC of the AI service
+         * (170 s, first call and retry), which stays above AI_PROVIDER_TIMEOUT_SEC (110 s).
+         * Otherwise the BE gives up first and reports the AI service as unreachable.
+         */
+        private int timeoutSeconds = 180;
     }
 
     @Getter
