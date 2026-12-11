@@ -1,4 +1,4 @@
-# Cloud Run uses an existing, explicitly migrated database.
+# Deployed instances (Render, Hetzner) use an existing, explicitly migrated database.
 # Never update a shared Supabase schema as a side effect of starting an instance.
 spring:
   servlet:
