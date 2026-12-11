@@ -57,6 +57,8 @@ public class RenderService {
     @Autowired(required=false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
     @Autowired(required=false)
+    private com.stemotion.domain.notification.InAppNotificationService notices;
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemService stemService;
 
 
@@ -289,6 +291,8 @@ public class RenderService {
                 boolean toReview = project.getVideoStatus() == VideoStatus.NOT_RENDERED
                     || project.getVideoStatus() == VideoStatus.RENDERING;
                 moveProduction(project, VideoStatus.IN_QA);
+                if (notices != null) notices.announce(com.stemotion.domain.notification.NotificationMessages
+                    .renderCompleted(project.getId(), project.getTitle()));
                 // The reviewer approves against this snapshot; submit-video-review takes the same one.
                 if (toReview && stemService != null) {
                     stemService.snapshotRenderedForReview(project, job.getScriptVersion(),
@@ -319,6 +323,8 @@ public class RenderService {
             log.error("Render job {} gave up after {} attempts: {}",
                 job.getId(), job.getAttemptCount(), job.getErrorMessage());
             moveProduction(project, VideoStatus.NOT_RENDERED);
+            if (notices != null) notices.announce(com.stemotion.domain.notification.NotificationMessages
+                .renderFailed(project.getId(), project.getTitle(), job.getErrorMessage()));
             return renderJobRepository.save(job);
         }
 

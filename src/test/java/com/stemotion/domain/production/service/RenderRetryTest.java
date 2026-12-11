@@ -296,4 +296,30 @@ class RenderRetryTest {
         assertThat(props.getValue().get("scenes").toString()).contains("Revision 4");
         assertThat(job.getCompositionRevision()).isEqualTo(4);
     }
+
+    @Test
+    @DisplayName("a finished render tells the producers; a retried failure tells nobody yet, the last one does")
+    void renderOutcomesAreAnnounced() {
+        var notices = mock(com.stemotion.domain.notification.InAppNotificationService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(renderService, "notices", notices);
+        var announced = org.mockito.ArgumentCaptor.forClass(com.stemotion.domain.notification.InAppNotice.class);
+
+        failingJobOnAttempt(1);
+        renderService.applyCallback(RENDER_KEY, failureCallback());
+        verify(notices, never()).announce(any());
+
+        failingJobOnAttempt(3);
+        renderService.applyCallback(RENDER_KEY, failureCallback());
+        verify(notices).announce(announced.capture());
+        assertThat(announced.getValue().type()).isEqualTo("RENDER_FAILED");
+        assertThat(announced.getValue().body()).contains("Chromium died");
+
+        org.mockito.Mockito.clearInvocations(notices);
+        failingJobOnAttempt(1);
+        renderService.applyCallback(RENDER_KEY, new RenderCallbackRequest(
+            "job-1", RenderStatus.COMPLETED, 100, "Done", "https://storage.example/clip.mp4", null));
+        verify(notices).announce(announced.capture());
+        assertThat(announced.getValue().type()).isEqualTo("RENDER_COMPLETED");
+        assertThat(announced.getValue().projectId()).isEqualTo("project-1");
+    }
 }
