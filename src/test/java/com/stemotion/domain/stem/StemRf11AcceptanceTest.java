@@ -734,6 +734,28 @@ public class StemRf11AcceptanceTest {
   }
 
   /**
+   * A reviewer sends the clip back, the producer changes the composition and submits it again. The
+   * earlier submission's snapshot is what the reviewer saw before; the new submission records the
+   * changed composition instead of refusing it as stale (STRICT used to answer 409 every time).
+   */
+  @Test
+  void STRICT_resubmission_after_send_back_records_the_changed_composition() {
+    createBriefWithSubmission();
+    var p = projects.findById(project).orElseThrow();
+    var v = versions.findById(version).orElseThrow();
+    stem.saveSettings(workspace, admin, new StemDtos.Settings(0, "STRICT", List.of(), null, "resubmit-01", null));
+    // The first submission's snapshot: the composition before the producer's fixes.
+    stem.saveCompositionSnapshot(project, version, "composition-before-send-back", writer);
+
+    assertThatCode(() -> stem.checkSubmitVideoReview(p, v, writer)).doesNotThrowAnyException();
+
+    String current = stem.computeCompositionFingerprint(p, v);
+    assertThat(stem.getCompositionSnapshot(project, version)).isEqualTo(current);
+    // The reviewer now assesses the resubmitted composition, and that assessment matches.
+    assertThatCode(() -> stem.checkVideoReviewFingerprint(p, v, reviewer, "APPROVE_VIDEO")).doesNotThrowAnyException();
+  }
+
+  /**
    * RF11_MIGRATION_V26: Test DB has fixture V91001 applied and accepts 'STRICT'; db/migration has no STEM tables.
    */
   @Test
