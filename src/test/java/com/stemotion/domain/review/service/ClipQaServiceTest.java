@@ -323,6 +323,51 @@ class ClipQaServiceTest {
     }
 
     @Test
+    @DisplayName("a scene Whisper could not align is paced by its TTS audio length, not the word-rate estimate")
+    void unalignedSceneUsesTheMeasuredAudio() {
+        // Production case 493a0db2: 39 words (estimate ~17.7 s) in a 15 s scene; the TTS audio is
+        // 12.48 s and the scene is 13.1 s in the MP4, but alignment failed with a 422.
+        renderedWithCaptions("{\"status\":\"PARTIAL\",\"scenes\":[{\"sceneId\":\"scene-TITLE_HERO\",\"status\":\"FAILED\","
+            + "\"error\":\"alignment 422: Invalid word timestamps\",\"audioSec\":12.48,\"sceneSec\":13.1,"
+            + "\"lastWordEnd\":null,\"alignedWords\":0,\"narrationWords\":39}]}");
+        QaReport report = runWith(List.of(
+            scene(SceneType.TITLE_HERO, "Thuc nghiem", "tu ".repeat(39).trim(), 450, "{}"),
+            scene(SceneType.OUTRO, "Tong ket", "Cac em hay lam bai tap ve nha", 300, "{}")));
+
+        assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.NARRATION_PACING
+            && "scene-TITLE_HERO".equals(f.sceneId()));
+        assertThat(report.failCount()).isZero();
+        // The failed alignment itself is still reported, as a warning.
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.CAPTION_SYNC
+            && f.severity() == QaSeverity.WARN && "scene-TITLE_HERO".equals(f.sceneId()));
+    }
+
+    @Test
+    @DisplayName("TTS audio longer than its rendered scene fails, even when Whisper could not align it")
+    void unalignedAudioPastTheSceneFails() {
+        renderedWithCaptions("{\"status\":\"PARTIAL\",\"scenes\":[{\"sceneId\":\"scene-TITLE_HERO\",\"status\":\"FAILED\","
+            + "\"audioSec\":14.2,\"sceneSec\":13.1,\"lastWordEnd\":null,\"alignedWords\":0,\"narrationWords\":20}]}");
+        // The word-rate estimate alone (20 words, ~9.1 s in 15 s) would pass this scene.
+        QaReport report = runWith(List.of(scene(SceneType.TITLE_HERO, "Mo dau", "tu ".repeat(20).trim(), 450, "{}")));
+
+        assertThat(report.passed()).isFalse();
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.NARRATION_PACING
+            && f.severity() == QaSeverity.FAIL && "scene-TITLE_HERO".equals(f.sceneId())
+            && (f.message().contains("14.2") || f.message().contains("14,2")));
+    }
+
+    @Test
+    @DisplayName("without an audio length, an unaligned scene still falls back to the word-rate estimate")
+    void unalignedSceneWithoutAudioKeepsTheEstimate() {
+        renderedWithCaptions("{\"status\":\"PARTIAL\",\"scenes\":[{\"sceneId\":\"scene-TITLE_HERO\",\"status\":\"FAILED\","
+            + "\"audioSec\":null,\"sceneSec\":15.0,\"lastWordEnd\":null,\"alignedWords\":0,\"narrationWords\":39}]}");
+        QaReport report = runWith(List.of(scene(SceneType.TITLE_HERO, "Thuc nghiem", "tu ".repeat(39).trim(), 450, "{}")));
+
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.NARRATION_PACING
+            && f.severity() == QaSeverity.FAIL && f.message().contains("cần ~"));
+    }
+
+    @Test
     @DisplayName("QA of the composition reads nothing of a render: no freshness, no caption sync from an older MP4")
     void compositionQaIgnoresTheRender() {
         project.setVideoUrl(null);

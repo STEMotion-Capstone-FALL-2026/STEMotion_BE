@@ -111,7 +111,7 @@ public class ClipQaService {
 
         checkStructure(scenes, findings);
         checkClipDuration(scenes, fps, findings);
-        Map<String, Double> renderedSpeech = useRender ? renderedSpeechEnd(project) : Map.of();
+        Map<String, MeasuredSpeech> renderedSpeech = useRender ? renderedSpeech(project) : Map.of();
 
         for (Scene scene : scenes) {
             SceneResponse dto = sceneMapper.toResponse(scene);
@@ -277,12 +277,12 @@ public class ClipQaService {
      */
     /**
      * Narration pacing. When the speech has been measured, that is the truth: the rendered clip's
-     * Whisper timings (CAPTION_SYNC then reports any overrun) or the word timings a duration sync
-     * saved on the composition. Only unmeasured narration is estimated at WORDS_PER_SECOND, so a
+     * Whisper timings (CAPTION_SYNC then reports any overrun), its TTS audio length when Whisper
+     * could not align the scene, or the word timings a duration sync saved on the composition. Only unmeasured narration is estimated at WORDS_PER_SECOND, so a
      * scene timed from its real TTS audio is not failed by the estimate.
      */
     private void checkNarrationPacing(Scene scene, SceneResponse dto, double seconds,
-                                      Map<String, Double> renderedSpeech, List<QaFinding> findings) {
+                                      Map<String, MeasuredSpeech> renderedSpeech, List<QaFinding> findings) {
         String narration = scene.getNarration();
         if (narration == null || narration.isBlank()) {
             findings.add(new QaFinding(
@@ -293,7 +293,18 @@ public class ClipQaService {
             return;
         }
 
-        if (renderedSpeech.containsKey(scene.getId())) {
+        MeasuredSpeech measured = renderedSpeech.get(scene.getId());
+        if (measured != null) {
+            // An aligned scene's overrun is reported by CAPTION_SYNC. A scene Whisper could not
+            // align is judged here by its TTS audio length against the scene as rendered.
+            if (measured.fromAudio() && measured.endSec() > measured.sceneSec() + CAPTION_TOLERANCE_SEC) {
+                findings.add(new QaFinding(
+                    QaCheck.NARRATION_PACING, QaSeverity.FAIL, scene.getId(),
+                    "Giọng đọc phân cảnh \"%s\" dài %.1fs nhưng phân cảnh trong video chỉ có %.1fs."
+                        .formatted(scene.getTitle(), measured.endSec(), measured.sceneSec()),
+                    "Tăng thời lượng phân cảnh hoặc rút gọn lời thoại rồi kết xuất lại."
+                ));
+            }
             return;
         }
         Double syncedEnd = lastWordEnd(dto.getFlattenedProps().get("captionWords"));
@@ -341,17 +352,33 @@ public class ClipQaService {
         return end;
     }
 
-    /** Scenes whose speech the rendered clip measured (Whisper aligned them). */
-    private Map<String, Double> renderedSpeechEnd(ClipProject project) {
-        Map<String, Double> ends = new java.util.HashMap<>();
+    /**
+     * Speech the render measured for one scene: where it ends and how long the scene is in the MP4.
+     * fromAudio marks a scene Whisper could not align, measured by its TTS audio length instead.
+     */
+    private record MeasuredSpeech(double endSec, double sceneSec, boolean fromAudio) {}
+
+    /**
+     * Scenes whose speech the rendered clip measured. Whisper's last word end when it aligned the
+     * scene; otherwise the length of the scene's TTS audio, which the worker records even when
+     * alignment fails. Either beats the word-rate estimate.
+     */
+    private Map<String, MeasuredSpeech> renderedSpeech(ClipProject project) {
+        Map<String, MeasuredSpeech> measured = new java.util.HashMap<>();
         JsonNode sync = currentCaptionSync(project);
-        if (sync == null) return ends;
+        if (sync == null) return measured;
         for (JsonNode scene : sync.path("scenes")) {
+            String sceneId = scene.path("sceneId").asText(null);
+            if (sceneId == null) continue;
+            double sceneSec = scene.path("sceneSec").asDouble();
             if ("ALIGNED".equals(scene.path("status").asText()) && scene.path("lastWordEnd").isNumber()) {
-                ends.put(scene.path("sceneId").asText(), scene.path("lastWordEnd").asDouble());
+                measured.put(sceneId, new MeasuredSpeech(scene.path("lastWordEnd").asDouble(), sceneSec, false));
+            } else if (scene.path("sceneSec").isNumber()
+                    && scene.path("audioSec").isNumber() && scene.path("audioSec").asDouble() > 0) {
+                measured.put(sceneId, new MeasuredSpeech(scene.path("audioSec").asDouble(), sceneSec, true));
             }
         }
-        return ends;
+        return measured;
     }
 
     /** The captionSync summary of the project's current Clip, or null. */
