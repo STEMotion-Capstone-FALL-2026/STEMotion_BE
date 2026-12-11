@@ -22,6 +22,7 @@ import com.stemotion.domain.youtube.entity.YoutubeChannelConnection;
 import com.stemotion.domain.youtube.repository.YoutubeChannelConnectionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -74,18 +75,50 @@ public class YoutubeUploadService {
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
+    /** Live byte progress of the uploads running here; a bean when Spring builds this service. */
+    @Autowired(required = false)
+    private YoutubeUploadProgress progress = new YoutubeUploadProgress();
+
+    /**
+     * An upload that has not moved for this long no longer keeps its row alive: the longest single
+     * wait is the 5 minute PUT to YouTube, so this is a little more than that.
+     */
+    static final Duration ALIVE_WINDOW = Duration.ofMinutes(6);
+
     public CompletableFuture<Void> uploadAsync(String publicationId, String projectId, String workspaceId, PublishRequest request) {
+        YoutubeUploadProgress.Tracker tracker = progress.start(publicationId);
         return CompletableFuture.runAsync(() -> {
             try {
-                executeUpload(publicationId, projectId, workspaceId, request);
+                executeUpload(publicationId, projectId, workspaceId, request, tracker);
             } catch (Exception e) {
                 log.error("Unhandled error in YouTube upload for publication {}: {}", publicationId, e.getMessage());
                 markFailed(publicationId, "Internal upload error: " + e.getMessage());
+            } finally {
+                progress.finish(publicationId, tracker);
             }
         }, uploadExecutor);
     }
 
-    private void executeUpload(String publicationId, String projectId, String workspaceId, PublishRequest request) {
+    /** Live progress of a publication's upload on this server; empty when none is running here. */
+    public Optional<YoutubeUploadProgress.Snapshot> progressOf(String publicationId) {
+        return progress.snapshot(publicationId);
+    }
+
+    /**
+     * Keeps the rows of the uploads running here fresh, so the stale-upload cleanup can tell a live
+     * upload from one that died with a restart within about a minute.
+     */
+    @Scheduled(fixedDelayString = "${app.youtube.heartbeat-interval-ms:15000}", initialDelay = 15000)
+    public int heartbeat() {
+        List<String> alive = progress.aliveWithin(ALIVE_WINDOW);
+        if (alive.isEmpty()) return 0;
+        Integer touched = transactionTemplate.execute(s ->
+            publicationRepository.touchActiveUploads(alive, LocalDateTime.now()));
+        return touched == null ? 0 : touched;
+    }
+
+    private void executeUpload(String publicationId, String projectId, String workspaceId, PublishRequest request,
+                               YoutubeUploadProgress.Tracker tracker) {
         // 1. Mark status UPLOADING and fetch clip videoUrl within transaction
         final String[] videoUrlHolder = new String[1];
         final boolean[] withdrawn = new boolean[1];
@@ -153,7 +186,8 @@ public class YoutubeUploadService {
 
         // Read the rendered video once, before YouTube is asked for an upload session: if it cannot
         // be read, nothing is sent to the channel and the publication fails with the reason.
-        VideoContent video = fetchVideoBytes(videoUrl);
+        tracker.phase(YoutubeUploadProgress.Phase.FETCHING_VIDEO);
+        VideoContent video = fetchVideoBytes(videoUrl, tracker);
         if (video.bytes() == null) {
             markFailed(publicationId, "Could not read the rendered video (" + video.problem()
                 + "); nothing was sent to YouTube. Check the render worker, then publish again.");
@@ -173,6 +207,7 @@ public class YoutubeUploadService {
             try {
                 // Step A: Initiate upload session if not already obtained
                 if (uploadLocation == null) {
+                    tracker.phase(YoutubeUploadProgress.Phase.STARTING);
                     HttpRequest initReq = HttpRequest.newBuilder()
                             .uri(URI.create(properties.getUploadBaseUrl() + "?uploadType=resumable&part=snippet,status"))
                             .header("Authorization", "Bearer " + accessToken)
@@ -215,12 +250,17 @@ public class YoutubeUploadService {
                     }
                 }
 
-                // Step B: Stream the video bytes read above to uploadLocation
+                // Step B: Stream the video bytes read above to uploadLocation. Each byte the client
+                // takes to send is counted, so the progress follows the transfer, not a guess.
+                tracker.phase(YoutubeUploadProgress.Phase.SENDING, videoBytes.length);
                 HttpRequest putReq = HttpRequest.newBuilder()
                         .uri(URI.create(uploadLocation))
                         .header("Content-Type", "video/mp4")
                         .timeout(Duration.ofMinutes(5))
-                        .PUT(HttpRequest.BodyPublishers.ofByteArray(videoBytes))
+                        .PUT(HttpRequest.BodyPublishers.fromPublisher(
+                            HttpRequest.BodyPublishers.ofInputStream(
+                                () -> tracker.counting(new java.io.ByteArrayInputStream(videoBytes))),
+                            videoBytes.length))
                         .build();
 
                 HttpResponse<String> putResp = httpClient.send(putReq, HttpResponse.BodyHandlers.ofString());
@@ -547,6 +587,11 @@ public class YoutubeUploadService {
      * empty body is reported, so the upload fails instead of putting a broken video on the channel.
      */
     VideoContent fetchVideoBytes(String videoUrl) {
+        return fetchVideoBytes(videoUrl, new YoutubeUploadProgress().start("fetch"));
+    }
+
+    /** As above, counting the bytes read into the tracker against the size the worker announces. */
+    VideoContent fetchVideoBytes(String videoUrl, YoutubeUploadProgress.Tracker tracker) {
         try {
             if (videoUrl.startsWith("http://") || videoUrl.startsWith("https://")) {
                 HttpRequest req = HttpRequest.newBuilder()
@@ -554,17 +599,22 @@ public class YoutubeUploadService {
                         .timeout(Duration.ofSeconds(30))
                         .GET()
                         .build();
-                HttpResponse<byte[]> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
-                if (resp.statusCode() != 200) {
-                    return VideoContent.missing("HTTP " + resp.statusCode());
+                HttpResponse<InputStream> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofInputStream());
+                try (InputStream body = resp.body()) {
+                    if (resp.statusCode() != 200) {
+                        return VideoContent.missing("HTTP " + resp.statusCode());
+                    }
+                    long size = resp.headers().firstValueAsLong("Content-Length").orElse(-1L);
+                    tracker.phase(YoutubeUploadProgress.Phase.FETCHING_VIDEO, size);
+                    return VideoContent.of(tracker.counting(body).readAllBytes());
                 }
-                return VideoContent.of(resp.body());
             }
             File file = new File(videoUrl.replaceFirst("^file:", ""));
             if (!file.isFile()) {
                 return VideoContent.missing("file not found");
             }
-            try (InputStream in = new FileInputStream(file)) {
+            tracker.phase(YoutubeUploadProgress.Phase.FETCHING_VIDEO, file.length());
+            try (InputStream in = tracker.counting(new FileInputStream(file))) {
                 return VideoContent.of(in.readAllBytes());
             }
         } catch (InterruptedException e) {
@@ -675,14 +725,19 @@ public class YoutubeUploadService {
         return cleaned;
     }
 
-    @Scheduled(fixedDelayString = "${app.youtube.cleanup-interval-ms:300000}", initialDelay = 10000)
+    /**
+     * Fails uploads whose row has gone without a heartbeat for staleUploadTimeoutMinutes: their
+     * thread died, usually with a restart of the server. A live upload refreshes its row every
+     * 15 seconds (heartbeat), so it is never caught here.
+     */
+    @Scheduled(fixedDelayString = "${app.youtube.cleanup-interval-ms:30000}", initialDelay = 10000)
     public int cleanupStaleUploads() {
         if (!properties.isEnabled()) {
             return 0;
         }
         int timeoutMinutes = properties.getStaleUploadTimeoutMinutes();
         if (timeoutMinutes <= 0) {
-            timeoutMinutes = 30;
+            timeoutMinutes = 2;
         }
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(timeoutMinutes);
         return cleanupStaleUploads(cutoff);

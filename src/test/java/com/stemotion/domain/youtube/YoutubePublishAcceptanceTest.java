@@ -653,6 +653,65 @@ public class YoutubePublishAcceptanceTest {
     }
 
     @Test
+    void UPLOAD_PROGRESS_IS_REPORTED_AND_KEEPS_THE_UPLOAD_ALIVE() throws Exception {
+        connectWorkspaceToYoutube();
+        holdTransfer = new java.util.concurrent.CountDownLatch(1);
+        publishService.publish(projectId, new PublishRequest(List.of(PublishTarget.YOUTUBE), "Progress", null,
+            null, null, null, List.of(), "private", false), producerId);
+
+        // The fake reads every byte, then holds its answer: the whole MP4 has been sent.
+        long deadline = System.currentTimeMillis() + 15_000;
+        com.stemotion.domain.production.dto.ProductionDtos.UploadProgress progress = null;
+        while (System.currentTimeMillis() < deadline) {
+            progress = publishService.findByProject(projectId).get(0).uploadProgress();
+            if (progress != null && "PROCESSING".equals(progress.phase())) break;
+            Thread.sleep(50);
+        }
+        int size = RENDERED_MP4.getBytes(StandardCharsets.UTF_8).length;
+        assertThat(progress).isNotNull();
+        assertThat(progress.phase()).isEqualTo("PROCESSING");
+        assertThat(progress.bytesDone()).isEqualTo(size);
+        assertThat(progress.bytesTotal()).isEqualTo((long) size);
+        assertThat(progress.percent()).isEqualTo(100);
+
+        // A live upload whose row was last written long ago is kept alive by the heartbeat.
+        Publication running = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
+        jdbc.update("update publications set updated_at = now() - interval '10 minutes' where id = ?", running.getId());
+        assertThat(uploadService.heartbeat()).isEqualTo(1);
+        uploadService.cleanupStaleUploads();
+        assertThat(publicationRepository.findById(running.getId()).orElseThrow().getUploadStatus()).isEqualTo("UPLOADING");
+
+        holdTransfer.countDown();
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
+        assertThat(publishService.findByProject(projectId).get(0).uploadProgress()).isNull();
+        assertThat(uploadService.heartbeat()).isZero();
+    }
+
+    @Test
+    void AN_UPLOAD_WITHOUT_A_HEARTBEAT_FOR_TWO_MINUTES_IS_FAILED() {
+        connectWorkspaceToYoutube();
+        Clip clip = clips.findById(clipId).orElseThrow();
+        ClipProject project = projects.findById(projectId).orElseThrow();
+        User producer = users.findById(producerId).orElseThrow();
+        Publication pub = publicationRepository.saveAndFlush(Publication.builder()
+            .project(project).clip(clip).publisher(producer)
+            .platform(Publication.Platform.YOUTUBE).uploadStatus("UPLOADING")
+            .publishedAt(java.time.LocalDateTime.now().minusMinutes(5)).attempts(1).build());
+
+        // Written 30 s ago: may still be running on another instance that is shutting down.
+        jdbc.update("update publications set updated_at = now() - interval '30 seconds' where id = ?", pub.getId());
+        uploadService.cleanupStaleUploads();
+        assertThat(publicationRepository.findById(pub.getId()).orElseThrow().getUploadStatus()).isEqualTo("UPLOADING");
+
+        // No heartbeat for 3 minutes: the upload died with a restart; it can be sent again at once.
+        jdbc.update("update publications set updated_at = now() - interval '3 minutes' where id = ?", pub.getId());
+        uploadService.cleanupStaleUploads();
+        Publication failed = publicationRepository.findById(pub.getId()).orElseThrow();
+        assertThat(failed.getUploadStatus()).isEqualTo("FAILED");
+        assertThat(failed.getUploadError()).isEqualTo("interrupted, please republish");
+    }
+
+    @Test
     void RF08_UNREADABLE_VIDEO_FAILS_WITHOUT_UPLOADING() throws Exception {
         connectWorkspaceToYoutube();
         // The worker no longer has the file (404), as after a disk loss or a quarantine.
