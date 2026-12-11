@@ -38,7 +38,8 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Publishing an approved clip to the internal library and YouTube.
+ * Publishing an approved clip to the internal library and YouTube. A clip published to the library
+ * only can still be sent to YouTube later (YouTube target alone).
  */
 @Service
 @RequiredArgsConstructor
@@ -146,7 +147,12 @@ public class PublishService {
         boolean isRepublishingFailedYoutube = hasYoutubeTarget && existingYtPub.isPresent()
                 && "FAILED".equals(existingYtPub.get().getUploadStatus());
 
-        if (project.getVideoStatus() != VideoStatus.APPROVED && !isRepublishingFailedYoutube) {
+        // A clip already published to the library may be sent to YouTube later, once, with YouTube as the only target.
+        boolean isLateYoutube = hasYoutubeTarget && !hasInternalTarget && existingYtPub.isEmpty()
+                && project.getVideoStatus() == VideoStatus.PUBLISHED
+                && publicationRepository.existsByProjectIdAndPlatform(projectId, Publication.Platform.INTERNAL_LIBRARY);
+
+        if (project.getVideoStatus() != VideoStatus.APPROVED && !isRepublishingFailedYoutube && !isLateYoutube) {
             throw ApiException.badRequest(
                 "Clip is " + project.getVideoStatus() + "; only a QA-approved clip can be published"
             );

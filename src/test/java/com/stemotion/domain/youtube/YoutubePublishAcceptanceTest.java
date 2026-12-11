@@ -809,6 +809,37 @@ public class YoutubePublishAcceptanceTest {
     }
 
     @Test
+    void LIBRARY_PUBLISHED_CLIP_CAN_BE_SENT_TO_YOUTUBE_LATER_ONCE() throws Exception {
+        connectWorkspaceToYoutube();
+        // Published to the library only (the fixture's HTTP video URL cannot make an LMS embed, so the state is set here).
+        jdbc.update("insert into publications(id, clip_id, publisher_id, platform, project_id, published_at) "
+            + "values (?::uuid, ?::uuid, ?, 'INTERNAL_LIBRARY', ?, now())", UUID.randomUUID().toString(), clipId, producerId, projectId);
+        jdbc.update("update clip_projects set video_status = 'PUBLISHED' where id = ?", projectId);
+        assertThat(publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE)).isEmpty();
+
+        // The library target cannot come back with it: the library publication already exists.
+        assertThatThrownBy(() -> publishService.publish(projectId, new PublishRequest(
+            List.of(PublishTarget.INTERNAL_LIBRARY, PublishTarget.YOUTUBE), "Both Again", null), producerId))
+            .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+
+        PublishResponse late = publishService.publish(projectId, new PublishRequest(
+            List.of(PublishTarget.YOUTUBE), "Sent Later", "After the library"), producerId);
+        assertThat(late.uploadStatus()).isEqualTo("PENDING");
+        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "UPLOADED");
+        assertThat(lastInitiatedMetadata).contains("\"title\":\"Sent Later\"");
+        assertThat(jdbc.queryForObject("select video_status from clip_projects where id = ?", String.class, projectId))
+            .isEqualTo("PUBLISHED");
+        assertThat(jdbc.queryForObject("select count(*) from publications where project_id = ? and platform = 'INTERNAL_LIBRARY'",
+            Integer.class, projectId)).isEqualTo(1);
+
+        // Once on YouTube, a second send is refused.
+        assertThatThrownBy(() -> publishService.publish(projectId, new PublishRequest(
+            List.of(PublishTarget.YOUTUBE), "Twice", null), producerId))
+            .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        assertThat(initUploadAttempts.get()).isEqualTo(1);
+    }
+
+    @Test
     void RF08_STALE_UPLOAD_MARKED_FAILED() {
         connectWorkspaceToYoutube();
 
