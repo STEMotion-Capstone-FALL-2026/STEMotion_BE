@@ -5,3 +5,5 @@ deploy/hetzner/Caddyfile text eol=lf
 deploy/hetzner/**/*.caddy text eol=lf
 deploy/stem-bridge-rehearsal/*.sh text eol=lf
 deploy/stem-bridge-rehearsal/*.sql text eol=lf
+mvnw text eol=lf
+mvnw.cmd text eol=crlf
