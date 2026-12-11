@@ -57,6 +57,8 @@ public class PublishService {
     @Autowired(required = false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
     @Autowired(required = false)
+    private com.stemotion.domain.notification.InAppNotificationService notices;
+    @Autowired(required = false)
     private com.stemotion.domain.stem.StemService stem;
     @Autowired(required = false)
     private YoutubeProperties youtubeProperties;
@@ -291,6 +293,8 @@ public class PublishService {
         }
         project.setVideoStatus(VideoStatus.PUBLISHED);
         projectRepository.save(project);
+        if (notices != null) notices.announce(com.stemotion.domain.notification.NotificationMessages
+            .published(projectId, currentUserId, project.getTitle()));
 
         if (contributions != null) contributions.record(projectId, currentUserId, com.stemotion.domain.collab.entity.CollabEnums.ContributionType.PUBLISHED, record.getId());
         var response = PublishResponse.from(record, ytPublication);

@@ -55,6 +55,21 @@ class PublicationFlowTest {
         assertThat(result.id()).isEqualTo("legacy");
         assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.PUBLISHED);
     }
+    @Test void publishingTellsTheProjectAndFailedQaTellsNobody() {
+        var notices=mock(com.stemotion.domain.notification.InAppNotificationService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"notices",notices);
+        when(qa.run("project")).thenReturn(new QaReport("project",false,1,0,List.of()));
+        assertThatThrownBy(()->service.publish("project",new PublishRequest(List.of(PublishTarget.INTERNAL_LIBRARY),"Video",null),"user"))
+            .isInstanceOf(ApiException.class);
+        verify(notices,never()).announce(any());
+
+        when(qa.run("project")).thenReturn(new QaReport("project",true,0,0,List.of()));
+        service.publish("project",new PublishRequest(List.of(PublishTarget.INTERNAL_LIBRARY),"Video",null),"user");
+        var announced=ArgumentCaptor.forClass(com.stemotion.domain.notification.InAppNotice.class);
+        verify(notices).announce(announced.capture());
+        assertThat(announced.getValue().type()).isEqualTo("VIDEO_PUBLISHED");
+        assertThat(announced.getValue().actorId()).isEqualTo("user");
+    }
     @Test void lmsUsesActualArtifactUrl() {
         var result=service.publish("project",new PublishRequest(List.of(PublishTarget.LMS),"Video",null),"user");
         assertThat(result.lmsEmbedCode()).contains("src=\"https://storage.example/video.mp4\"");
