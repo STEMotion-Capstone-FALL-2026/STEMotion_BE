@@ -356,6 +356,49 @@ class PostgresConcurrencyTest {
         assertThat(mapper.readTree(unchanged.getScenes())).isEqualTo(mapper.readTree(original));
     }
 
+    /** V32 backfill: a project's total follows the composition of its current script version. */
+    @Test
+    void v32RecomputesTotalDurationFromTheCurrentComposition() {
+        ClipProject project = draftProject(0);
+        ScriptVersion old = versions.findFirstByProjectIdAndIsCurrentTrue(project.getId()).orElseThrow();
+        ScriptVersion next = replaceVersion(project, ScriptStatus.APPROVED);
+        // The old version's composition must be ignored.
+        compositions.saveAndFlush(com.stemotion.domain.production.entity.Composition.builder()
+            .project(project).scriptVersion(old).revision(1)
+            .scenes("[{\"id\":\"a\",\"durationInFrames\":900}]").build());
+        // 90 + 45 + missing = 135 frames at 30 fps = 4.5 s, rounded half up like Math.round: 5.
+        compositions.saveAndFlush(com.stemotion.domain.production.entity.Composition.builder()
+            .project(project).scriptVersion(next).revision(3)
+            .scenes("[{\"id\":\"a\",\"durationInFrames\":90},{\"id\":\"b\",\"durationInFrames\":45},{\"id\":\"c\"}]").build());
+
+        ClipProject empty = draftProject(0);
+        ScriptVersion emptyVersion = replaceVersion(empty, ScriptStatus.APPROVED);
+        compositions.saveAndFlush(com.stemotion.domain.production.entity.Composition.builder()
+            .project(empty).scriptVersion(emptyVersion).revision(1).scenes("[]").build());
+        ClipProject noComposition = draftProject(0);
+
+        jdbc.update("UPDATE clip_projects SET total_duration_seconds = 99 WHERE id IN (?, ?, ?)",
+            project.getId(), empty.getId(), noComposition.getId());
+        runV32();
+        runV32(); // re-running changes nothing
+
+        assertThat(totalSeconds(project)).isEqualTo(5);
+        assertThat(totalSeconds(project)).isEqualTo(ScriptService.durationSeconds(135, 30));
+        assertThat(totalSeconds(empty)).isEqualTo(99);
+        assertThat(totalSeconds(noComposition)).isEqualTo(99);
+    }
+
+    private void runV32() {
+        var script = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+            new org.springframework.core.io.ClassPathResource("db/migration/V32__recompute_composition_duration.sql"));
+        script.setSeparator(org.springframework.jdbc.datasource.init.ScriptUtils.EOF_STATEMENT_SEPARATOR);
+        script.execute(jdbc.getDataSource());
+    }
+
+    private int totalSeconds(ClipProject project) {
+        return jdbc.queryForObject("SELECT total_duration_seconds FROM clip_projects WHERE id = ?", Integer.class, project.getId());
+    }
+
     private static Throwable catchThrowable(Runnable run) {
         try { run.run(); return null; } catch (Throwable t) { return t; }
     }
