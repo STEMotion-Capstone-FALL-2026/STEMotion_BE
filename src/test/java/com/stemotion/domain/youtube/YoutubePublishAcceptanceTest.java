@@ -661,19 +661,45 @@ public class YoutubePublishAcceptanceTest {
         jdbc.update("update render_jobs set video_url = ? where project_id = ?", missing, projectId);
         jdbc.update("update clips set video_url = ? where id = ?", missing, clipId);
 
-        publishService.publish(projectId, new PublishRequest(
-            List.of(PublishTarget.YOUTUBE), "Missing Video", "The worker lost the file"), producerId);
+        // Refused at once: the publisher learns it now, the clip stays APPROVED and nothing is queued.
+        assertThatThrownBy(() -> publishService.publish(projectId, new PublishRequest(
+            List.of(PublishTarget.YOUTUBE), "Missing Video", "The worker lost the file"), producerId))
+            .isInstanceOfSatisfying(ApiException.class, ex -> {
+                assertThat(ex.getCode()).isEqualTo("RENDERED_VIDEO_UNAVAILABLE");
+                assertThat(ex.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                assertThat(ex.getMessage()).contains("HTTP 404");
+            });
 
-        awaitUploadStatus(() -> publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE), "FAILED");
-
-        Publication failed = publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElseThrow();
-        assertThat(failed.getUploadStatus()).isEqualTo("FAILED");
-        assertThat(failed.getUploadError()).contains("Could not read the rendered video").contains("HTTP 404");
-        assertThat(failed.getExternalId()).isNull();
+        assertThat(publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE)).isEmpty();
+        assertThat(projects.findById(projectId).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
         // Nothing reached the channel: no upload session, no transfer, no placeholder bytes.
         assertThat(initUploadAttempts.get()).isZero();
         assertThat(putVideoAttempts.get()).isZero();
         assertThat(lastUploadedBody).isEmpty();
+    }
+
+    @Test
+    void PUBLISH_REFUSED_WHILE_THE_RENDER_WORKER_IS_DOWN() throws Exception {
+        connectWorkspaceToYoutube();
+        // The worker is not running: nothing listens on the port, as after a reboot without Docker.
+        int closedPort;
+        try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
+            closedPort = socket.getLocalPort();
+        }
+        String offline = "http://127.0.0.1:" + closedPort + "/videos/video.mp4";
+        jdbc.update("update clip_projects set video_url = ? where id = ?", offline, projectId);
+        jdbc.update("update render_jobs set video_url = ? where project_id = ?", offline, projectId);
+        jdbc.update("update clips set video_url = ? where id = ?", offline, clipId);
+
+        assertThatThrownBy(() -> publishService.publish(projectId, new PublishRequest(
+            List.of(PublishTarget.YOUTUBE), "Worker Down", "The render worker is off"), producerId))
+            .isInstanceOfSatisfying(ApiException.class, ex -> {
+                assertThat(ex.getCode()).isEqualTo("RENDERED_VIDEO_UNAVAILABLE");
+                assertThat(ex.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+            });
+
+        assertThat(publicationRepository.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE)).isEmpty();
+        assertThat(initUploadAttempts.get()).isZero();
     }
 
     @Test

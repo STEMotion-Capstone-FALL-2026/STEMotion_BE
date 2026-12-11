@@ -162,6 +162,15 @@ public class PublishService {
         }
         Clip clip = clipArtifactService.requireCurrent(project, scriptService.currentVersion(project).getId());
         if (stem != null) stem.checkPublishFingerprint(project, scriptService.currentVersion(project), currentUserId);
+        if (hasYoutubeTarget && youtubeUploadService != null) {
+            // The upload runs after this call returns; a stopped render worker is reported now,
+            // before anything is recorded, instead of as a failed upload a few seconds later.
+            youtubeUploadService.unreadableVideo(clip.getVideoUrl()).ifPresent(problem -> {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "RENDERED_VIDEO_UNAVAILABLE",
+                    "The rendered video cannot be read right now (" + problem
+                        + "); the render worker may be offline. Nothing was published.");
+            });
+        }
         var artifactPublish = stemArtifacts == null ? null : stemArtifacts.beforePublish(project, clip, request);
 
         // Library exports must also produce a usable, safely escaped LMS iframe.
