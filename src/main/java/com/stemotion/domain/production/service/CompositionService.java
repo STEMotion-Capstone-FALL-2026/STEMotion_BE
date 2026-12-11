@@ -119,6 +119,7 @@ public class CompositionService {
                     "The composition was just saved elsewhere; reload it before saving");
             }
         }
+        applyTotalDuration(project, scenes);
         if (contributions != null) contributions.record(projectId, userId, com.stemotion.domain.collab.entity.CollabEnums.ContributionType.COMPOSITION_REVISED, saved.getId());
         return response(project, version, saved, scenes);
     }
@@ -189,6 +190,7 @@ public class CompositionService {
             throw ApiException.staleRevision(COMPOSITION, null, baseRevision,
                 "The composition was just saved elsewhere; reload it before syncing");
         }
+        applyTotalDuration(project, scenes);
         if(stemArtifacts!=null)stemArtifacts.measured(project,userId,stemBefore);
         return response(project, version, saved, scenes);
     }
@@ -257,6 +259,18 @@ public class CompositionService {
             case APPROVED, PUBLISHED -> "The clip is approved; its composition is final";
             case WITHDRAWN -> "The clip was withdrawn; archive this project and start a new one to fix it";
         };
+    }
+
+    /**
+     * The project's length is what the clip will render: once the producer edits durations,
+     * the composition's. The project row is locked and managed here, so the change is flushed
+     * with the composition in the same transaction.
+     */
+    private static void applyTotalDuration(ClipProject project, List<Map<String, Object>> scenes) {
+        int frames = scenes.stream()
+            .mapToInt(scene -> scene.get("durationInFrames") instanceof Number n ? n.intValue() : 0)
+            .sum();
+        project.setTotalDurationSeconds(ScriptService.durationSeconds(frames, project.getFps()));
     }
 
     private static void requireApproved(ClipProject project) {
