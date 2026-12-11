@@ -626,6 +626,34 @@ public class YoutubeUploadService {
         }
     }
 
+    /**
+     * Checks, before a publication is queued, that the rendered MP4 can be read now: asks the worker
+     * for its first byte only. Returns why it cannot be read (worker stopped, tunnel answering 502,
+     * file gone), or empty when it can.
+     */
+    public Optional<String> unreadableVideo(String videoUrl) {
+        if (videoUrl == null || videoUrl.isBlank()) return Optional.of("no video URL");
+        if (!videoUrl.startsWith("http://") && !videoUrl.startsWith("https://")) {
+            return new File(videoUrl.replaceFirst("^file:", "")).isFile() ? Optional.empty() : Optional.of("file not found");
+        }
+        try {
+            HttpResponse<Void> resp = httpClient.send(HttpRequest.newBuilder()
+                    .uri(URI.create(videoUrl))
+                    .header("Range", "bytes=0-0")
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build(), HttpResponse.BodyHandlers.discarding());
+            int status = resp.statusCode();
+            return status >= 200 && status < 300 ? Optional.empty() : Optional.of("HTTP " + status);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Optional.of("interrupted");
+        } catch (Exception e) {
+            log.warn("Rendered video {} cannot be reached: {}", videoUrl, e.getMessage());
+            return Optional.of("render worker unreachable");
+        }
+    }
+
     private String extractErrorMessage(String body) {
         if (body == null || body.isBlank()) return "Unknown error";
         try {

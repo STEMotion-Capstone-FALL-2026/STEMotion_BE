@@ -43,6 +43,10 @@ class ResourceAccessInterceptorTest {
         check("POST", "/api/v1/scripts/one/approve-video", Map.of("projectId", "one"));
         verify(access).requireProject("one", "writer-id", false);
     }
+    @Test void videoMetadataIsReadByProjectMembersOnly() {
+        check("GET", "/api/v1/scripts/one/video-metadata", Map.of("projectId", "one"));
+        verify(access).requireProject("one", "writer-id", false);
+    }
     @Test void guardsWorkspaceMemberManagement() {
         check("POST", "/api/v1/workspaces/one/members", Map.of("id", "one"));
         verify(access).requireWorkspace("one", "writer-id", true);

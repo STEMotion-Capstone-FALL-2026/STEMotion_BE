@@ -359,17 +359,18 @@ public class StemService {
    }
   }
  }
+ /**
+  * Records the composition the reviewer is about to assess. A snapshot from an earlier submission
+  * belongs to a clip the reviewer sent back, and the producer's fixes are meant to change it, so the
+  * new submission replaces it (and the change is audited) instead of being refused as stale.
+  */
  public void checkSubmitVideoReview(ClipProject project,ScriptVersion version,String actor){
   var mode=db.settings(project.getWorkspace().getId());
   if("OFF".equals(mode.mode())||db.brief(version.getId())==null)return;
   String currentFp=computeCompositionFingerprint(project,version);
-  String expected=getCompositionSnapshot(project.getId(),version.getId());
-  if(expected!=null&&!expected.isBlank()&&!currentFp.equals(expected)){
-   if("STRICT".equals(mode.mode())){
-    throw new ApiException(HttpStatus.CONFLICT,"STEM_FINGERPRINT_STALE","Composition fingerprint does not match snapshot",Map.of("expected",expected,"actual",currentFp));
-   }else if("ADVISORY".equals(mode.mode())){
-    db.audit(actor,project.getId(),"STEM_FINGERPRINT_MISMATCH",Map.of("stage","SUBMIT_VIDEO_REVIEW","expected",expected,"actual",currentFp));
-   }
+  String previous=getCompositionSnapshot(project.getId(),version.getId());
+  if(previous!=null&&!previous.isBlank()&&!currentFp.equals(previous)){
+   db.audit(actor,project.getId(),"STEM_FINGERPRINT_MISMATCH",Map.of("stage","SUBMIT_VIDEO_REVIEW","expected",previous,"actual",currentFp));
   }
   saveCompositionSnapshot(project.getId(),version.getId(),currentFp,actor);
  }

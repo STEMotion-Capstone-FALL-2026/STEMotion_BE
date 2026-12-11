@@ -170,6 +170,35 @@ public final class ProductionDtos {
     public record ArtifactExpectation(String clipId,String jobId,String snapshotId,String inputHash) {}
 
     /**
+     * What a clip is: the lesson, the render behind the video the project shows now, and where it
+     * was published. Render fields are null before the first completed render; fileSizeBytes is
+     * null when the worker cannot be asked.
+     */
+    public record VideoMetadataResponse(
+        String projectId,
+        String title,
+        String subject,
+        String gradeLevel,
+        String videoStatus,
+        Integer durationSec,
+        Integer width,
+        Integer height,
+        Integer fps,
+        Long fileSizeBytes,
+        LocalDateTime renderedAt,
+        Integer renderSeconds,
+        /** 1 for the project's first render job, counting failed and cancelled ones. */
+        Integer renderAttempt,
+        String renderedByName,
+        Integer scriptVersionNo,
+        Integer compositionRevision,
+        String youtubeStatus,
+        String youtubeUrl,
+        LocalDateTime youtubePublishedAt,
+        LocalDateTime libraryPublishedAt
+    ) {}
+
+    /**
      * Live progress of a YouTube upload running on the server, counted in bytes. phase is one of
      * QUEUED, FETCHING_VIDEO (reading the MP4 from the render worker), STARTING, SENDING (to
      * YouTube) and PROCESSING (sent, waiting for YouTube). bytesTotal and percent are null while
