@@ -39,8 +39,8 @@ import java.util.stream.Collectors;
 
 /**
  * Project proposals (UC-29), join requests and revocation (UC-30) for projects that use project
- * roles. Decisions D08/D09, D12 to D15: a Writer who is a Leader approves their own proposal; with
- * several Leaders the first decision wins; a revoked member keeps the history and may ask again;
+ * roles. Decisions D08/D09, D12 to D15: a Writer who is a Leader approves their own proposal, but
+ * not their own request to join (an Admin decides it); the first decision wins; a revoked member keeps the history and may ask again;
  * an Admin may override any decision, written to the audit log.
  */
 @Service
@@ -160,6 +160,11 @@ public class ProjectCollabService {
         ProjectJoinRequest request = joins.lockById(requestId).orElseThrow(() -> ApiException.notFound("JoinRequest", requestId));
         ClipProject project = project(request.getProjectId());
         access.requireLeaderOrAdmin(project.getWorkspace().getId(), userId);
+        // D12: a Leader's own request to join is decided by someone else; with one Leader per
+        // workspace that is an Admin.
+        if (request.getUserId().equals(userId) && !access.isAdmin(userId)) {
+            throw ApiException.forbidden("Your own request to join is decided by an Admin, not by yourself");
+        }
         requirePending(request);
         scripts.requireWritableWorkspace(project);
         // A request filed before BR-NEW-A may name another role than the workspace seat.

@@ -192,6 +192,17 @@ class CollabPostgresTest {
     }
 
     @Test
+    @DisplayName("D12: a Leader's own request to join a project is decided by an Admin, never by themselves")
+    void leaderCannotApproveOwnJoinRequest() {
+        String projectId = approvedProject(writer2);
+        var own = collab.requestJoin(projectId, null, leaderWriter.getId());
+        assertCode(() -> collab.approveJoin(own.id(), leaderWriter.getId()), 403, null);
+        assertThat(access.hasProjectRole(projectId, leaderWriter.getId(), "WRITER")).isFalse();
+        assertThat(collab.approveJoin(own.id(), admin.getId()).status()).isEqualTo("APPROVED");
+        assertThat(access.hasProjectRole(projectId, leaderWriter.getId(), "WRITER")).isTrue();
+    }
+
+    @Test
     @DisplayName("D08/D09, D13, D15, BR-NEW-A: project roles, read access for members only, join with the workspace role, revoke and join again")
     void projectRolesJoinAndRevoke() {
         String projectId = approvedProject(writer2);

@@ -35,7 +35,8 @@ import java.util.List;
  * changes a member's status or appoints a leader. A member's role is fixed from the moment they join
  * until they leave (BR-NEW-A): nobody, leader or administrator, changes it, so no one can move from
  * writing a piece of content to deciding on it. No change may leave a covered production role
- * without an active member. A workspace is never deleted (BR-NEW-D): it is ACTIVE, INACTIVE or
+ * without an active member. A workspace has exactly one Leader: appointing another member transfers
+ * the designation in the same transaction, so there is never a second Leader nor a moment without one. A workspace is never deleted (BR-NEW-D): it is ACTIVE, INACTIVE or
  * ARCHIVED, and anything but ACTIVE is read-only (see {@link WorkspaceGuard}).
  */
 @Service
@@ -126,7 +127,13 @@ public class WorkspaceService {
         List<AddMemberRequest> seats = new java.util.ArrayList<>();
         seats.add(new AddMemberRequest(request.leaderUserId(),
             request.leaderRole() != null ? request.leaderRole() : WorkspaceRole.WRITER, true));
-        if (request.members() != null) seats.addAll(request.members());
+        if (request.members() != null) {
+            if (request.members().stream().anyMatch(m -> Boolean.TRUE.equals(m.leader()))) {
+                throw ApiException.badRequest("A workspace has exactly one Leader, given by leaderUserId; "
+                    + "no other member may be marked as Leader");
+            }
+            seats.addAll(request.members());
+        }
 
         // Everything is checked before the workspace row exists, and it is one transaction,
         // so a refused team never leaves a workspace behind.
@@ -342,13 +349,15 @@ public class WorkspaceService {
         }
         requireRoleHistoryKept(workspaceId, user, memberRole);
 
+        boolean appointLeader = Boolean.TRUE.equals(request.leader());
         WorkspaceMember member = memberRepository.save(WorkspaceMember.builder()
             .workspace(workspace)
             .user(user)
             .role(memberRole)
-            .isLeader(Boolean.TRUE.equals(request.leader()))
+            .isLeader(appointLeader)
             .status(MemberStatus.ACTIVE)
             .build());
+        if (appointLeader) demoteOtherLeaders(workspaceId, member.getId());
 
         return MemberResponse.from(member);
     }
@@ -375,6 +384,11 @@ public class WorkspaceService {
                 + "designation");
         }
         WorkspaceRole newRole = member.getRole();
+        MemberStatus newStatus = request.status() != null ? request.status() : member.getStatus();
+        boolean isAppointingLeader = !member.isLeader() && Boolean.TRUE.equals(request.leader());
+        if (isAppointingLeader && newStatus != MemberStatus.ACTIVE) {
+            throw ApiException.badRequest("Only an active member can be the Leader of the workspace");
+        }
 
         boolean isDemotingLeader = member.isLeader() && Boolean.FALSE.equals(request.leader());
         boolean isDeactivatingLeader = member.isLeader() && request.status() == MemberStatus.INACTIVE;
@@ -396,7 +410,20 @@ public class WorkspaceService {
             member.setLeader(request.leader());
         }
 
-        return MemberResponse.from(memberRepository.save(member));
+        WorkspaceMember saved = memberRepository.save(member);
+        // One Leader per workspace: appointing a member transfers the designation (no second Leader).
+        if (isAppointingLeader) demoteOtherLeaders(workspaceId, saved.getId());
+        return MemberResponse.from(saved);
+    }
+
+    /** Takes the Leader designation from every other member, so the workspace keeps exactly one. */
+    private void demoteOtherLeaders(String workspaceId, String keptMemberId) {
+        for (WorkspaceMember other : memberRepository.findWithUserByWorkspaceId(workspaceId)) {
+            if (other.isLeader() && !other.getId().equals(keptMemberId)) {
+                other.setLeader(false);
+                memberRepository.save(other);
+            }
+        }
     }
 
     /** Administrators only (controller). */
