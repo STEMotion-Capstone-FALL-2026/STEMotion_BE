@@ -659,12 +659,20 @@ public class ScriptService {
     }
 
     private void applyTotalDuration(ClipProject project, List<Scene> scenes) {
-        int fps = project.getFps() == null || project.getFps() <= 0 ? 30 : project.getFps();
         int frames = scenes.stream()
             .mapToInt(scene -> scene.getDurationInFrames() == null ? 0 : scene.getDurationInFrames())
             .sum();
-        project.setTotalDurationSeconds(Math.round((float) frames / fps));
+        project.setTotalDurationSeconds(durationSeconds(frames, project.getFps()));
         projectRepository.save(project);
+    }
+
+    /**
+     * The clip length shown on project cards and studio headers. Script drafts and production
+     * compositions both use this, so every place reports the same rounded number.
+     */
+    public static int durationSeconds(int totalFrames, Integer fps) {
+        int rate = fps == null || fps <= 0 ? 30 : fps;
+        return Math.round((float) totalFrames / rate);
     }
 
     private ScriptVersion versionOrThrow(String versionId, String projectId) {

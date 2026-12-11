@@ -250,6 +250,18 @@ class CompositionServiceTest {
     }
 
     @Test
+    @DisplayName("a composition save updates the project's total duration shown on cards and headers")
+    void compositionSaveUpdatesProjectDuration() {
+        project.setTotalDurationSeconds(5); // the approved script: one 150-frame scene
+        service.update("project",
+            new UpdateCompositionRequest(0, List.of(edit("s1", SceneType.STEM_QUIZ, 90, quiz(1)))), "producer");
+        assertThat(project.getTotalDurationSeconds()).isEqualTo(3);
+
+        service.applyMeasured("project", "version", 0, Map.of("s1", 450), Map.of(), "producer");
+        assertThat(project.getTotalDurationSeconds()).isEqualTo(15);
+    }
+
+    @Test
     @DisplayName("measured durations and caption words become the next revision, nothing else changes")
     void appliesMeasuredDurations() {
         CompositionResponse saved = service.applyMeasured("project", "version", 0, Map.of("s1", 210),
