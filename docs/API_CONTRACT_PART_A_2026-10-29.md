@@ -57,7 +57,7 @@ Mọi lỗi có cùng shape. `details` **chỉ có** ở lỗi mang dữ liệu 
 |---|---|---|
 | `name`, `leaderUserId` | ✅ | |
 | `leaderRole` | | Mặc định `WRITER`. Chỉ nhận `WRITER`/`REVIEWER`/`PRODUCER` |
-| `members[].userId`, `members[].role` | ✅ (trong mỗi phần tử) | `isLeader` tùy chọn, có thể có nhiều Leader |
+| `members[].userId`, `members[].role` | ✅ (trong mỗi phần tử) | Không phần tử nào được `isLeader: true` (400): mỗi workspace có **đúng 1 Leader**, là `leaderUserId` (cập nhật 11/12/2026) |
 
 **201** `WorkspaceResponse`:
 
@@ -85,7 +85,7 @@ Mọi lỗi có cùng shape. `details` **chỉ có** ở lỗi mang dữ liệu 
 | `GET /workspaces/{id}/candidates` | ✅ | 403 `ACCESS_DENIED` | 403 |
 | `POST /workspaces/{id}/members` `{userId, role, isLeader?}` | ✅ 201 | 403 `ACCESS_DENIED` | 403 |
 | `DELETE /workspaces/{id}/members/{memberId}` | ✅ 204 | 403 `ACCESS_DENIED` | 403 |
-| `PATCH /workspaces/{id}/members/{memberId}` `{role?, status?, isLeader?}` | ✅ | chỉ đổi `role` | 403 |
+| `PATCH /workspaces/{id}/members/{memberId}` `{role?, status?, isLeader?}` | ✅ (trừ `role`) | 403 nếu đổi `status`/`isLeader` | 403 |
 
 `MemberResponse`:
 
@@ -97,9 +97,11 @@ PATCH:
 - Leader gửi `status`/`isLeader` **khác giá trị hiện tại** → 403 `FORBIDDEN`, không trường nào bị đổi. Gửi lại đúng giá trị cũ thì hợp lệ.
 - Làm một role đang có người ACTIVE không còn ai → 400 `This change would leave the workspace without an active [REVIEWER]; give that role to another member first`. Áp dụng cho cả DELETE và PATCH `status=INACTIVE`.
 - Bỏ/vô hiệu hóa Leader ACTIVE cuối cùng → 400 `…last active leader…`.
+- `role` khác giá trị hiện tại → 409 `ROLE_LOCKED` với mọi người, kể cả Admin (BR-NEW-A).
+- **Đúng 1 Leader mỗi workspace** (cập nhật 11/12/2026): `isLeader: true` cho một thành viên (PATCH, hoặc POST thêm thành viên) **chuyển** quyền Leader trong cùng giao dịch, Leader cũ tự thành thành viên thường. Thành viên không ACTIVE không được làm Leader (400). Gửi tiếp `isLeader: false` cho Leader cũ là no-op.
 - `memberId` thuộc tổ khác → 400.
 
-FE dùng hai capability riêng: Admin (đủ thao tác) và Leader (chỉ đổi role). **Không** dùng một cờ chung kiểu `canManageMembers`.
+FE dùng hai capability riêng: Admin (đủ thao tác trừ đổi role) và Leader (chỉ xem; vai trò không ai đổi được). **Không** dùng một cờ chung kiểu `canManageMembers`.
 
 ## 3. Bản nháp kịch bản
 

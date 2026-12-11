@@ -212,13 +212,56 @@ class WorkspaceServiceTest {
 
     @Test
     void anAdministratorStillChangesStatusAndLeadershipWithTheRoleSentBack() {
-        coveredTeam(true);
-        when(members.countByWorkspaceIdAndIsLeaderTrueAndStatus("ws-1", MemberStatus.ACTIVE)).thenReturn(2L);
+        List<WorkspaceMember> team = coveredTeam(true);
         var leaderNow = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.WRITER, null, true), "admin-id");
         assertThat(leaderNow.isLeader()).isTrue();
-        var inactive = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.INACTIVE, true), "admin-id");
+        assertThat(leaderNow.role()).isEqualTo(WorkspaceRole.WRITER);
+        // The former Leader is no longer one: the designation moved (one Leader per workspace).
+        assertThat(team.get(0).isLeader()).isFalse();
+
+        // The former Leader, now an ordinary member, can be switched off.
+        var inactive = service.updateMember("ws-1", "s-leader", new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.INACTIVE, false), "admin-id");
         assertThat(inactive.status()).isEqualTo(MemberStatus.INACTIVE);
         assertThat(inactive.role()).isEqualTo(WorkspaceRole.WRITER);
+    }
+
+    /** One Leader per workspace: appointing transfers the designation, in one transaction. */
+    @Test
+    void appointingALeaderTransfersTheDesignationAndNeverLeavesTwo() {
+        List<WorkspaceMember> team = coveredTeam(true);
+        service.updateMember("ws-1", "s-reviewer", new UpdateMemberRequest(null, null, true), "admin-id");
+        assertThat(team).filteredOn(WorkspaceMember::isLeader).extracting(WorkspaceMember::getId).containsExactly("s-reviewer");
+
+        // The client may still send the old "demote the previous Leader" call: it is now a no-op.
+        var former = service.updateMember("ws-1", "s-leader", new UpdateMemberRequest(null, null, false), "admin-id");
+        assertThat(former.isLeader()).isFalse();
+        assertThat(team).filteredOn(WorkspaceMember::isLeader).hasSize(1);
+    }
+
+    @Test
+    void anInactiveMemberCannotBeAppointedLeader() {
+        List<WorkspaceMember> team = coveredTeam(true);
+        team.get(3).setStatus(MemberStatus.INACTIVE);
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(null, null, true), "admin-id"))
+            .isInstanceOf(ApiException.class).hasMessageContaining("Only an active member can be the Leader");
+        assertThat(team.get(0).isLeader()).isTrue();
+    }
+
+    @Test
+    void addingAMemberAsLeaderTransfersTheDesignation() {
+        List<WorkspaceMember> team = coveredTeam(false);
+        when(members.existsByWorkspaceIdAndUserId("ws-1", "teacher-id")).thenReturn(false);
+        var added = service.addMember("ws-1", new AddMemberRequest("teacher-id", WorkspaceRole.WRITER, true));
+        assertThat(added.isLeader()).isTrue();
+        assertThat(team.get(0).isLeader()).isFalse();
+    }
+
+    @Test
+    void aNewWorkspaceHasOnlyTheLeaderGivenByLeaderUserId() {
+        assertThatThrownBy(() -> service.create(team(new AddMemberRequest("reviewer-id", WorkspaceRole.REVIEWER, true),
+            seat("producer-id", WorkspaceRole.PRODUCER)), "admin-id"))
+            .isInstanceOf(ApiException.class).hasMessageContaining("exactly one Leader");
+        verify(workspaces, never()).save(any());
     }
 
     /** Removing and adding back corrects a wrong role only before the person has acted (BR-NEW-A). */

@@ -112,7 +112,7 @@ public class WorkspaceController {
     }
 
     @PatchMapping("/{id}/members/{memberId}")
-    @Operation(summary = "Administrator changes a member's status or leader designation; the role is fixed when the member joins (409 ROLE_LOCKED if a different role is sent)")
+    @Operation(summary = "Administrator changes a member's status or appoints the Leader (one per workspace: appointing transfers it); the role is fixed when the member joins (409 ROLE_LOCKED if a different role is sent)")
     public ResponseEntity<MemberResponse> updateMember(
         @PathVariable String id,
         @PathVariable String memberId,
