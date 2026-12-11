@@ -44,11 +44,6 @@ public final class AuthDtos {
         public void rejectUnknown(String field, Object value) { throw new IllegalArgumentException("Unknown account field"); }
     }
 
-    public record GoogleLoginRequest(
-        @NotBlank(message = "credential is required")
-        String credential
-    ) {}
-
     public record ChangePasswordRequest(
         @NotBlank(message = "currentPassword is required")
         @Size(max=256)

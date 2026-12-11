@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import org.springframework.data.jpa.repository.Lock;
 
 @Repository
 public interface ClipProjectRepository extends JpaRepository<ClipProject, String> {
@@ -32,13 +33,13 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
         + SCENE_COUNT + ", p.updatedAt) from ClipProject p join p.owner o ";
 
     /** Scene counts of several projects in one query: rows of (projectId, count). */
-    @org.springframework.data.jpa.repository.Query("select p.id, " + SCENE_COUNT + " from ClipProject p where p.id in :ids")
-    List<Object[]> sceneCounts(@org.springframework.data.repository.query.Param("ids") java.util.Collection<String> ids);
+    @Query("select p.id, " + SCENE_COUNT + " from ClipProject p where p.id in :ids")
+    List<Object[]> sceneCounts(@Param("ids") java.util.Collection<String> ids);
 
-    @org.springframework.data.jpa.repository.Query(SUMMARY_SELECT
+    @Query(SUMMARY_SELECT
         + "where p.workspace.id = :workspaceId and (p.archived is null or p.archived = false) order by p.createdAt desc")
     List<ProjectSummaryRow> findSummariesByWorkspace(
-        @org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+        @Param("workspaceId") String workspaceId);
 
     String WORKSPACE_WHERE = "where p.workspace.id = :workspaceId and (p.archived is null or p.archived = false) ";
     String OWNER_WHERE = "where o.id = :ownerId and (p.archived is null or p.archived = false) and (:admin = true or exists "
@@ -47,48 +48,48 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
         + "(select m from WorkspaceMember m where m.workspace = p.workspace and m.user.id = :userId "
         + "and m.status = :active and m.role = :reviewer)) ";
 
-    @org.springframework.data.jpa.repository.Query(value = SUMMARY_SELECT + WORKSPACE_WHERE + "order by p.createdAt desc",
+    @Query(value = SUMMARY_SELECT + WORKSPACE_WHERE + "order by p.createdAt desc",
         countQuery = "select count(p) from ClipProject p " + WORKSPACE_WHERE)
-    org.springframework.data.domain.Page<ProjectSummaryRow> findSummariesByWorkspace(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId, org.springframework.data.domain.Pageable page);
+    org.springframework.data.domain.Page<ProjectSummaryRow> findSummariesByWorkspace(@Param("workspaceId") String workspaceId, org.springframework.data.domain.Pageable page);
 
-    @org.springframework.data.jpa.repository.Query(value = SUMMARY_SELECT + OWNER_WHERE + "order by p.createdAt desc",
+    @Query(value = SUMMARY_SELECT + OWNER_WHERE + "order by p.createdAt desc",
         countQuery = "select count(p) from ClipProject p join p.owner o " + OWNER_WHERE)
-    org.springframework.data.domain.Page<ProjectSummaryRow> findSummariesByOwner(@org.springframework.data.repository.query.Param("ownerId") String ownerId, @org.springframework.data.repository.query.Param("admin") boolean admin,
-        @org.springframework.data.repository.query.Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active, org.springframework.data.domain.Pageable page);
+    org.springframework.data.domain.Page<ProjectSummaryRow> findSummariesByOwner(@Param("ownerId") String ownerId, @Param("admin") boolean admin,
+        @Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active, org.springframework.data.domain.Pageable page);
 
-    @org.springframework.data.jpa.repository.Query(value = SUMMARY_SELECT + QUEUE_WHERE + "order by p.createdAt desc",
+    @Query(value = SUMMARY_SELECT + QUEUE_WHERE + "order by p.createdAt desc",
         countQuery = "select count(p) from ClipProject p " + QUEUE_WHERE)
-    org.springframework.data.domain.Page<ProjectSummaryRow> findReviewQueueSummaries(@org.springframework.data.repository.query.Param("userId") String userId, @org.springframework.data.repository.query.Param("admin") boolean admin,
-        @org.springframework.data.repository.query.Param("inReview") ScriptStatus inReview,
-        @org.springframework.data.repository.query.Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active,
-        @org.springframework.data.repository.query.Param("reviewer") WorkspaceRole reviewer, org.springframework.data.domain.Pageable page);
+    org.springframework.data.domain.Page<ProjectSummaryRow> findReviewQueueSummaries(@Param("userId") String userId, @Param("admin") boolean admin,
+        @Param("inReview") ScriptStatus inReview,
+        @Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active,
+        @Param("reviewer") WorkspaceRole reviewer, org.springframework.data.domain.Pageable page);
 
     /** The owner's projects in workspaces they can still read (an admin reads all). */
-    @org.springframework.data.jpa.repository.Query(SUMMARY_SELECT
+    @Query(SUMMARY_SELECT
         + "where o.id = :ownerId and (p.archived is null or p.archived = false) and (:admin = true or exists "
         + "(select m from WorkspaceMember m where m.workspace = p.workspace and m.user.id = :ownerId and m.status = :active)) "
         + "order by p.createdAt desc")
     List<ProjectSummaryRow> findSummariesByOwner(
-        @org.springframework.data.repository.query.Param("ownerId") String ownerId,
-        @org.springframework.data.repository.query.Param("admin") boolean admin,
-        @org.springframework.data.repository.query.Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active);
+        @Param("ownerId") String ownerId,
+        @Param("admin") boolean admin,
+        @Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active);
 
     /** Scripts in review in the workspaces where the user is an active reviewer (an admin sees all). */
-    @org.springframework.data.jpa.repository.Query(SUMMARY_SELECT
+    @Query(SUMMARY_SELECT
         + "where p.scriptStatus = :inReview and (p.archived is null or p.archived = false) and (:admin = true or exists "
         + "(select m from WorkspaceMember m where m.workspace = p.workspace and m.user.id = :userId "
         + "and m.status = :active and m.role = :reviewer)) order by p.createdAt desc")
     List<ProjectSummaryRow> findReviewQueueSummaries(
-        @org.springframework.data.repository.query.Param("userId") String userId,
-        @org.springframework.data.repository.query.Param("admin") boolean admin,
-        @org.springframework.data.repository.query.Param("inReview") ScriptStatus inReview,
-        @org.springframework.data.repository.query.Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active,
-        @org.springframework.data.repository.query.Param("reviewer") WorkspaceRole reviewer);
+        @Param("userId") String userId,
+        @Param("admin") boolean admin,
+        @Param("inReview") ScriptStatus inReview,
+        @Param("active") com.stemotion.core.enums.StemEnums.MemberStatus active,
+        @Param("reviewer") WorkspaceRole reviewer);
 
     /** The ids access checks need, without loading the project row. */
-    @org.springframework.data.jpa.repository.Query("select new com.stemotion.core.security.ProjectRef(p.id, p.workspace.id, p.owner.id) "
+    @Query("select new com.stemotion.core.security.ProjectRef(p.id, p.workspace.id, p.owner.id) "
         + "from ClipProject p where p.id = :id")
-    java.util.Optional<com.stemotion.core.security.ProjectRef> findRefById(@org.springframework.data.repository.query.Param("id") String id);
+    java.util.Optional<com.stemotion.core.security.ProjectRef> findRefById(@Param("id") String id);
 
     List<ClipProject> findByWorkspaceIdOrderByCreatedAtDesc(String workspaceId);
 
@@ -103,26 +104,26 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
     long countByWorkspaceIdAndVideoStatus(String workspaceId, VideoStatus videoStatus);
 
     /** Status of a workspace (BR-NEW-D), read without a lock (pre-checks, read-only transactions). */
-    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+    @Query(nativeQuery = true, value =
         "select status from workspaces where cast(id as text) = :workspaceId")
-    java.util.Optional<String> workspaceStatus(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+    java.util.Optional<String> workspaceStatus(@Param("workspaceId") String workspaceId);
 
     /** Status of the workspace a project belongs to (BR-NEW-D), read without a lock. */
-    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+    @Query(nativeQuery = true, value =
         "select w.status from clip_projects p join workspaces w on cast(w.id as text) = cast(p.workspace_id as text) "
             + "where cast(p.id as text) = :projectId")
-    java.util.Optional<String> workspaceStatusOfProject(@org.springframework.data.repository.query.Param("projectId") String projectId);
+    java.util.Optional<String> workspaceStatusOfProject(@Param("projectId") String projectId);
 
     /** As {@link #workspaceStatus}, holding FOR SHARE on the workspace row until the transaction ends. */
-    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+    @Query(nativeQuery = true, value =
         "select status from workspaces where cast(id as text) = :workspaceId for share")
-    java.util.Optional<String> lockWorkspaceStatus(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+    java.util.Optional<String> lockWorkspaceStatus(@Param("workspaceId") String workspaceId);
 
     /** As {@link #workspaceStatusOfProject}, holding FOR SHARE on the workspace row (not the project). */
-    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+    @Query(nativeQuery = true, value =
         "select w.status from clip_projects p join workspaces w on cast(w.id as text) = cast(p.workspace_id as text) "
             + "where cast(p.id as text) = :projectId for share of w")
-    java.util.Optional<String> lockWorkspaceStatusOfProject(@org.springframework.data.repository.query.Param("projectId") String projectId);
+    java.util.Optional<String> lockWorkspaceStatusOfProject(@Param("projectId") String projectId);
 
     /**
      * BR-NEW-D: the workspace status a write is checked against. In a read-write transaction the
@@ -141,12 +142,12 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
     }
 
     /** Projects per subject: rows of (subject, count). */
-    @org.springframework.data.jpa.repository.Query("select p.subject, count(p) from ClipProject p group by p.subject")
+    @Query("select p.subject, count(p) from ClipProject p group by p.subject")
     List<Object[]> countBySubject();
 
     /** Project count per workspace in one grouped query: rows of (workspaceId, count). */
-    @org.springframework.data.jpa.repository.Query("select p.workspace.id, count(p) from ClipProject p where p.workspace.id in :ids group by p.workspace.id")
-    List<Object[]> countByWorkspaceIds(@org.springframework.data.repository.query.Param("ids") java.util.Collection<String> ids);
+    @Query("select p.workspace.id, count(p) from ClipProject p where p.workspace.id in :ids group by p.workspace.id")
+    List<Object[]> countByWorkspaceIds(@Param("ids") java.util.Collection<String> ids);
 
 
     /**
@@ -154,7 +155,7 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
      * archived takes first, so two decisions on a project run one after the other (BR-NEW-C).
      * Must be the first load of the project in the transaction, or the managed copy stays stale.
      */
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from ClipProject p where p.id = :id")
     java.util.Optional<ClipProject> lockById(@Param("id") String id);
 

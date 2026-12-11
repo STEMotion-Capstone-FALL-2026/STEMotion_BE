@@ -21,13 +21,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @RestController
 @RequestMapping("/api/v1/scripts/{projectId}")
 @RequiredArgsConstructor
 @Tag(name = "Narration", description = "TTS preview and audio-timed scene durations through the API")
 public class NarrationToolsController {
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     private com.stemotion.domain.collab.service.AiSettingsService aiSettings;
 
 

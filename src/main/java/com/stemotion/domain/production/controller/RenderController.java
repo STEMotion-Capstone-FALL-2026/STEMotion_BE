@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/render")
@@ -56,8 +57,8 @@ public class RenderController {
     @GetMapping("/projects/{projectId}/jobs")
     @Operation(summary = "Render history of a project")
     public ResponseEntity<List<RenderJobResponse>> history(@PathVariable String projectId,
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer page,
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer size) {
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size) {
         return com.stemotion.core.web.PagedResponse.list(com.stemotion.core.web.PageParams.of(page, size),
             () -> renderService.findByProject(projectId), p -> renderService.findByProject(projectId, p));
     }

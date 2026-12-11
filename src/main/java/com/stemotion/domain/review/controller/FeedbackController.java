@@ -43,8 +43,8 @@ public class FeedbackController {
         @PathVariable String projectId,
         @RequestParam(required = false) FeedbackStatus status,
         @RequestParam(required = false) String clipId,
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer page,
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer size
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size
     ) {
         return com.stemotion.core.web.PagedResponse.list(com.stemotion.core.web.PageParams.of(page, size),
             () -> feedbackService.findByProject(projectId, status, clipId),
@@ -55,8 +55,8 @@ public class FeedbackController {
     @Operation(summary = "Reviewer decisions on scripts, clips and composition revisions, newest first")
     public ResponseEntity<List<com.stemotion.domain.review.dto.FeedbackDtos.ReviewHistoryEntry>> reviewHistory(
             @PathVariable String projectId,
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer page,
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer size) {
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size) {
         return com.stemotion.core.web.PagedResponse.list(com.stemotion.core.web.PageParams.of(page, size),
             () -> reviewHistoryService.findByProject(projectId), p -> reviewHistoryService.findByProject(projectId, p));
     }

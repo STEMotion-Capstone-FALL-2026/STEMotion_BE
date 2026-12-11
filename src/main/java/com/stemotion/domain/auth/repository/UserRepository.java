@@ -10,6 +10,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, String> {
@@ -23,7 +25,7 @@ public interface UserRepository extends JpaRepository<User, String> {
         + "(u.passwordHash is not null or exists (select i.id from GoogleIdentity i where i.user=u and i.whitelist.status='ACTIVE'))")
     long countAdministratorsWithLogin(@Param("role") SystemRole role, @Param("status") User.UserStatus status);
 
-    @org.springframework.data.jpa.repository.Modifying
+    @Modifying
     @Query(value="insert into account_security_audit(actor_id,user_id,action,old_role,new_role,old_status,new_status) values (:actor,:userId,:action,:oldRole,:newRole,:oldStatus,:newStatus)", nativeQuery=true)
     void auditAdministration(@Param("actor") String actor, @Param("userId") String userId,
         @Param("action") String action, @Param("oldRole") String oldRole, @Param("newRole") String newRole,
@@ -58,7 +60,7 @@ public interface UserRepository extends JpaRepository<User, String> {
         return user;
     }
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> lockById(@Param("id") String id);
 

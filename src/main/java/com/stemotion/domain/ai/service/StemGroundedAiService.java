@@ -12,6 +12,7 @@ import com.stemotion.core.enums.StemEnums.SceneType;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Model calls deliberately occur outside the resolver's read transaction. No script is written. */
 @Service
@@ -21,7 +22,7 @@ public class StemGroundedAiService {
     private final StemAiContextResolver resolver;private final AiGateway gateway;private final ObjectMapper json;private final ScenePropsValidator scenes;private final StemValidator validator;
     public StemGroundedAiService(StemAiContextResolver resolver,AiGateway gateway,ObjectMapper json,ScenePropsValidator scenes,StemValidator validator){this.resolver=resolver;this.gateway=gateway;this.json=json;this.scenes=scenes;this.validator=validator;}
     static final Set<String> OPERATIONS=Set.of("generate","resegment","grade","extract","terms");
-    @org.springframework.beans.factory.annotation.Autowired private com.stemotion.domain.ai.repository.AiRequestRepository requests;
+    @Autowired private com.stemotion.domain.ai.repository.AiRequestRepository requests;
     public record DecisionTarget(String projectId,StemAiContextResolver.Target target,String contextDigest){}
     public void checkDecision(String requestId,String actor,JsonNode supplied){
         var row=requests.findById(requestId).orElseThrow(()->ApiException.notFound("AiRequest",requestId));

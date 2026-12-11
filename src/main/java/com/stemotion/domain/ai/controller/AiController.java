@@ -16,6 +16,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 
 @RestController
 @RequestMapping("/api/v1/ai")
@@ -25,14 +29,14 @@ public class AiController {
 
     private final AiScriptService aiScriptService;
     private final com.stemotion.domain.ai.service.AiRequestLogService requestLog;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.ai.service.StemGroundedAiService groundedAi;
 
-    @org.springframework.web.bind.annotation.PutMapping("/requests/{requestId}/decision")
+    @PutMapping("/requests/{requestId}/decision")
     @Operation(summary = "Accept or ignore an owned AI suggestion (does not save script content)")
-    public ResponseEntity<Map<String,Object>> decision(@org.springframework.web.bind.annotation.PathVariable String requestId,
+    public ResponseEntity<Map<String,Object>> decision(@PathVariable String requestId,
         @Valid @RequestBody com.stemotion.domain.ai.dto.AiDtos.AiDecisionRequest request,
-        @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails principal) {
+        @AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails principal) {
         if(groundedAi!=null)groundedAi.checkDecision(requestId,principal.getUsername(),request.grounding());
         return ResponseEntity.ok(Map.of("requestId",requestId,"decision",requestLog.decide(requestId,request.decision(),principal.getUsername())));
     }

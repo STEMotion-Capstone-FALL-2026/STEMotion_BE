@@ -5,6 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface StatusHistoryRepository extends JpaRepository<StatusHistory, String> {
@@ -15,21 +17,21 @@ public interface StatusHistoryRepository extends JpaRepository<StatusHistory, St
         return findActorsOfEvent(projectId, StatusHistory.EventType.PIPELINE_TRANSITION, to);
     }
 
-    @org.springframework.data.jpa.repository.Query("select distinct h.changedBy.id from StatusHistory h where h.project.id = :projectId "
+    @Query("select distinct h.changedBy.id from StatusHistory h where h.project.id = :projectId "
         + "and h.eventType = :type and h.toStatus = :to")
-    List<String> findActorsOfEvent(@org.springframework.data.repository.query.Param("projectId") String projectId,
-                                   @org.springframework.data.repository.query.Param("type") StatusHistory.EventType type,
-                                   @org.springframework.data.repository.query.Param("to") com.stemotion.domain.project.entity.ProjectStatus to);
+    List<String> findActorsOfEvent(@Param("projectId") String projectId,
+                                   @Param("type") StatusHistory.EventType type,
+                                   @Param("to") com.stemotion.domain.project.entity.ProjectStatus to);
 
     /** One kind of event of a project, newest first, with the user who made it. */
-    @org.springframework.data.jpa.repository.Query("select h from StatusHistory h join fetch h.changedBy where h.project.id = :projectId "
+    @Query("select h from StatusHistory h join fetch h.changedBy where h.project.id = :projectId "
         + "and h.eventType = :type order by h.createdAt desc")
-    List<StatusHistory> findEventsWithActor(@org.springframework.data.repository.query.Param("projectId") String projectId,
-                                            @org.springframework.data.repository.query.Param("type") StatusHistory.EventType type);
+    List<StatusHistory> findEventsWithActor(@Param("projectId") String projectId,
+                                            @Param("type") StatusHistory.EventType type);
 
-    @org.springframework.data.jpa.repository.Query(value = "select h from StatusHistory h join fetch h.changedBy where h.project.id = :projectId "
+    @Query(value = "select h from StatusHistory h join fetch h.changedBy where h.project.id = :projectId "
         + "and h.eventType = :type order by h.createdAt desc",
         countQuery = "select count(h) from StatusHistory h where h.project.id = :projectId and h.eventType = :type")
-    org.springframework.data.domain.Page<StatusHistory> findEventsWithActor(@org.springframework.data.repository.query.Param("projectId") String projectId,
-                                            @org.springframework.data.repository.query.Param("type") StatusHistory.EventType type, org.springframework.data.domain.Pageable page);
+    org.springframework.data.domain.Page<StatusHistory> findEventsWithActor(@Param("projectId") String projectId,
+                                            @Param("type") StatusHistory.EventType type, org.springframework.data.domain.Pageable page);
 }

@@ -7,6 +7,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember, String> {
@@ -16,10 +18,10 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
     List<WorkspaceMember> findByUserId(String userId);
 
     /** A user's seats as plain values (one query, nothing lazy), for access checks. */
-    @org.springframework.data.jpa.repository.Query("select new com.stemotion.core.security.Membership("
+    @Query("select new com.stemotion.core.security.Membership("
         + "m.workspace.id, m.role, m.status, m.isLeader, m.workspace.status) from WorkspaceMember m where m.user.id = :userId")
     List<com.stemotion.core.security.Membership> findMembershipsByUserId(
-        @org.springframework.data.repository.query.Param("userId") String userId);
+        @Param("userId") String userId);
 
     Optional<WorkspaceMember> findByWorkspaceIdAndUserId(String workspaceId, String userId);
 
@@ -32,12 +34,12 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
     long countByWorkspaceId(String workspaceId);
 
     /** Member count per workspace in one grouped query: rows of (workspaceId, count). */
-    @org.springframework.data.jpa.repository.Query("select m.workspace.id, count(m) from WorkspaceMember m where m.workspace.id in :ids group by m.workspace.id")
-    List<Object[]> countByWorkspaceIds(@org.springframework.data.repository.query.Param("ids") java.util.Collection<String> ids);
+    @Query("select m.workspace.id, count(m) from WorkspaceMember m where m.workspace.id in :ids group by m.workspace.id")
+    List<Object[]> countByWorkspaceIds(@Param("ids") java.util.Collection<String> ids);
 
     /** The user's seats with their workspace, in one query. */
-    @org.springframework.data.jpa.repository.Query("select m from WorkspaceMember m join fetch m.workspace where m.user.id = :userId")
-    List<WorkspaceMember> findWithWorkspaceByUserId(@org.springframework.data.repository.query.Param("userId") String userId);
+    @Query("select m from WorkspaceMember m join fetch m.workspace where m.user.id = :userId")
+    List<WorkspaceMember> findWithWorkspaceByUserId(@Param("userId") String userId);
 
     /**
      * Roles a user has acted with in the workspace's projects that follow workspace roles (projects
@@ -50,7 +52,7 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
      * Ids are compared as text because some databases hold them as uuid (V13/V19); written as
      * cast(... as text) because Spring Data reads "::" in a native query as a parameter.
      */
-    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value = """
+    @Query(nativeQuery = true, value = """
         with projects as (
             select cast(p.id as text) as id from clip_projects p
             where cast(p.workspace_id as text) = :workspaceId
@@ -69,10 +71,10 @@ public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMember
         union select 'UNKNOWN'
             from feedback_comments f join projects p on p.id = cast(f.project_id as text) where cast(f.author_id as text) = :userId
         """)
-    List<String> findActivityRoles(@org.springframework.data.repository.query.Param("userId") String userId,
-                                   @org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+    List<String> findActivityRoles(@Param("userId") String userId,
+                                   @Param("workspaceId") String workspaceId);
 
     /** A workspace's members with their user account, in one query. */
-    @org.springframework.data.jpa.repository.Query("select m from WorkspaceMember m join fetch m.user where m.workspace.id = :workspaceId order by m.createdAt asc")
-    List<WorkspaceMember> findWithUserByWorkspaceId(@org.springframework.data.repository.query.Param("workspaceId") String workspaceId);
+    @Query("select m from WorkspaceMember m join fetch m.user where m.workspace.id = :workspaceId order by m.createdAt asc")
+    List<WorkspaceMember> findWithUserByWorkspaceId(@Param("workspaceId") String workspaceId);
 }

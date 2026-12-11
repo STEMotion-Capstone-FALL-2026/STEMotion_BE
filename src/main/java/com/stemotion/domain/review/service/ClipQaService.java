@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Automated pre-publish QA from the project proposal: duration bounds,
@@ -59,7 +60,7 @@ public class ClipQaService {
     private final CompositionService compositionService;
     private final ClipRepository clipRepository;
     private final ObjectMapper objectMapper;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
 
 

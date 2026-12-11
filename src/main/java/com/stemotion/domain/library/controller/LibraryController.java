@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 @RestController
 @RequestMapping("/api/v1/library")
@@ -31,7 +32,7 @@ public class LibraryController {
     }
     @GetMapping("/clips")
     @Operation(summary = "Published snapshot-backed learning cards with server filtering and paging")
-    public ResponseEntity<List<LibraryItem>> findClips(@org.springframework.web.bind.annotation.ModelAttribute Search query){
+    public ResponseEntity<List<LibraryItem>> findClips(@ModelAttribute Search query){
         var filters=query.filters();
         return com.stemotion.core.web.PagedResponse.list(com.stemotion.core.web.PageParams.of(query.page(),query.size()),
             ()->libraryService.search(filters,null),p->libraryService.searchPage(filters,p));
@@ -45,7 +46,7 @@ public class LibraryController {
 
     @GetMapping("/filters")
     @Operation(summary = "Frozen metadata facets using the same filters as the list")
-    public ResponseEntity<java.util.Map<String,List<String>>> filters(@org.springframework.web.bind.annotation.ModelAttribute Search query){
+    public ResponseEntity<java.util.Map<String,List<String>>> filters(@ModelAttribute Search query){
         return ResponseEntity.ok(libraryService.facets(query.filters()));
     }
 }

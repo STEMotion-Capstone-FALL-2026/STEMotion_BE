@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Producer-side orchestration: hand an approved script to the Remotion worker
@@ -53,9 +54,9 @@ public class RenderService {
     private final AuthService authService;
     private final IntegrationProperties properties;
     private final ClipArtifactService clipArtifactService;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @Autowired(required=false)
     private com.stemotion.domain.stem.StemService stemService;
 
 

@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -40,8 +42,8 @@ public class UserController {
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserResponse>> findAll(
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer page,
-        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer size) {
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size) {
         return com.stemotion.core.web.PagedResponse.list(com.stemotion.core.web.PageParams.of(page, size),
             userService::findAll, userService::findAll);
     }
@@ -56,7 +58,7 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> update(
         @PathVariable String id,
-        @org.springframework.web.bind.annotation.RequestHeader("If-Match") long version,
+        @RequestHeader("If-Match") long version,
         @Valid @RequestBody UpdateUserRequest request
     ) {
         return ResponseEntity.ok(userService.update(id, request, version));
@@ -65,7 +67,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable String id,
-            @org.springframework.web.bind.annotation.RequestHeader("If-Match") long version) {
+            @RequestHeader("If-Match") long version) {
         userService.delete(id, version);
         return ResponseEntity.noContent().build();
     }
