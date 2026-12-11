@@ -81,4 +81,11 @@ public interface PublicationRepository extends JpaRepository<Publication,String>
     java.util.List<Publication> findStaleUploads(
         @Param("platform") Publication.Platform platform,
         @Param("cutoff") java.time.LocalDateTime cutoff);
+
+    /** Heartbeat of the uploads running on this server: keeps their rows out of the stale cleanup. */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update Publication pub set pub.updatedAt = :now where pub.id in :ids "
+        + "and pub.uploadStatus in ('PENDING', 'UPLOADING')")
+    int touchActiveUploads(@Param("ids") java.util.Collection<String> ids,
+                           @Param("now") java.time.LocalDateTime now);
 }

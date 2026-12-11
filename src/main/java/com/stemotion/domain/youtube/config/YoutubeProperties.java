@@ -15,7 +15,8 @@ public class YoutubeProperties {
     private String clientId = "";
     private String clientSecret = "";
     private String tokenKey = "";
-    private int staleUploadTimeoutMinutes = 30;
+    /** Minutes without a heartbeat after which a PENDING or UPLOADING upload is treated as interrupted. */
+    private int staleUploadTimeoutMinutes = 2;
     private String redirectUri = "http://localhost:8080/api/v1/youtube/oauth/callback";
     private String returnUrl = "http://localhost:3000/workspaces/%s/settings";
     private String authUrl = "https://accounts.google.com/o/oauth2/v2/auth";

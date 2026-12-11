@@ -76,13 +76,27 @@ public class PublishService {
         // BR-NEW-E: a withdrawn clip hands out no LMS embed code any more.
         boolean withdrawn = project.getVideoStatus() == VideoStatus.WITHDRAWN;
         var withdrawal = withdrawn ? latestWithdrawal(projectId) : Optional.<com.stemotion.domain.project.entity.StatusHistory>empty();
+        var progress = uploadProgress(ytPub.orElse(null));
         return publishRepository.findByProjectIdOrderByCreatedAtDesc(projectId)
             .stream()
             .map(record -> PublishResponse.from(record, ytPub.orElse(null)))
+            .map(response -> progress == null ? response : response.withUploadProgress(progress))
             .map(response -> withdrawn ? response.withoutEmbedCode() : response)
             .map(response -> withdrawal.map(event -> response.withWithdrawal(event.getCreatedAt(),
                 event.getChangedBy() == null ? null : event.getChangedBy().getFullName(), event.getReason())).orElse(response))
             .toList();
+    }
+
+    /** Live byte progress of the YouTube upload while it is PENDING or UPLOADING on this server; null otherwise. */
+    private com.stemotion.domain.production.dto.ProductionDtos.UploadProgress uploadProgress(Publication ytPub) {
+        if (ytPub == null || youtubeUploadService == null
+            || !("PENDING".equals(ytPub.getUploadStatus()) || "UPLOADING".equals(ytPub.getUploadStatus()))) {
+            return null;
+        }
+        return youtubeUploadService.progressOf(ytPub.getId())
+            .map(s -> new com.stemotion.domain.production.dto.ProductionDtos.UploadProgress(
+                s.phase().name(), s.bytesDone(), s.bytesTotal(), s.percent()))
+            .orElse(null);
     }
 
     /** BR-NEW-E: the event that withdrew the clip (newest first; there is only one, WITHDRAWN is final). */

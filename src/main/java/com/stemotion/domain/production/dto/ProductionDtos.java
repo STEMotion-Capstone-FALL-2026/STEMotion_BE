@@ -170,8 +170,17 @@ public final class ProductionDtos {
     public record ArtifactExpectation(String clipId,String jobId,String snapshotId,String inputHash) {}
 
     /**
+     * Live progress of a YouTube upload running on the server, counted in bytes. phase is one of
+     * QUEUED, FETCHING_VIDEO (reading the MP4 from the render worker), STARTING, SENDING (to
+     * YouTube) and PROCESSING (sent, waiting for YouTube). bytesTotal and percent are null while
+     * the size is unknown. Present only while the upload runs; null otherwise.
+     */
+    public record UploadProgress(String phase, long bytesDone, Long bytesTotal, Integer percent) {}
+
+    /**
      * One publication of a clip. withdrawnAt, withdrawnByName and withdrawReason are set once the clip
      * was withdrawn (BR-NEW-E), from the withdrawal event in the project history; null otherwise.
+     * uploadProgress is the live progress of the YouTube upload while it runs; null otherwise.
      */
     public record PublishResponse(
         String id,
@@ -184,11 +193,25 @@ public final class ProductionDtos {
         String externalId,
         LocalDateTime withdrawnAt,
         String withdrawnByName,
-        String withdrawReason
+        String withdrawReason,
+        UploadProgress uploadProgress
     ) {
         public PublishResponse(String id, String projectId, String lmsEmbedCode, String youtubeUrl,
                                LocalDateTime publishedAt, String uploadStatus, String uploadError, String externalId) {
-            this(id, projectId, lmsEmbedCode, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId, null, null, null);
+            this(id, projectId, lmsEmbedCode, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId, null, null, null, null);
+        }
+
+        public PublishResponse(String id, String projectId, String lmsEmbedCode, String youtubeUrl,
+                               LocalDateTime publishedAt, String uploadStatus, String uploadError, String externalId,
+                               LocalDateTime withdrawnAt, String withdrawnByName, String withdrawReason) {
+            this(id, projectId, lmsEmbedCode, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId,
+                withdrawnAt, withdrawnByName, withdrawReason, null);
+        }
+
+        /** The same record with the live progress of its YouTube upload. */
+        public PublishResponse withUploadProgress(UploadProgress progress) {
+            return new PublishResponse(id, projectId, lmsEmbedCode, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId,
+                withdrawnAt, withdrawnByName, withdrawReason, progress);
         }
 
         public static PublishResponse from(PublishRecord record) {
@@ -217,13 +240,13 @@ public final class ProductionDtos {
         /** BR-NEW-E: the same record without its LMS embed code, for a withdrawn clip. */
         public PublishResponse withoutEmbedCode() {
             return new PublishResponse(id, projectId, null, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId,
-                withdrawnAt, withdrawnByName, withdrawReason);
+                withdrawnAt, withdrawnByName, withdrawReason, uploadProgress);
         }
 
         /** BR-NEW-E: the same record with who withdrew the clip, when and why. */
         public PublishResponse withWithdrawal(LocalDateTime at, String byName, String reason) {
             return new PublishResponse(id, projectId, lmsEmbedCode, youtubeUrl, publishedAt, uploadStatus, uploadError, externalId,
-                at, byName, reason);
+                at, byName, reason, uploadProgress);
         }
 
         public static PublishResponse from(com.stemotion.domain.production.entity.Publication pub) {
