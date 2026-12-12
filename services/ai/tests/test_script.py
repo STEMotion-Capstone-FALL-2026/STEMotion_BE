@@ -66,6 +66,11 @@ def test_ported_narrative_guardrail_and_pacing(duration, expected):
     assert "COMPOSED" in request.prompt
     assert "STEM_QUIZ" in request.prompt
 
+def test_guardrail_refuses_a_topic_that_needs_a_higher_grade():
+    prompt = build_request("generate", ScriptInput(**BODY)).prompt
+    assert "KIỂM TRA TRÌNH ĐỘ (GDPT 2018)" in prompt
+    assert prompt.index("KIỂM TRA TRÌNH ĐỘ (GDPT 2018)") < prompt.index("BƯỚC 1.5:")
+
 @pytest.mark.parametrize("action,result", [
     ("grade", {"readabilityScore":80,"estimatedGrade":"10","verdict":"OK"}),
     ("extract", {"concepts":[{"name":"Ohm"}]}),

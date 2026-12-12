@@ -57,6 +57,30 @@ class AiScriptServiceTest {
             .contains("STEM_QUIZ", "DIAGRAM_EXPLAINER", "COMPOSED");
     }
 
+    /** A topic whose core needs knowledge first taught in a higher grade is refused before any scene is drafted. */
+    @Test
+    void guardrailRefusesATopicThatNeedsAHigherGradeBeforeTheNarrative() throws Exception {
+        String prompt = generatedPrompt(90, null);
+        assertThat(prompt).contains(AiScriptService.GRADE_GUARDRAIL);
+        assertThat(prompt.indexOf(AiScriptService.GRADE_GUARDRAIL)).isLessThan(prompt.indexOf("BƯỚC 1.5:"));
+    }
+
+    @Test
+    void localAndRemotePromptsCarryTheSameGradeGuardrail() throws Exception {
+        String remote = java.nio.file.Files.readString(java.nio.file.Path.of("services/ai/app/prompts/generate.txt"));
+        assertThat(remote).contains(AiScriptService.GRADE_GUARDRAIL);
+    }
+
+    @Test
+    void approachSuggestionsApplyTheSameGradeGuardrail() throws Exception {
+        when(client.generateJson(any(), anyString(), anyString(), anyMap())).thenReturn(generation(
+            mapper.readTree("{\"isValidStemTopic\":true,\"options\":[]}")));
+        service.suggestApproaches(new com.stemotion.domain.ai.dto.AiDtos.ApproachRequest("Định luật Ôm", StemSubject.Physics, "6"));
+        var prompt = ArgumentCaptor.forClass(String.class);
+        verify(client).generateJson(any(), anyString(), prompt.capture(), anyMap());
+        assertThat(prompt.getValue()).contains(AiScriptService.GRADE_GUARDRAIL);
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"  \n\t"})

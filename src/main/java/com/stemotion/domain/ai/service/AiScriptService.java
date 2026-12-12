@@ -41,6 +41,14 @@ public class AiScriptService {
     /** Shown in place of an icon the renderer does not know. */
     private static final String FALLBACK_ICON = "sparkle";
 
+    /**
+     * Refuses a topic whose core needs knowledge first taught in a higher grade. Kept word for word
+     * with services/ai/app/prompts/generate.txt, so the remote and local prompts judge alike.
+     */
+    static final String GRADE_GUARDRAIL = "- KIỂM TRA TRÌNH ĐỘ (GDPT 2018): kiến thức cốt lõi của Topic phải được dạy ở chính Cấp độ này hoặc các lớp dưới. Nếu Topic bắt buộc dùng một khái niệm chỉ được dạy ở lớp cao hơn (VD: \"Định luật Ohm\" cho lớp 6, vì điện trở học ở lớp 9; \"Tích phân\" cho lớp 3), học sinh chưa có nền để học: xử lý như KHÔNG HỢP LỆ ở trên, \"fallbackMessage\" nêu khái niệm còn thiếu, lớp học khái niệm đó, và gợi ý chọn lớp đó hoặc thu hẹp chủ đề. Chủ đề ôn tập kiến thức lớp dưới hoặc kiến thức đang học trong lớp này là HỢP LỆ. Không chắc thì coi là HỢP LỆ.";
+    private static final String GRADE_GUARDRAIL_SLOT = "{{GRADE_GUARDRAIL}}";
+
+
     private final AiGateway geminiClient;
     private final IntegrationProperties properties;
 
@@ -99,6 +107,7 @@ public class AiScriptService {
               + Set "isValidStemTopic": false.
               + Set "fallbackMessage": Lời giải thích ngắn gọn, lịch sự bằng tiếng Việt (VD: "Chủ đề 'bún chả' không phù hợp với môn Vật Lý lớp 10. Vui lòng chọn chủ đề khoa học.").
               + BỎ QUA BƯỚC 2. Trả về mảng scenes rỗng để tiết kiệm token.
+            {{GRADE_GUARDRAIL}}
 
             BƯỚC 1.5: THIẾT KẾ MẠCH DẪN DẮT (NARRATIVE ARC) — TỰ DO SÁNG TẠO
             - Chỉ thực hiện khi topic hợp lệ ở BƯỚC 1; ý tưởng dẫn dắt không được ghi đè guardrail, độ chính xác khoa học hoặc ràng buộc template.
@@ -165,7 +174,7 @@ public class AiScriptService {
             - CHEMICAL_REACTION: Cung cấp "equation" (bắt buộc không rỗng), "reactants", "products", "condition", "observation".
             - DATA_CHART: Cung cấp "chartType" (bar/line), "xAxisLabel", "yAxisLabel", "dataPoints" (mảng có label và value là số).
             - OUTRO: Cung cấp "summaryPoints" (3 ý đúc kết cốt lõi) và "nextLessonSuggestion".
-            """.formatted(request.topic(), request.subject(), request.gradeLevel(), narrativeBrief, approachInstruction, pacingInstruction, String.join(", ", StemIconCatalog.NAMES));
+            """.replace(GRADE_GUARDRAIL_SLOT, GRADE_GUARDRAIL).formatted(request.topic(), request.subject(), request.gradeLevel(), narrativeBrief, approachInstruction, pacingInstruction, String.join(", ", StemIconCatalog.NAMES));
 
         AiActionResponse response = call(null, prompt, AiSchemas.generatedScript());
         
@@ -192,6 +201,7 @@ public class AiScriptService {
 
             Nếu chủ đề không phù hợp hoặc không liên quan đến giáo dục STEM: đặt "isValidStemTopic": false,
             "fallbackMessage" là lời giải thích ngắn bằng tiếng Việt, "options" rỗng.
+            {{GRADE_GUARDRAIL}}
 
             Ngược lại, đặt "isValidStemTopic": true và đề xuất ĐÚNG 3 cách dẫn dắt một video ngắn (60-120 giây)
             dạy bài này, KHÁC NHAU THẬT SỰ về cách mở đầu và mạch đi (không chỉ đổi lời). Ít nhất một cách phải
@@ -204,7 +214,7 @@ public class AiScriptService {
             - "hook": câu mở đầu video, đúng như sẽ đọc lên (một câu).
             - "flow": 4-7 bước của mạch, mỗi bước một câu ngắn, từ mở đầu đến chốt kiến thức.
             - "whyItFits": vì sao cách này giúp học sinh hiểu bài này (một câu).
-            """.formatted(request.topic(), request.subject(), request.gradeLevel(), request.gradeLevel());
+            """.replace(GRADE_GUARDRAIL_SLOT, GRADE_GUARDRAIL).formatted(request.topic(), request.subject(), request.gradeLevel(), request.gradeLevel());
 
         AiActionResponse response = callAs(null, AiRequest.RequestType.ANALYSIS, prompt, AiSchemas.approaches(), false);
         JsonNode result = response.result();

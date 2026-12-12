@@ -7,6 +7,7 @@ BƯỚC 1: KIỂM DUYỆT ĐẦU VÀO (GUARDRAIL)
   + Set "isValidStemTopic": false.
   + Set "fallbackMessage": Lời giải thích ngắn gọn, lịch sự bằng tiếng Việt (VD: "Chủ đề 'bún chả' không phù hợp với môn Vật Lý lớp 10. Vui lòng chọn chủ đề khoa học.").
   + BỎ QUA BƯỚC 2. Trả về mảng scenes rỗng để tiết kiệm token.
+- KIỂM TRA TRÌNH ĐỘ (GDPT 2018): kiến thức cốt lõi của Topic phải được dạy ở chính Cấp độ này hoặc các lớp dưới. Nếu Topic bắt buộc dùng một khái niệm chỉ được dạy ở lớp cao hơn (VD: "Định luật Ohm" cho lớp 6, vì điện trở học ở lớp 9; "Tích phân" cho lớp 3), học sinh chưa có nền để học: xử lý như KHÔNG HỢP LỆ ở trên, "fallbackMessage" nêu khái niệm còn thiếu, lớp học khái niệm đó, và gợi ý chọn lớp đó hoặc thu hẹp chủ đề. Chủ đề ôn tập kiến thức lớp dưới hoặc kiến thức đang học trong lớp này là HỢP LỆ. Không chắc thì coi là HỢP LỆ.
 
 BƯỚC 1.5: THIẾT KẾ MẠCH GIẢI THÍCH HỌC THUẬT (NARRATIVE ARC)
 - Chỉ thực hiện khi topic hợp lệ ở BƯỚC 1; ý tưởng dẫn dắt không được ghi đè guardrail, độ chính xác khoa học hoặc ràng buộc template.
