@@ -26,6 +26,13 @@ import java.util.List;
 public class StatusHistoryService {
 
     private final StatusHistoryRepository statusHistoryRepository;
+    /** Tells the next person in line; absent in slice tests, where history is recorded all the same. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.stemotion.domain.notification.InAppNotificationService notices;
+
+    private void announce(com.stemotion.domain.notification.InAppNotice notice) {
+        if (notices != null) notices.announce(notice);
+    }
 
     @Transactional(readOnly = true)
     public List<StatusHistory> findByProject(String projectId) {
@@ -73,6 +80,8 @@ public class StatusHistoryService {
             .build());
 
         log.info("Project [{}] moved {} -> {} by [{}]", project.getId(), from, to, changedBy.getId());
+        com.stemotion.domain.notification.NotificationMessages
+            .transition(project.getId(), changedBy.getId(), project.getTitle(), to).ifPresent(this::announce);
     }
 
     /**
@@ -95,6 +104,8 @@ public class StatusHistoryService {
             .changedBy(actor)
             .build());
         log.info("Project [{}] withdrawn by [{}]", project.getId(), actor.getId());
+        announce(com.stemotion.domain.notification.NotificationMessages
+            .withdrawn(project.getId(), actor.getId(), project.getTitle(), reason));
     }
 
     /** A review is an event even if the aggregate pipeline state stays unchanged. */
@@ -118,5 +129,7 @@ public class StatusHistoryService {
             .changedBy(reviewer).eventType(StatusHistory.EventType.REVIEW_DECISION)
             .targetType(targetType).targetId(targetId).decision(decision).reason(reason).note(note)
             .build());
+        announce(com.stemotion.domain.notification.NotificationMessages
+            .review(project.getId(), reviewer.getId(), project.getTitle(), targetType, decision, reason));
     }
 }

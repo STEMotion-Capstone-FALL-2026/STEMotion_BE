@@ -47,6 +47,11 @@ class ResourceAccessInterceptorTest {
         check("GET", "/api/v1/scripts/one/video-metadata", Map.of("projectId", "one"));
         verify(access).requireProject("one", "writer-id", false);
     }
+    @Test void ownNotificationsNeedNoProjectOrWorkspaceCheck() {
+        check("POST", "/api/v1/notifications/n1/read", Map.of("notificationId", "n1"));
+        verify(access, org.mockito.Mockito.never()).requireProject(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean());
+        verify(access, org.mockito.Mockito.never()).requireWorkspace(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean());
+    }
     @Test void guardsWorkspaceMemberManagement() {
         check("POST", "/api/v1/workspaces/one/members", Map.of("id", "one"));
         verify(access).requireWorkspace("one", "writer-id", true);
