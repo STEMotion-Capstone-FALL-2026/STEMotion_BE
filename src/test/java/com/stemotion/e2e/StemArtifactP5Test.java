@@ -36,6 +36,8 @@ class StemArtifactP5Test {
             "--server.port=0","--server.address=127.0.0.1","--spring.profiles.active=stem-p5-test","--spring.dotenv.enabled=false",
             "--spring.flyway.locations=classpath:db/migration,classpath:db/auth-v2-e2e,classpath:db/stem-p3,classpath:db/stem-p5",
             "--app.stem.enabled=true","--app.stem.artifact.enabled=true","--app.notification-email.enabled=false",
+            // P03 expects YouTube unconfigured; pin it so a developer .env with APP_YOUTUBE_ENABLED=true cannot flip it.
+            "--app.youtube.enabled=false",
             "--app.integration.render.max-attempts=3",
             "--app.integration.render.callback-url=http://127.0.0.1:9/unused-p5-test-callback",
             "--logging.level.root=WARN","--logging.level.com.stemotion=WARN","--logging.level.org.hibernate.SQL=WARN",
