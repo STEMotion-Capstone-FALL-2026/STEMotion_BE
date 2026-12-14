@@ -177,6 +177,20 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <plugin>
+                <!-- Tests behave on a developer machine as they do on CI, which has no .env.
+                     spring-dotenv 4.0.0 has no off switch (the "spring.dotenv.enabled=false" some tests
+                     pass does nothing), so it would otherwise load the developer's .env, where a value
+                     such as APP_YOUTUBE_ENABLED=true changes what a test sees. Keep it off the test
+                     classpath; the application itself still loads .env as before. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>me.paulschwarz:spring-dotenv</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
