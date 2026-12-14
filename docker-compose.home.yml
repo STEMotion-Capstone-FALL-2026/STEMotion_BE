@@ -8,6 +8,11 @@
 # the key the deployed BE uses, TTS, Whisper alignment) and writes clips to the host folder
 # STEMotion_RENDER/output, the same folder the native worker uses, so earlier clip links keep working.
 services:
+  # The deployed site needs the AI service whenever the laptop is up: come back with Docker
+  # after a restart or a crash, like the render worker and MinIO already do.
+  ai-service:
+    restart: unless-stopped
+
   render:
     env_file:
       - path: ../STEMotion_RENDER/.env
