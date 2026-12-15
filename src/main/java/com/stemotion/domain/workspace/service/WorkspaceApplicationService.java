@@ -51,12 +51,15 @@ public class WorkspaceApplicationService {
     private final GoogleWhitelistService whitelistService;
     private final WorkspaceService workspaces;
 
-    /** Stores the application as PENDING; a filled honeypot is accepted silently and stores nothing. */
+    /**
+     * Stores the application as PENDING and returns true; a filled honeypot is accepted silently,
+     * stores nothing and returns false.
+     */
     @Transactional
-    public void submit(SubmitApplication body) {
+    public boolean submit(SubmitApplication body) {
         if (body.website() != null && !body.website().isBlank()) {
             log.info("workspace_application action=HONEYPOT");
-            return;
+            return false;
         }
         List<ApplicantMember> others = body.members() == null ? List.of() : body.members();
         int people = others.size() + 1;
@@ -97,6 +100,7 @@ public class WorkspaceApplicationService {
             "Đơn đăng ký workspace mới: " + application.getOrganizationName() + " · " + application.getTeamName(),
             application.getContactName() + " gửi đơn cho " + people + " người.");
         log.info("workspace_application action=SUBMIT applicationId={} people={}", application.getId(), people);
+        return true;
     }
 
     @Transactional(readOnly = true)

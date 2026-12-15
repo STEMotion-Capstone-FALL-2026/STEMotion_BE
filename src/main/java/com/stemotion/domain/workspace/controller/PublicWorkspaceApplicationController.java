@@ -28,8 +28,10 @@ public class PublicWorkspaceApplicationController {
     @PostMapping
     @Operation(summary = "An organisation applies for a workspace; no sign-in, grants nothing until an administrator approves")
     public ResponseEntity<Map<String, String>> submit(@Valid @RequestBody SubmitApplication body, HttpServletRequest request) {
-        limiter.check("ip:" + request.getRemoteAddr());
-        applications.submit(body);
+        String key = "ip:" + request.getRemoteAddr();
+        limiter.check(key);
+        // Only a stored application counts, so refused forms cannot close the form for everyone.
+        if (applications.submit(body)) limiter.record(key);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("status", "RECEIVED"));
     }
 }

@@ -47,12 +47,34 @@ class WorkspaceApplicationAccessTest {
     }
 
     @Test void anyoneSendsAnApplicationAndTheLimitIsCheckedFirst() throws Exception {
+        when(applications.submit(any())).thenReturn(true);
         mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(FORM))
             .andExpect(status().isAccepted())
             .andExpect(jsonPath("$.status").value("RECEIVED"));
         var order = inOrder(formLimiter, applications);
         order.verify(formLimiter).check(startsWith("ip:"));
         order.verify(applications).submit(any());
+        order.verify(formLimiter).record(startsWith("ip:"));
+    }
+
+    /** A refused or silently dropped application must not use up the site-wide hourly cap. */
+    @Test void onlyAStoredApplicationUsesTheHourlyCap() throws Exception {
+        when(applications.submit(any()))
+            .thenThrow(new com.stemotion.core.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "x"))
+            .thenReturn(false);
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(FORM))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(FORM))
+            .andExpect(status().isAccepted());
+        verify(formLimiter, never()).record(any());
+    }
+
+    @Test void aNameOneCharacterTooLongIs400InVietnamese() throws Exception {
+        String longName = FORM.replace("Trần Văn Bình", "Ễ".repeat(121));
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(longName))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Họ tên tối đa 120 ký tự.")));
+        verifyNoInteractions(applications);
     }
 
     @Test void anIncompleteFormIs400() throws Exception {

@@ -166,8 +166,9 @@ class WorkspaceApplicationPostgresTest {
         var base = application("lan.nguyen@gmail.com", reviewerAndProducer());
         var bot = new SubmitApplication(base.organizationName(), base.teamName(), base.contactName(), base.contactEmail(),
             base.contactPhone(), base.contactRole(), base.purpose(), base.members(), "https://spam.example");
-        service.submit(bot);
+        assertThat(service.submit(bot)).isFalse();
         assertThat(applications.count()).isZero();
+        assertThat(service.submit(base)).isTrue();
     }
 
     @Test void submitKeepsVietnameseNamesAtMaxLength() {

@@ -12,7 +12,8 @@ import java.util.Map;
 /**
  * One-hour sliding windows for public forms, bounded and single-instance like {@link AuthRateLimiter}.
  * Forwarding headers are not trusted, so behind a proxy every client shares one key and the limit
- * acts as a site-wide cap.
+ * acts as a site-wide cap. Only {@link #record} counts, so requests that are refused or dropped
+ * cannot use up the cap for everyone.
  */
 @Component
 public class PublicFormRateLimiter {
@@ -22,14 +23,27 @@ public class PublicFormRateLimiter {
     private int maxPerHour = 20;
     private final Map<String, ArrayDeque<Long>> windows = new HashMap<>();
 
+    /** Refuses with 429 when this key already used its hour; counts nothing. */
     public synchronized void check(String key) {
-        long now = System.currentTimeMillis(), before = now - WINDOW_MS;
+        long now = System.currentTimeMillis();
+        expire(now);
+        if (!windows.containsKey(key) && windows.size() >= 10_000) throw limited();
+        var window = windows.get(key);
+        if (window != null && window.size() >= maxPerHour) throw limited();
+    }
+
+    /** Counts one stored application against this key. */
+    public synchronized void record(String key) {
+        long now = System.currentTimeMillis();
+        expire(now);
+        if (!windows.containsKey(key) && windows.size() >= 10_000) return;
+        windows.computeIfAbsent(key, k -> new ArrayDeque<>()).addLast(now);
+    }
+
+    private void expire(long now) {
+        long before = now - WINDOW_MS;
         windows.values().forEach(q -> { while (!q.isEmpty() && q.peekFirst() <= before) q.removeFirst(); });
         windows.entrySet().removeIf(e -> e.getValue().isEmpty());
-        if (!windows.containsKey(key) && windows.size() >= 10_000) throw limited();
-        var window = windows.computeIfAbsent(key, k -> new ArrayDeque<>());
-        if (window.size() >= maxPerHour) throw limited();
-        window.addLast(now);
     }
 
     private static ApiException limited() {
