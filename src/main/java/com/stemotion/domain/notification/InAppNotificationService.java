@@ -48,8 +48,27 @@ public class InAppNotificationService {
         events.publishEvent(notice);
     }
 
+    /** A notice for the platform's administrators rather than a project's members. */
+    record AdminNotice(String type, String title, String body) {}
+
     /** Tells every active administrator, once the change commits; the notice has no project. */
     public void announceToAdministrators(String type, String title, String body) {
+        events.publishEvent(new AdminNotice(type, title, body));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void deliverToAdministrators(AdminNotice notice) {
+        try {
+            ownTransaction.executeWithoutResult(tx -> {
+                for (String admin : jdbc.queryForList(
+                        "select id::text from users where system_role='ADMIN' and status='ACTIVE'", String.class)) {
+                    jdbc.update("insert into app_notifications(id,recipient_id,type,title,body) values (?,?,?,?,?)",
+                        UUID.randomUUID().toString(), admin, notice.type(), cut(notice.title(), 200), cut(notice.body(), 1000));
+                }
+            });
+        } catch (RuntimeException e) {
+            log.warn("Administrator notice {} not written: {}", notice.type(), e.getMessage());
+        }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
