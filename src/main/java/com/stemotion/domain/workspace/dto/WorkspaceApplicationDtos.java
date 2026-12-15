@@ -29,7 +29,7 @@ public final class WorkspaceApplicationDtos {
         @NotBlank(message = "Vui lòng nhập số điện thoại.") @Pattern(regexp = "^[0-9 +]{8,20}$", message = "Số điện thoại chỉ gồm chữ số, dấu cách và dấu +.") String contactPhone,
         @NotNull(message = "Vui lòng chọn vai của người đại diện.") WorkspaceRole contactRole,
         @NotBlank(message = "Vui lòng cho biết mục đích sử dụng.") @Size(max = 1000, message = "Mục đích sử dụng tối đa 1000 ký tự.") String purpose,
-        @NotNull(message = "Vui lòng thêm thành viên.") @Size(min = 2, max = 14, message = "Đội cần từ 3 đến 15 người, tính cả người đại diện.") List<@Valid ApplicantMember> members,
+        @NotNull(message = "Vui lòng thêm thành viên.") @Size(min = 2, max = 14, message = "Đội cần từ 3 đến 15 người, tính cả người đại diện.") List<@NotNull(message = "Thông tin thành viên bị trống.") @Valid ApplicantMember> members,
         String website
     ) {}
 
@@ -37,9 +37,13 @@ public final class WorkspaceApplicationDtos {
                                      String contactEmail, WorkspaceApplication.Status status, int people,
                                      LocalDateTime createdAt) {}
 
-    /** {@code whitelist} is NONE, ACTIVE or REVOKED; {@code userId} is set once the person has signed in. */
+    /**
+     * {@code whitelist} is NONE, ACTIVE or REVOKED; {@code userId} is set once the person has signed in.
+     * {@code account} says whether that account can join a workspace: NONE (not signed in yet), READY,
+     * INACTIVE (locked) or ADMIN (a system administrator, never a workspace member).
+     */
     public record MemberState(String fullName, String email, WorkspaceRole role, boolean contact,
-                              String whitelist, String userId) {}
+                              String whitelist, String userId, String account) {}
 
     public record ApplicationDetail(String id, String organizationName, String teamName, String contactName,
                                     String contactEmail, String contactPhone, String purpose,
