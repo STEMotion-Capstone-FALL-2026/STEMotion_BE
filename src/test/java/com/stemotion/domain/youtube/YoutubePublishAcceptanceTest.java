@@ -1067,9 +1067,9 @@ public class YoutubePublishAcceptanceTest {
             // V28 (collaboration, 22/11/2026) is applied by script so that only V27 is missing here.
             new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                 new org.springframework.core.io.ClassPathResource("db/migration/V28__collaboration_and_ai_settings.sql")).execute(ds);
-            // V30 (workspace lifecycle) and V31 (publication withdrawal), 03/12/2026, too; their DO
+            // V30 (workspace lifecycle), V31 (publication withdrawal) and V34 (workspace applications) too; their DO
             // blocks are sent whole, not split on ";".
-            for (String later : List.of("V30__workspace_lifecycle.sql", "V31__publication_withdrawal.sql")) {
+            for (String later : List.of("V30__workspace_lifecycle.sql", "V31__publication_withdrawal.sql", "V34__workspace_applications.sql")) {
                 org.springframework.jdbc.datasource.init.ResourceDatabasePopulator script = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                     new org.springframework.core.io.ClassPathResource("db/migration/" + later));
                 script.setSeparator(org.springframework.jdbc.datasource.init.ScriptUtils.EOF_STATEMENT_SEPARATOR);
