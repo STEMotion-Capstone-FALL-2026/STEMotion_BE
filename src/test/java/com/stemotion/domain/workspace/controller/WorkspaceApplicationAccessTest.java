@@ -77,6 +77,34 @@ class WorkspaceApplicationAccessTest {
         verifyNoInteractions(applications);
     }
 
+    @Test void aNullMemberIs400NotAServerError() throws Exception {
+        String withNull = FORM.replace("\"members\":[", "\"members\":[null,");
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(withNull))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Thông tin thành viên bị trống.")));
+        verifyNoInteractions(applications);
+    }
+
+    /** The largest real form is about 15 KB; anything far beyond is refused before it is parsed. */
+    @Test void anOversizedFormIs413BeforeParsing() throws Exception {
+        String huge = FORM.replace("Video bài giảng", "x".repeat(70_000));
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(huge))
+            .andExpect(status().isPayloadTooLarge())
+            .andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
+        verifyNoInteractions(applications, formLimiter);
+    }
+
+    @Test void aFullSizeFormStillPasses() throws Exception {
+        when(applications.submit(any())).thenReturn(true);
+        String members = java.util.stream.IntStream.range(0, 14)
+            .mapToObj(i -> "{\"fullName\":\"" + "Ễ".repeat(120) + "\",\"email\":\"" + "a".repeat(230) + i + "@gmail.com\",\"role\":\"PRODUCER\"}")
+            .collect(java.util.stream.Collectors.joining(","));
+        String full = FORM.replace("Video bài giảng", "Ễ".repeat(1000))
+            .replaceAll("(?s)\"members\":\\[.*]", "\"members\":[" + members + "]");
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(full))
+            .andExpect(status().isAccepted());
+    }
+
     @Test void anIncompleteFormIs400() throws Exception {
         mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"organizationName\":\"x\"}"))

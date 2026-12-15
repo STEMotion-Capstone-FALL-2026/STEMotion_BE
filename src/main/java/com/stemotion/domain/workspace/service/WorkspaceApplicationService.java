@@ -2,6 +2,8 @@ package com.stemotion.domain.workspace.service;
 
 import com.stemotion.core.exception.ApiException;
 import com.stemotion.domain.auth.entity.GoogleWhitelist;
+import com.stemotion.domain.auth.entity.SystemRole;
+import com.stemotion.domain.auth.entity.User;
 import com.stemotion.domain.auth.repository.GoogleWhitelistRepository;
 import com.stemotion.domain.auth.service.GoogleAuthService;
 import com.stemotion.domain.auth.service.GoogleWhitelistService;
@@ -19,6 +21,7 @@ import com.stemotion.domain.workspace.entity.WorkspaceRole;
 import com.stemotion.domain.workspace.repository.WorkspaceApplicationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +45,7 @@ import java.util.stream.Collectors;
 public class WorkspaceApplicationService {
     static final int MIN_PEOPLE = 3;
     static final int MAX_PEOPLE = 15;
+    static final String PENDING_CONTACT_INDEX = "uk_workspace_applications_pending_contact";
     private static final Map<WorkspaceRole, String> ROLE_NAMES = Map.of(
         WorkspaceRole.WRITER, "Biên kịch", WorkspaceRole.REVIEWER, "Duyệt", WorkspaceRole.PRODUCER, "Sản xuất");
 
@@ -94,7 +98,15 @@ public class WorkspaceApplicationService {
         application.addMember(body.contactName().trim(), contactEmail, body.contactRole(), true);
         for (int i = 0; i < others.size(); i++)
             application.addMember(others.get(i).fullName().trim(), emails.get(i), others.get(i).role(), false);
-        applications.saveAndFlush(application);
+        try {
+            applications.saveAndFlush(application);
+        } catch (DataIntegrityViolationException e) {
+            // Two forms for one contact at the same moment both passed the check above; V35's
+            // partial unique index refuses the second.
+            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains(PENDING_CONTACT_INDEX))
+                throw ApiException.conflict("Đã có một đơn đang chờ duyệt cho email này.");
+            throw e;
+        }
 
         notices.announceToAdministrators("WORKSPACE_APPLICATION_SUBMITTED",
             "Đơn đăng ký workspace mới: " + application.getOrganizationName() + " · " + application.getTeamName(),
@@ -190,13 +202,21 @@ public class WorkspaceApplicationService {
         return whitelist.findByEmailIn(emails).stream().collect(Collectors.toMap(GoogleWhitelist::getEmail, Function.identity()));
     }
 
+    /** Mirrors what the create path accepts: an active account that is not a system administrator. */
+    private static String account(User user) {
+        if (user == null) return "NONE";
+        if (user.getSystemRole() == SystemRole.ADMIN) return "ADMIN";
+        return user.getStatus() == User.UserStatus.ACTIVE ? "READY" : "INACTIVE";
+    }
+
     private ApplicationDetail toDetail(WorkspaceApplication a) {
         Map<String, GoogleWhitelist> grants = byEmail(a.getMembers().stream().map(m -> m.getEmail()).toList());
         List<MemberState> members = a.getMembers().stream().map(m -> {
             GoogleWhitelist w = grants.get(m.getEmail());
             String state = w == null ? "NONE" : w.isActive() ? "ACTIVE" : "REVOKED";
-            String userId = w == null || w.getIdentity() == null ? null : w.getIdentity().getUser().getId();
-            return new MemberState(m.getFullName(), m.getEmail(), m.getRole(), m.isContact(), state, userId);
+            User user = w == null || w.getIdentity() == null ? null : w.getIdentity().getUser();
+            return new MemberState(m.getFullName(), m.getEmail(), m.getRole(), m.isContact(), state,
+                user == null ? null : user.getId(), account(user));
         }).toList();
         return new ApplicationDetail(a.getId(), a.getOrganizationName(), a.getTeamName(), a.getContactName(),
             a.getContactEmail(), a.getContactPhone(), a.getPurpose(), a.getStatus(), a.getRejectReason(),

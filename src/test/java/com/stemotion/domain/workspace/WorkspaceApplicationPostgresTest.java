@@ -89,10 +89,14 @@ class WorkspaceApplicationPostgresTest {
     }
 
     String signedIn(com.stemotion.domain.auth.entity.GoogleWhitelist w) {
+        return signedIn(w, com.stemotion.domain.auth.entity.SystemRole.USER, com.stemotion.domain.auth.entity.User.UserStatus.ACTIVE);
+    }
+
+    String signedIn(com.stemotion.domain.auth.entity.GoogleWhitelist w, com.stemotion.domain.auth.entity.SystemRole role,
+                    com.stemotion.domain.auth.entity.User.UserStatus userStatus) {
         var user = users.save(com.stemotion.domain.auth.entity.User.builder().fullName("Đã đăng nhập")
             .email(java.util.UUID.randomUUID() + "@test.invalid")
-            .systemRole(com.stemotion.domain.auth.entity.SystemRole.USER)
-            .status(com.stemotion.domain.auth.entity.User.UserStatus.ACTIVE).build());
+            .systemRole(role).status(userStatus).build());
         jdbc.update("insert into google_identities(id,user_id,whitelist_id,google_subject,email,linked_at,created_at,updated_at) "
             + "values (?::uuid,?,?::uuid,?,?,now(),now(),now())",
             java.util.UUID.randomUUID().toString(), user.getId(), w.getId(), "sub-" + w.getId(), w.getEmail());
@@ -323,6 +327,92 @@ class WorkspaceApplicationPostgresTest {
         var detail = service.detail(id);
         assertThat(detail.status()).isEqualTo(WorkspaceApplication.Status.APPROVED);
         assertThat(detail.workspaceId()).isNull();
+    }
+
+    /** The create form takes only active, non-administrator accounts, so the detail says which can join. */
+    @Test void detailSaysWhetherEachAccountCanJoinAWorkspace() {
+        var lan = whitelisted("lan.nguyen@gmail.com", "ACTIVE");
+        var binh = whitelisted("binh.tran@gmail.com", "ACTIVE");
+        var chau = whitelisted("chau.le@gmail.com", "ACTIVE");
+        signedIn(lan, com.stemotion.domain.auth.entity.SystemRole.USER, com.stemotion.domain.auth.entity.User.UserStatus.ACTIVE);
+        signedIn(binh, com.stemotion.domain.auth.entity.SystemRole.USER, com.stemotion.domain.auth.entity.User.UserStatus.INACTIVE);
+        signedIn(chau, com.stemotion.domain.auth.entity.SystemRole.ADMIN, com.stemotion.domain.auth.entity.User.UserStatus.ACTIVE);
+        String id = pending();
+
+        var accounts = service.detail(id).members().stream()
+            .collect(java.util.stream.Collectors.toMap(m -> m.email(), m -> m.account()));
+        assertThat(accounts).containsEntry("lan.nguyen@gmail.com", "READY")
+            .containsEntry("binh.tran@gmail.com", "INACTIVE")
+            .containsEntry("chau.le@gmail.com", "ADMIN");
+    }
+
+    @Test void aMemberWhoHasNotSignedInHasNoAccount() {
+        String id = pending();
+        assertThat(service.detail(id).members()).extracting(m -> m.account()).containsOnly("NONE");
+    }
+
+    @Autowired jakarta.persistence.EntityManagerFactory emf;
+
+    @Test void listReadsMembersInOneQuery() {
+        for (String contact : List.of("a.one@gmail.com", "b.two@gmail.com", "c.three@gmail.com"))
+            service.submit(application(contact, List.of(
+                new ApplicantMember("Trần Văn Bình", "binh." + contact, WorkspaceRole.REVIEWER),
+                new ApplicantMember("Lê Minh Châu", "chau." + contact, WorkspaceRole.PRODUCER))));
+        var stats = emf.unwrap(org.hibernate.SessionFactory.class).getStatistics();
+        stats.setStatisticsEnabled(true);
+        stats.clear();
+        try {
+            var all = service.list(null);
+            assertThat(all).hasSize(3).allSatisfy(s -> assertThat(s.people()).isEqualTo(3));
+            assertThat(stats.getPrepareStatementCount()).isEqualTo(1);
+        } finally {
+            stats.setStatisticsEnabled(false);
+        }
+    }
+
+    @Autowired org.springframework.transaction.PlatformTransactionManager txManager;
+
+    /**
+     * Two forms for one contact sent at the same moment: both pass the "already pending?" check,
+     * so only the database can refuse the second. It must come back as the same 409, not a 500.
+     */
+    @Test void aSecondPendingApplicationSentAtTheSameMomentIs409() throws Exception {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var inserted = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        try {
+            var first = pool.submit(() -> new org.springframework.transaction.support.TransactionTemplate(txManager).executeWithoutResult(s -> {
+                jdbc.update("insert into workspace_applications(id,organization_name,team_name,contact_name,contact_email,"
+                    + "contact_phone,purpose,status,version,created_at,updated_at) values (?::uuid,'THPT A','Tổ A','Lan',"
+                    + "'lan.nguyen@gmail.com','0901234567','x','PENDING',0,now(),now())", java.util.UUID.randomUUID().toString());
+                inserted.countDown();
+                try { release.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            }));
+            inserted.await();
+            var second = pool.submit(() -> service.submit(application("lan.nguyen@gmail.com", reviewerAndProducer())));
+            try { second.get(2, java.util.concurrent.TimeUnit.SECONDS); } catch (java.util.concurrent.TimeoutException waitsOnTheIndex) { }
+            release.countDown();
+            first.get(10, java.util.concurrent.TimeUnit.SECONDS);
+
+            assertThatThrownBy(() -> second.get(10, java.util.concurrent.TimeUnit.SECONDS))
+                .hasCauseInstanceOf(ApiException.class)
+                .satisfies(e -> {
+                    ApiException api = (ApiException) e.getCause();
+                    assertThat(status(api)).isEqualTo(409);
+                    assertThat(api.getMessage()).isEqualTo("Đã có một đơn đang chờ duyệt cho email này.");
+                });
+            assertThat(applications.count()).isEqualTo(1);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void aContactWithARefusedApplicationMayApplyAgain() {
+        String id = pending();
+        service.reject(id, new RejectApplication(version(id), "Thiếu thông tin"), "admin-1");
+        assertThat(service.submit(application("lan.nguyen@gmail.com", reviewerAndProducer()))).isTrue();
+        assertThat(applications.count()).isEqualTo(2);
     }
 
     @Test void pendingApplicationAloneGrantsNothing() {
