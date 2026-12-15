@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -76,5 +77,36 @@ class WorkspaceApplicationAccessTest {
         mvc.perform(get("/api/v1/admin/workspace-applications").with(user("a1").roles("ADMIN")))
             .andExpect(status().isOk());
         verify(applications).list(null);
+    }
+
+    @Test void onlyAnAdministratorApprovesOrRefuses() throws Exception {
+        mvc.perform(post("/api/v1/admin/workspace-applications/a1/approve").with(user("u1").roles("USER"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":0}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/admin/workspace-applications/a1/reject").with(user("u1").roles("USER"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":0,\"reason\":\"x\"}"))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(applications);
+    }
+
+    @Test void anAdministratorApprovesAndRefusesAsThemselves() throws Exception {
+        mvc.perform(get("/api/v1/admin/workspace-applications/a1").with(user("admin-1").roles("ADMIN")))
+            .andExpect(status().isOk());
+        verify(applications).detail("a1");
+        mvc.perform(post("/api/v1/admin/workspace-applications/a1/approve").with(user("admin-1").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":4}"))
+            .andExpect(status().isOk());
+        verify(applications).approve("a1", 4L, "admin-1");
+        mvc.perform(post("/api/v1/admin/workspace-applications/a1/reject").with(user("admin-1").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":4,\"reason\":\"Thiếu thông tin\"}"))
+            .andExpect(status().isOk());
+        verify(applications).reject(eq("a1"), eq(new com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.RejectApplication(4L, "Thiếu thông tin")), eq("admin-1"));
+    }
+
+    @Test void refusingWithoutAReasonIs400() throws Exception {
+        mvc.perform(post("/api/v1/admin/workspace-applications/a1/reject").with(user("admin-1").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":4,\"reason\":\"  \"}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(applications);
     }
 }

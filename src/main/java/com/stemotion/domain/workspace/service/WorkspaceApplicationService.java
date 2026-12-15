@@ -1,10 +1,16 @@
 package com.stemotion.domain.workspace.service;
 
 import com.stemotion.core.exception.ApiException;
+import com.stemotion.domain.auth.entity.GoogleWhitelist;
+import com.stemotion.domain.auth.repository.GoogleWhitelistRepository;
 import com.stemotion.domain.auth.service.GoogleAuthService;
+import com.stemotion.domain.auth.service.GoogleWhitelistService;
 import com.stemotion.domain.notification.InAppNotificationService;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicantMember;
+import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicationDetail;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicationSummary;
+import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.MemberState;
+import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.RejectApplication;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.SubmitApplication;
 import com.stemotion.domain.workspace.entity.WorkspaceApplication;
 import com.stemotion.domain.workspace.entity.WorkspaceRole;
@@ -14,12 +20,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Workspace applications: an organisation applies from the public form, an administrator approves
@@ -36,6 +45,8 @@ public class WorkspaceApplicationService {
 
     private final WorkspaceApplicationRepository applications;
     private final InAppNotificationService notices;
+    private final GoogleWhitelistRepository whitelist;
+    private final GoogleWhitelistService whitelistService;
 
     /** Stores the application as PENDING; a filled honeypot is accepted silently and stores nothing. */
     @Transactional
@@ -90,5 +101,79 @@ public class WorkspaceApplicationService {
         var rows = status == null ? applications.findAllByOrderByCreatedAtDesc() : applications.findByStatusOrderByCreatedAtDesc(status);
         return rows.stream().map(a -> new ApplicationSummary(a.getId(), a.getOrganizationName(), a.getTeamName(),
             a.getContactName(), a.getContactEmail(), a.getStatus(), a.getMembers().size(), a.getCreatedAt())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ApplicationDetail detail(String id) {
+        return toDetail(applications.findById(id).orElseThrow(() -> ApiException.notFound("Workspace application", id)));
+    }
+
+    /**
+     * Puts every email of the application on the Google login whitelist; emails already there and
+     * active are left as they are. A revoked email stops the approval before anything is added,
+     * so the administrator decides about it in the whitelist screen first.
+     */
+    @Transactional
+    public ApplicationDetail approve(String id, long version, String adminId) {
+        WorkspaceApplication application = lockPending(id, version);
+        List<String> emails = application.getMembers().stream().map(m -> m.getEmail()).toList();
+        Map<String, GoogleWhitelist> existing = byEmail(emails);
+        List<String> revoked = emails.stream().filter(e -> existing.containsKey(e) && !existing.get(e).isActive()).toList();
+        if (!revoked.isEmpty())
+            throw ApiException.conflict("Gmail đã bị thu hồi quyền đăng nhập: " + String.join(", ", revoked)
+                + ". Khôi phục trong danh sách Google whitelist trước khi duyệt.");
+        for (String email : emails)
+            if (!existing.containsKey(email)) whitelistService.add(email, adminId);
+        review(application, WorkspaceApplication.Status.APPROVED, adminId);
+        log.info("workspace_application action=APPROVE applicationId={} adminId={}", id, adminId);
+        return toDetail(application);
+    }
+
+    @Transactional
+    public ApplicationDetail reject(String id, RejectApplication body, String adminId) {
+        WorkspaceApplication application = lockPending(id, body.version());
+        application.setRejectReason(body.reason().trim());
+        review(application, WorkspaceApplication.Status.REJECTED, adminId);
+        log.info("workspace_application action=REJECT applicationId={} adminId={}", id, adminId);
+        return toDetail(application);
+    }
+
+    private WorkspaceApplication lockPending(String id, long version) {
+        WorkspaceApplication application = lock(id, version);
+        if (application.getStatus() != WorkspaceApplication.Status.PENDING)
+            throw ApiException.conflict("Đơn này đã được xử lý.");
+        return application;
+    }
+
+    private WorkspaceApplication lock(String id, long version) {
+        WorkspaceApplication application = applications.lockById(id)
+            .orElseThrow(() -> ApiException.notFound("Workspace application", id));
+        if (application.getVersion() != version)
+            throw ApiException.conflict("Đơn đã được cập nhật. Vui lòng tải lại.");
+        return application;
+    }
+
+    private void review(WorkspaceApplication application, WorkspaceApplication.Status status, String adminId) {
+        application.setStatus(status);
+        application.setReviewedBy(adminId);
+        application.setReviewedAt(LocalDateTime.now());
+        applications.saveAndFlush(application);
+    }
+
+    private Map<String, GoogleWhitelist> byEmail(List<String> emails) {
+        return whitelist.findByEmailIn(emails).stream().collect(Collectors.toMap(GoogleWhitelist::getEmail, Function.identity()));
+    }
+
+    private ApplicationDetail toDetail(WorkspaceApplication a) {
+        Map<String, GoogleWhitelist> grants = byEmail(a.getMembers().stream().map(m -> m.getEmail()).toList());
+        List<MemberState> members = a.getMembers().stream().map(m -> {
+            GoogleWhitelist w = grants.get(m.getEmail());
+            String state = w == null ? "NONE" : w.isActive() ? "ACTIVE" : "REVOKED";
+            String userId = w == null || w.getIdentity() == null ? null : w.getIdentity().getUser().getId();
+            return new MemberState(m.getFullName(), m.getEmail(), m.getRole(), m.isContact(), state, userId);
+        }).toList();
+        return new ApplicationDetail(a.getId(), a.getOrganizationName(), a.getTeamName(), a.getContactName(),
+            a.getContactEmail(), a.getContactPhone(), a.getPurpose(), a.getStatus(), a.getRejectReason(),
+            a.getReviewedBy(), a.getReviewedAt(), a.getWorkspaceId(), a.getVersion(), a.getCreatedAt(), members);
     }
 }

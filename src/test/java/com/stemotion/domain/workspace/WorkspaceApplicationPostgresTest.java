@@ -6,6 +6,7 @@ import com.stemotion.domain.auth.service.GoogleWhitelistService;
 import com.stemotion.domain.notification.InAppNotificationService;
 import com.stemotion.domain.notification.NotificationService;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicantMember;
+import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.RejectApplication;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.SubmitApplication;
 import com.stemotion.domain.workspace.entity.WorkspaceApplication;
 import com.stemotion.domain.workspace.entity.WorkspaceRole;
@@ -67,6 +68,35 @@ class WorkspaceApplicationPostgresTest {
     @BeforeEach void clean() {
         jdbc.update("delete from workspace_application_members");
         jdbc.update("delete from workspace_applications");
+        jdbc.update("delete from google_identities");
+        jdbc.update("delete from google_login_whitelist");
+    }
+
+    @Autowired com.stemotion.domain.auth.repository.UserRepository users;
+
+    String pending() {
+        service.submit(application("lan.nguyen@gmail.com", reviewerAndProducer()));
+        return applications.findAllByOrderByCreatedAtDesc().get(0).getId();
+    }
+
+    long version(String id) { return service.detail(id).version(); }
+
+    com.stemotion.domain.auth.entity.GoogleWhitelist whitelisted(String email, String status) {
+        var w = new com.stemotion.domain.auth.entity.GoogleWhitelist();
+        w.setEmail(email); w.setStatus(status); w.setCreatedBy("seed"); w.setUpdatedBy("seed");
+        if ("REVOKED".equals(status)) w.setRevokedAt(java.time.LocalDateTime.now());
+        return whitelist.saveAndFlush(w);
+    }
+
+    String signedIn(com.stemotion.domain.auth.entity.GoogleWhitelist w) {
+        var user = users.save(com.stemotion.domain.auth.entity.User.builder().fullName("Đã đăng nhập")
+            .email(java.util.UUID.randomUUID() + "@test.invalid")
+            .systemRole(com.stemotion.domain.auth.entity.SystemRole.USER)
+            .status(com.stemotion.domain.auth.entity.User.UserStatus.ACTIVE).build());
+        jdbc.update("insert into google_identities(id,user_id,whitelist_id,google_subject,email,linked_at,created_at,updated_at) "
+            + "values (?::uuid,?,?::uuid,?,?,now(),now(),now())",
+            java.util.UUID.randomUUID().toString(), user.getId(), w.getId(), "sub-" + w.getId(), w.getEmail());
+        return user.getId();
     }
 
     static SubmitApplication application(String contactEmail, List<ApplicantMember> members) {
@@ -166,6 +196,92 @@ class WorkspaceApplicationPostgresTest {
         assertThat(all.get(0).people()).isEqualTo(3);
         assertThat(service.list(WorkspaceApplication.Status.PENDING)).extracting(s -> s.contactEmail())
             .containsExactly("hoa.pham@gmail.com");
+    }
+
+    @Test void approveWhitelistsEveryEmailAndMarksApproved() {
+        String id = pending();
+        var detail = service.approve(id, version(id), "admin-1");
+
+        assertThat(detail.status()).isEqualTo(WorkspaceApplication.Status.APPROVED);
+        assertThat(detail.reviewedBy()).isEqualTo("admin-1");
+        assertThat(detail.reviewedAt()).isNotNull();
+        for (String email : List.of("lan.nguyen@gmail.com", "binh.tran@gmail.com", "chau.le@gmail.com")) {
+            var w = whitelist.findByEmail(email);
+            assertThat(w).as(email).isPresent();
+            assertThat(w.get().isActive()).isTrue();
+            assertThat(w.get().getCreatedBy()).isEqualTo("admin-1");
+        }
+        assertThat(detail.members()).allSatisfy(m -> {
+            assertThat(m.whitelist()).isEqualTo("ACTIVE");
+            assertThat(m.userId()).isNull();
+        });
+    }
+
+    @Test void approveKeepsAlreadyActiveEmailAndShowsItsUser() {
+        var existing = whitelisted("binh.tran@gmail.com", "ACTIVE");
+        String userId = signedIn(existing);
+        String id = pending();
+
+        var detail = service.approve(id, version(id), "admin-1");
+
+        assertThat(whitelist.count()).isEqualTo(3);
+        assertThat(whitelist.findByEmail("binh.tran@gmail.com").get().getCreatedBy()).isEqualTo("seed");
+        var binh = detail.members().stream().filter(m -> m.email().equals("binh.tran@gmail.com")).findFirst().orElseThrow();
+        assertThat(binh.whitelist()).isEqualTo("ACTIVE");
+        assertThat(binh.userId()).isEqualTo(userId);
+    }
+
+    @Test void approveRefusesWhenAnEmailIsRevoked() {
+        whitelisted("chau.le@gmail.com", "REVOKED");
+        String id = pending();
+
+        assertThatThrownBy(() -> service.approve(id, version(id), "admin-1"))
+            .isInstanceOfSatisfying(ApiException.class, e -> {
+                assertThat(status(e)).isEqualTo(409);
+                assertThat(e.getMessage()).contains("chau.le@gmail.com");
+            });
+        assertThat(whitelist.count()).isEqualTo(1);
+        assertThat(service.detail(id).status()).isEqualTo(WorkspaceApplication.Status.PENDING);
+        assertThat(service.detail(id).members()).filteredOn(m -> m.email().equals("chau.le@gmail.com"))
+            .extracting(m -> m.whitelist()).containsExactly("REVOKED");
+    }
+
+    @Test void approveWithStaleVersionIsRefused() {
+        String id = pending();
+        long stale = version(id);
+        service.approve(id, stale, "admin-1");
+        long before = whitelist.count();
+
+        assertThatThrownBy(() -> service.approve(id, stale, "admin-2"))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(status(e)).isEqualTo(409));
+        assertThat(whitelist.count()).isEqualTo(before);
+        assertThat(service.detail(id).reviewedBy()).isEqualTo("admin-1");
+    }
+
+    @Test void approveOrRejectOnlyFromPending() {
+        String id = pending();
+        service.approve(id, version(id), "admin-1");
+        long now = version(id);
+        assertThatThrownBy(() -> service.approve(id, now, "admin-1"))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(status(e)).isEqualTo(409));
+        assertThatThrownBy(() -> service.reject(id, new RejectApplication(now, "Thiếu thông tin"), "admin-1"))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(status(e)).isEqualTo(409));
+        assertThat(service.detail(id).status()).isEqualTo(WorkspaceApplication.Status.APPROVED);
+    }
+
+    @Test void rejectStoresReason() {
+        String id = pending();
+        var detail = service.reject(id, new RejectApplication(version(id), "  Chưa xác minh được trường  "), "admin-1");
+
+        assertThat(detail.status()).isEqualTo(WorkspaceApplication.Status.REJECTED);
+        assertThat(detail.rejectReason()).isEqualTo("Chưa xác minh được trường");
+        assertThat(detail.reviewedBy()).isEqualTo("admin-1");
+        assertThat(whitelist.count()).isZero();
+    }
+
+    @Test void detailOfUnknownApplicationIs404() {
+        assertThatThrownBy(() -> service.detail(java.util.UUID.randomUUID().toString()))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(status(e)).isEqualTo(404));
     }
 
     @Test void pendingApplicationAloneGrantsNothing() {
