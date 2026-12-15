@@ -1,0 +1,80 @@
+package com.stemotion.domain.workspace.controller;
+
+import com.stemotion.core.config.SecurityConfig;
+import com.stemotion.core.security.*;
+import com.stemotion.domain.workspace.service.WorkspaceApplicationService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = {PublicWorkspaceApplicationController.class, WorkspaceApplicationAdminController.class},
+    properties = "app.cors.allowed-origins=http://localhost:3000")
+@Import({SecurityConfig.class, JwtAuthenticationFilter.class})
+class WorkspaceApplicationAccessTest {
+    @MockBean com.stemotion.domain.auth.repository.UserRepository userRepository;
+    @MockBean AuthRateLimiter authRateLimiter;
+    @MockBean PublicFormRateLimiter formLimiter;
+    @MockBean WorkspaceApplicationService applications;
+    @MockBean JwtService jwt;
+    @MockBean CustomUserDetailsService details;
+    @MockBean ResourceAccessInterceptor resources;
+    @MockBean(name = "workspaceAccess") WorkspaceAccess workspaceAccess;
+    @Autowired MockMvc mvc;
+
+    static final String FORM = """
+        {"organizationName":"THPT Nguyễn Du","teamName":"Tổ KHTN","contactName":"Nguyễn Thị Lan",
+         "contactEmail":"lan.nguyen@gmail.com","contactPhone":"0901 234 567","contactRole":"WRITER",
+         "purpose":"Video bài giảng","members":[
+           {"fullName":"Trần Văn Bình","email":"binh.tran@gmail.com","role":"REVIEWER"},
+           {"fullName":"Lê Minh Châu","email":"chau.le@gmail.com","role":"PRODUCER"}]}""";
+
+    @BeforeEach void theWorkspaceScopePasses() throws Exception {
+        when(resources.preHandle(any(), any(), any())).thenReturn(true);
+    }
+
+    @Test void anyoneSendsAnApplicationAndTheLimitIsCheckedFirst() throws Exception {
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON).content(FORM))
+            .andExpect(status().isAccepted())
+            .andExpect(jsonPath("$.status").value("RECEIVED"));
+        var order = inOrder(formLimiter, applications);
+        order.verify(formLimiter).check(startsWith("ip:"));
+        order.verify(applications).submit(any());
+    }
+
+    @Test void anIncompleteFormIs400() throws Exception {
+        mvc.perform(post("/api/v1/public/workspace-applications").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"organizationName\":\"x\"}"))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(applications);
+    }
+
+    @Test void reviewingNeedsSignIn() throws Exception {
+        mvc.perform(get("/api/v1/admin/workspace-applications")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(applications);
+    }
+
+    @Test void reviewingNeedsAnAdministrator() throws Exception {
+        mvc.perform(get("/api/v1/admin/workspace-applications").with(user("u1").roles("USER")))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(applications);
+    }
+
+    @Test void anAdministratorListsApplications() throws Exception {
+        mvc.perform(get("/api/v1/admin/workspace-applications").with(user("a1").roles("ADMIN")))
+            .andExpect(status().isOk());
+        verify(applications).list(null);
+    }
+}

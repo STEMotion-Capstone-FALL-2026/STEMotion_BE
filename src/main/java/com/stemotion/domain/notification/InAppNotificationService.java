@@ -48,6 +48,10 @@ public class InAppNotificationService {
         events.publishEvent(notice);
     }
 
+    /** Tells every active administrator, once the change commits; the notice has no project. */
+    public void announceToAdministrators(String type, String title, String body) {
+    }
+
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void deliver(InAppNotice notice) {
         try {

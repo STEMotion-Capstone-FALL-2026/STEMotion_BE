@@ -56,6 +56,8 @@ public class SecurityConfig {
                 // Drafting uses active workspace membership via ResourceAccessInterceptor.
                 .requestMatchers("/api/v1/auth/google", "/api/v1/auth/google/enabled", "/api/v1/auth/google/challenge").permitAll()
                 .requestMatchers("/api/v1/youtube/oauth/callback").permitAll()
+                // An organisation's application grants nothing; it is rate-limited in its controller.
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/public/workspace-applications").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 // The render worker authenticates with the shared render API key
                 // validated inside RenderController.callback(), not via JWT.
