@@ -40,4 +40,26 @@ class E2eServerArgumentsTest {
             System.clearProperty("E2E_STEM");
         }
     }
+
+    /**
+     * spring-boot:test-run keeps spring-dotenv on the classpath, so a developer's .env with
+     * APP_YOUTUBE_ENABLED=true reached the E2E back end and DS-04b saw 409 instead of 503.
+     * The command line outranks .env, so the default pins YouTube off.
+     */
+    @Test
+    void youtubeIsOffUnlessTheFakeIsOptedIn() {
+        var source = new SimpleCommandLinePropertySource(E2eServer.launchArguments());
+        assertThat(source.getProperty("app.youtube.enabled")).isEqualTo("false");
+    }
+
+    @Test
+    void theYoutubeFakeTurnsItOnWithoutCommaJoining() {
+        System.setProperty("E2E_YOUTUBE", "1");
+        try {
+            var source = new SimpleCommandLinePropertySource(E2eServer.launchArguments());
+            assertThat(source.getProperty("app.youtube.enabled")).isEqualTo("true");
+        } finally {
+            System.clearProperty("E2E_YOUTUBE");
+        }
+    }
 }
