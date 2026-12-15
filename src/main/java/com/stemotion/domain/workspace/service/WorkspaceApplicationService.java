@@ -12,6 +12,8 @@ import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicationSu
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.MemberState;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.RejectApplication;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.SubmitApplication;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceRequest;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceResponse;
 import com.stemotion.domain.workspace.entity.WorkspaceApplication;
 import com.stemotion.domain.workspace.entity.WorkspaceRole;
 import com.stemotion.domain.workspace.repository.WorkspaceApplicationRepository;
@@ -47,6 +49,7 @@ public class WorkspaceApplicationService {
     private final InAppNotificationService notices;
     private final GoogleWhitelistRepository whitelist;
     private final GoogleWhitelistService whitelistService;
+    private final WorkspaceService workspaces;
 
     /** Stores the application as PENDING; a filled honeypot is accepted silently and stores nothing. */
     @Transactional
@@ -136,6 +139,25 @@ public class WorkspaceApplicationService {
         review(application, WorkspaceApplication.Status.REJECTED, adminId);
         log.info("workspace_application action=REJECT applicationId={} adminId={}", id, adminId);
         return toDetail(application);
+    }
+
+    /**
+     * Creates the workspace of an approved application through the existing create path, with the
+     * team the administrator confirmed; the application then records the workspace. One transaction,
+     * so a refused team leaves the application APPROVED.
+     */
+    @Transactional
+    public WorkspaceResponse createWorkspace(String id, WorkspaceRequest team, String adminId) {
+        WorkspaceApplication application = applications.lockById(id)
+            .orElseThrow(() -> ApiException.notFound("Workspace application", id));
+        if (application.getStatus() != WorkspaceApplication.Status.APPROVED)
+            throw ApiException.conflict("Chỉ tạo workspace từ đơn đã duyệt và chưa tạo workspace.");
+        WorkspaceResponse created = workspaces.create(team, adminId);
+        application.setStatus(WorkspaceApplication.Status.WORKSPACE_CREATED);
+        application.setWorkspaceId(created.id());
+        applications.saveAndFlush(application);
+        log.info("workspace_application action=CREATE_WORKSPACE applicationId={} workspaceId={} adminId={}", id, created.id(), adminId);
+        return created;
     }
 
     private WorkspaceApplication lockPending(String id, long version) {

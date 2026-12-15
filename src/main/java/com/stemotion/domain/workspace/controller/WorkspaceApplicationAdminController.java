@@ -4,12 +4,16 @@ import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicationDe
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicationSummary;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApproveApplication;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.RejectApplication;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceRequest;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceResponse;
 import com.stemotion.domain.workspace.entity.WorkspaceApplication;
 import com.stemotion.domain.workspace.service.WorkspaceApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -55,5 +59,12 @@ public class WorkspaceApplicationAdminController {
     public ApplicationDetail reject(@PathVariable String id, @Valid @RequestBody RejectApplication body,
                                     @AuthenticationPrincipal UserDetails principal) {
         return applications.reject(id, body, principal.getUsername());
+    }
+
+    @PostMapping("/{id}/workspace")
+    @Operation(summary = "Create the workspace of an approved application (same body and rules as POST /workspaces)")
+    public ResponseEntity<WorkspaceResponse> createWorkspace(@PathVariable String id, @Valid @RequestBody WorkspaceRequest body,
+                                                             @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(applications.createWorkspace(id, body, principal.getUsername()));
     }
 }

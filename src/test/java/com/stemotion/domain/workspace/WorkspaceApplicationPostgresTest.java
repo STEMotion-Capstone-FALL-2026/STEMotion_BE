@@ -284,6 +284,46 @@ class WorkspaceApplicationPostgresTest {
             .isInstanceOfSatisfying(ApiException.class, e -> assertThat(status(e)).isEqualTo(404));
     }
 
+    static com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceRequest team() {
+        return new com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceRequest("THPT Nguyễn Du · Tổ KHTN", "Tổ KHTN",
+            "u-lan", WorkspaceRole.WRITER, List.of());
+    }
+
+    @Test void createWorkspaceFromApprovedApplication() {
+        String id = pending();
+        service.approve(id, version(id), "admin-1");
+        org.mockito.Mockito.when(workspaceService.create(team(), "admin-1")).thenReturn(
+            new com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceResponse("w1", "THPT Nguyễn Du · Tổ KHTN", "Tổ KHTN",
+                3, 0, null, null, null, null, null));
+
+        var created = service.createWorkspace(id, team(), "admin-1");
+
+        assertThat(created.id()).isEqualTo("w1");
+        var detail = service.detail(id);
+        assertThat(detail.status()).isEqualTo(WorkspaceApplication.Status.WORKSPACE_CREATED);
+        assertThat(detail.workspaceId()).isEqualTo("w1");
+    }
+
+    @Test void createWorkspaceOnlyFromApproved() {
+        String id = pending();
+        assertThatThrownBy(() -> service.createWorkspace(id, team(), "admin-1"))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(status(e)).isEqualTo(409));
+        org.mockito.Mockito.verifyNoInteractions(workspaceService);
+    }
+
+    @Test void createWorkspaceFailureLeavesApplicationApproved() {
+        String id = pending();
+        service.approve(id, version(id), "admin-1");
+        org.mockito.Mockito.when(workspaceService.create(team(), "admin-1"))
+            .thenThrow(ApiException.badRequest("Thiếu vai Sản xuất"));
+
+        assertThatThrownBy(() -> service.createWorkspace(id, team(), "admin-1"))
+            .isInstanceOfSatisfying(ApiException.class, e -> assertThat(status(e)).isEqualTo(400));
+        var detail = service.detail(id);
+        assertThat(detail.status()).isEqualTo(WorkspaceApplication.Status.APPROVED);
+        assertThat(detail.workspaceId()).isNull();
+    }
+
     @Test void pendingApplicationAloneGrantsNothing() {
         service.submit(application("lan.nguyen@gmail.com", reviewerAndProducer()));
         assertThat(whitelist.findByEmail("lan.nguyen@gmail.com")).isEmpty();
