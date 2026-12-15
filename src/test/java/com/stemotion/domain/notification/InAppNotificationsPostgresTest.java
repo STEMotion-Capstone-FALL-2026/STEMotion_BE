@@ -156,6 +156,21 @@ class InAppNotificationsPostgresTest {
         }
     }
 
+    @Test void administratorsHearAboutApplications() {
+        User activeAdmin = user("admin-on", SystemRole.ADMIN);
+        User inactiveAdmin = users.save(User.builder().fullName("admin-off").email("off-" + UUID.randomUUID() + "@test.invalid")
+            .systemRole(SystemRole.ADMIN).status(User.UserStatus.INACTIVE).build());
+
+        notifications.announceToAdministrators("WORKSPACE_APPLICATION_SUBMITTED", "Đơn đăng ký workspace mới", "3 người");
+
+        var inbox = notifications.inbox(activeAdmin.getId());
+        assertThat(inbox.unread()).isEqualTo(1);
+        assertThat(inbox.items().get(0).type()).isEqualTo("WORKSPACE_APPLICATION_SUBMITTED");
+        assertThat(inbox.items().get(0).projectId()).isNull();
+        assertThat(notifications.inbox(inactiveAdmin.getId()).items()).as("inactive administrator").isEmpty();
+        assertThat(notifications.inbox(writer.getId()).items()).as("not an administrator").isEmpty();
+    }
+
     private User user(String name, SystemRole role) {
         return users.save(User.builder().fullName(name).email(name + "-" + UUID.randomUUID() + "@test.invalid")
             .systemRole(role).status(User.UserStatus.ACTIVE).build());
