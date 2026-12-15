@@ -102,6 +102,10 @@ public class E2eServer {
         }
         if (E2eYoutubeFake.enabled()) {
             all.addAll(E2eYoutubeFake.arguments(E2eYoutubeFake.httpPort(), env("E2E_API_PORT", "18080"), env("E2E_WEB_PORT", "5174")));
+        } else {
+            // spring-boot:test-run still loads the developer's .env (spring-dotenv), where
+            // APP_YOUTUBE_ENABLED=true would turn real YouTube on; CI has no .env and sees it off.
+            all.add("--app.youtube.enabled=false");
         }
         // Spring joins repeated command-line option values with commas; later entries do
         // not replace earlier ones. Remove overridden defaults before adding user arguments.

@@ -104,6 +104,6 @@ class E2eYoutubeFakeTest {
             System.clearProperty("E2E_YOUTUBE");
         }
         var off = new SimpleCommandLinePropertySource(E2eServer.launchArguments());
-        assertThat(off.containsProperty("app.youtube.enabled")).isFalse();
+        assertThat(off.getProperty("app.youtube.enabled")).isEqualTo("false");
     }
 }
