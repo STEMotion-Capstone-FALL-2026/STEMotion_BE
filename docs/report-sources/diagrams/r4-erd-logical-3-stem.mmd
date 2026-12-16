@@ -99,10 +99,10 @@ erDiagram
     uuid actor_id FK
     uuid composition_id FK
     integer composition_revision
-    uuid job_id FK, UK
-    uuid clip_id FK, UK
-    uuid publication_id FK, UK
-    uuid decision_id FK, UK
+    uuid job_id FK
+    uuid clip_id FK
+    uuid publication_id FK
+    uuid decision_id FK
     varchar(36) assessment_id FK
     varchar(36) parent_id FK
     varchar(36) approval_id FK
@@ -156,17 +156,17 @@ erDiagram
   PUBLICATIONS {
     uuid id PK
   }
-  CLIPS |o--o| STEM_P5_SNAPSHOTS : "clip_id"
+  CLIPS |o--o{ STEM_P5_SNAPSHOTS : "clip_id"
   CLIP_PROJECTS ||--o{ STEM_P5_SNAPSHOTS : "project_id"
   COMPOSITIONS |o--o{ STEM_P5_SNAPSHOTS : "composition_id"
-  PUBLICATIONS |o--o| STEM_P5_SNAPSHOTS : "publication_id"
-  RENDER_JOBS |o--o| STEM_P5_SNAPSHOTS : "job_id"
+  PUBLICATIONS |o--o{ STEM_P5_SNAPSHOTS : "publication_id"
+  RENDER_JOBS |o--o{ STEM_P5_SNAPSHOTS : "job_id"
   SCENES |o--o{ STEM_EVIDENCE : "scene_id"
   SCRIPT_VERSIONS |o--o{ STEM_VALIDATION_LIMITS : "version_id"
   SCRIPT_VERSIONS ||--o{ STEM_ASSESSMENTS : "version_id"
   SCRIPT_VERSIONS ||--o{ STEM_P5_SNAPSHOTS : "version_id"
   SCRIPT_VERSIONS ||--o| STEM_BRIEFS : "version_id"
-  STATUS_HISTORIES |o--o| STEM_P5_SNAPSHOTS : "decision_id"
+  STATUS_HISTORIES |o--o{ STEM_P5_SNAPSHOTS : "decision_id"
   STATUS_HISTORIES ||--o| STEM_ASSESSMENTS : "decision_id"
   STEM_ASSESSMENTS |o--o{ STEM_P5_SNAPSHOTS : "assessment_id"
   STEM_BRIEFS |o--o{ STEM_BRIEFS : "copied_from"
