@@ -12,19 +12,29 @@ ITER = [  # id, start, end, demo goal, colour
     ('It6', date(2026, 11, 30), date(2026, 12, 11), 'WF-01 to WF-04 pass on the hosted system; Report 5', '#4a78b5'),
     ('It7', date(2026, 12, 14), date(2026, 12, 18), 'Release tag, user guide, final report and defense', '#4a78b5'),
 ]
-EXTRA = [  # added work packages after Review 2
-    ('Package 9 STEM integration', date(2026, 11, 9), date(2026, 11, 27), '#c9652a'),
-    ('Package 10 Collaboration', date(2026, 11, 16), date(2026, 11, 27), '#c9652a'),
+EXTRA = [  # work packages added after Review 2 and after the committee update of 12/12/2026
+    ('Package 9 STEM integration', date(2026, 11, 9), date(2026, 11, 27), '#c9652a', 'added after Review 2'),
+    ('Package 10 Collaboration', date(2026, 11, 16), date(2026, 11, 27), '#c9652a', 'added after Review 2'),
+    ('Package 12 Committee feedback, applications', date(2026, 12, 10), date(2026, 12, 16), '#c9652a',
+     'added after the committee update of 12/12/2026'),
 ]
 MILES = [
-    (date(2026, 9, 25), 'R1'), (date(2026, 9, 26), 'Review 1'), (date(2026, 10, 2), 'R2'), (date(2026, 10, 16), 'R3'),
-    (date(2026, 10, 30), 'R4'), (date(2026, 11, 3), 'Review 2'), (date(2026, 11, 19), 'Package to supervisor'),
-    (date(2026, 11, 28), 'Hosted smoke tests'), (date(2026, 12, 11), 'R5'), (date(2026, 12, 18), 'R6, R7, slides'),
+    (date(2026, 9, 25), 'Report 1'), (date(2026, 9, 26), 'Review 1'), (date(2026, 10, 2), 'Report 2'),
+    (date(2026, 10, 16), 'Report 3'), (date(2026, 10, 30), 'Report 4'), (date(2026, 11, 3), 'Review 2'),
+    (date(2026, 11, 19), 'Package to supervisor'), (date(2026, 11, 28), 'Hosted smoke tests'),
+    (date(2026, 12, 11), 'Report 5'), (date(2026, 12, 18), 'Reports 6 and 7, slides'),
 ]
 
 W, LEFT, RIGHT, TOP, ROW = 1700, 470, 120, 70, 50
 days = (END - START).days
 H = TOP + ROW * (len(ITER) + len(EXTRA)) + 190
+
+
+def span(s, e):
+    """Bar label; a bar shorter than a week shows the days only."""
+    if (e - s).days < 7 and s.month == e.month:
+        return f'{s.day}–{e.strftime("%d/%m")}'
+    return f'{s.strftime("%d/%m")}–{e.strftime("%d/%m")}'
 
 
 def x(d):
@@ -47,18 +57,18 @@ for name, s, e, goal, col in ITER:
     o.append(f'<text x="16" y="{y + 20}" font-size="17" font-weight="700" fill="#14233a">{name}</text>')
     o.append(f'<text x="62" y="{y + 20}" font-size="14" fill="#333">{goal}</text>')
     o.append(f'<rect x="{x(s):.1f}" y="{y + 4}" width="{x(e + timedelta(days=1)) - x(s):.1f}" height="26" rx="4" fill="{col}"/>')
-    o.append(f'<text x="{x(s) + 6:.1f}" y="{y + 22}" font-size="13" fill="#fff">{s.strftime("%d/%m")}–{e.strftime("%d/%m")}</text>')
+    o.append(f'<text x="{x(s) + 6:.1f}" y="{y + 22}" font-size="13" fill="#fff">{span(s, e)}</text>')
     y += ROW
-for name, s, e, col in EXTRA:
+for name, s, e, col, why in EXTRA:
     o.append(f'<text x="16" y="{y + 20}" font-size="15" font-weight="700" fill="#7a3b00">{name}</text>')
-    o.append(f'<text x="16" y="{y + 38}" font-size="12" fill="#7a3b00">added after Review 2</text>')
+    o.append(f'<text x="16" y="{y + 38}" font-size="12" fill="#7a3b00">{why}</text>')
     o.append(f'<rect x="{x(s):.1f}" y="{y + 4}" width="{x(e + timedelta(days=1)) - x(s):.1f}" height="26" rx="4" fill="{col}"/>')
-    o.append(f'<text x="{x(s) + 6:.1f}" y="{y + 22}" font-size="13" fill="#fff">{s.strftime("%d/%m")}–{e.strftime("%d/%m")}</text>')
+    o.append(f'<text x="{x(s) + 6:.1f}" y="{y + 22}" font-size="13" fill="#fff">{span(s, e)}</text>')
     y += ROW
 # milestones row
 y += 10
 o.append(f'<text x="16" y="{y + 24}" font-size="17" font-weight="700" fill="#14233a">Gates and deadlines</text>')
-o.append(f'<text x="16" y="{y + 44}" font-size="13" fill="#333">reports R1–R7 and reviews</text>')
+o.append(f'<text x="16" y="{y + 44}" font-size="13" fill="#333">Reports 1 to 7 and reviews</text>')
 for i, (d, label) in enumerate(MILES):
     xx = x(d) + (W - LEFT - RIGHT) / days / 2
     o.append(f'<line x1="{xx:.1f}" y1="{TOP - 4}" x2="{xx:.1f}" y2="{y + 6}" stroke="#b00020" stroke-dasharray="4 4" stroke-width="1.4"/>')
@@ -66,7 +76,7 @@ for i, (d, label) in enumerate(MILES):
     ly = y + 50 + (i % 3) * 30
     o.append(f'<line x1="{xx:.1f}" y1="{y + 28}" x2="{xx:.1f}" y2="{ly - 14}" stroke="#b00020" stroke-width="1"/>')
     o.append(f'<text x="{xx:.1f}" y="{ly}" font-size="14" text-anchor="middle" fill="#b00020">{label} {d.strftime("%d/%m")}</text>')
-o.append(f'<text x="16" y="{H - 16}" font-size="13" fill="#555">Blue: iterations, each ending with the demo goal on the left. Orange: packages added after Review 2. Red diamonds: report deadlines and reviews. Source: Report2_Project Schedule_FA26SE054.xlsx.</text>')
+o.append(f'<text x="16" y="{H - 16}" font-size="13" fill="#555">Blue: iterations, each ending with the demo goal on the left. Orange: packages added after Review 2 and after the committee update. Red diamonds: report deadlines and reviews. Source: Report2_Project_Schedule.xlsx.</text>')
 o.append('</svg>')
 open(sys.argv[1], 'w', encoding='utf-8').write('\n'.join(o))
 

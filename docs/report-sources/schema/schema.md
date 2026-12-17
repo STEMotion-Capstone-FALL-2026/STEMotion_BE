@@ -1,4 +1,4 @@
-# STEMotion schema replayed from 33 Flyway migrations (V1__initial_schema.sql to 01_expand_roles_and_notifications.sql)
+# STEMotion schema replayed from 37 Flyway migrations (V1__initial_schema.sql to 01_expand_roles_and_notifications.sql)
 
 ## account_security_audit (since 01_expand_roles_and_notifications.sql)
 - columns: id, actor_id, user_id, action, old_role, new_role, old_status, new_status, created_at
@@ -21,12 +21,19 @@
 - unique: -
 - check constraints: 5
 
+## app_notifications (since V33)
+- columns: id, recipient_id, actor_id, project_id, type, title, body, created_at, read_at
+- primary key: id
+- foreign keys: -
+- unique: -
+- check constraints: 0
+
 ## clip_projects (since V1)
 - columns: id, created_at, updated_at, title, subject, grade_level, fps, total_duration_seconds, script_status, video_status, video_url, archived, owner_id, workspace_id
 - primary key: id
 - foreign keys: owner_id -> users; workspace_id -> workspaces
 - unique: -
-- check constraints: 4
+- check constraints: 5
 
 ## clips (since V10)
 - columns: id, render_job_id, video_url, duration_sec, qa_status, qa_report, created_at, updated_at
@@ -40,14 +47,14 @@
 - primary key: id
 - foreign keys: producer_id -> users; project_id -> clip_projects; script_version_id -> script_versions
 - unique: script_version_id
-- check constraints: 3
+- check constraints: 4
 
 ## contribution_events (since V28)
 - columns: id, project_id, actor_id, project_role, event_type, target_id, occurred_at, created_at, updated_at
 - primary key: id
 - foreign keys: -
 - unique: -
-- check constraints: 1
+- check constraints: 2
 
 ## edit_leases (since V28)
 - columns: id, resource_type, resource_id, holder_id, acquired_at, renewed_at, expires_at, released_by, created_at, updated_at
@@ -138,7 +145,7 @@
 - primary key: id
 - foreign keys: -
 - unique: name
-- check constraints: 3
+- check constraints: 4
 
 ## render_jobs (since V1)
 - columns: id, created_at, updated_at, project_id, version_id, requested_by, external_job_id, status, progress, stage, video_url, error_message, resolution, fps, tts_voice, attempt_count, composition_id, composition_revision, input_props
@@ -166,7 +173,7 @@
 - primary key: id
 - foreign keys: changed_by -> users; project_id -> clip_projects
 - unique: -
-- check constraints: 4
+- check constraints: 6
 
 ## stem_assessments (since V24)
 - columns: id, version_id, brief_id, decision_id, actor_id, phase, brief_revision, script_revision, mode_revision, composition_revision, payload, verification_status, freshness
@@ -214,7 +221,7 @@
 - columns: id, stage, project_id, version_id, workspace_id, actor_id, composition_id, composition_revision, job_id, clip_id, publication_id, decision_id, assessment_id, parent_id, approval_id, semantic_hash, contract_hash, input_hash, classification, assurance, payload, frozen_input, dedupe_key, created_at
 - primary key: id
 - foreign keys: actor_id -> users; approval_id -> stem_p5_snapshots; assessment_id -> stem_assessments; clip_id -> clips; composition_id -> compositions; decision_id -> status_histories; job_id -> render_jobs; parent_id -> stem_p5_snapshots; project_id -> clip_projects; publication_id -> publications; version_id -> script_versions; workspace_id -> workspaces
-- unique: clip_id; decision_id; dedupe_key; job_id; publication_id
+- unique: dedupe_key
 - check constraints: 14
 
 ## stem_receipts (since V24)
@@ -252,11 +259,25 @@
 - unique: email; google_id; username
 - check constraints: 4
 
+## workspace_application_members (since V34)
+- columns: id, application_id, position, full_name, email, role, contact, created_at, updated_at
+- primary key: id
+- foreign keys: application_id -> workspace_applications
+- unique: application_id, email
+- check constraints: 1
+
+## workspace_applications (since V34)
+- columns: id, organization_name, team_name, contact_name, contact_email, contact_phone, purpose, status, reject_reason, reviewed_by, reviewed_at, workspace_id, version, created_at, updated_at
+- primary key: id
+- foreign keys: -
+- unique: -
+- check constraints: 1
+
 ## workspace_members (since V1)
 - columns: id, created_at, updated_at, workspace_id, user_id, role, status, is_leader
 - primary key: id
 - foreign keys: user_id -> users; workspace_id -> workspaces
-- unique: invitation_token_hash; workspace_id, invited_email; workspace_id, user_id
+- unique: workspace_id, invited_email; workspace_id, user_id
 - check constraints: 5
 
 ## workspaces (since V1)
@@ -319,6 +340,10 @@
 - idx_join_requests_project_status on project_join_requests(project_id, status) 
 - idx_contribution_events_project on contribution_events(project_id, occurred_at) 
 - idx_ai_requests_project on ai_requests(project_id) 
+- idx_app_notifications_inbox on app_notifications(recipient_id, created_at DESC) 
+- idx_workspace_applications_status on workspace_applications(status, created_at DESC) 
+- idx_workspace_applications_contact on workspace_applications(contact_email) 
+- uk_workspace_applications_pending_contact on workspace_applications(contact_email) UNIQUE WHERE status = 'PENDING'
 - uk_users_username on users(username) UNIQUE 
 - idx_google_challenges_expiry on google_auth_challenges(expires_at) 
 - idx_outbox_due on notification_outbox(status,next_attempt_at) 

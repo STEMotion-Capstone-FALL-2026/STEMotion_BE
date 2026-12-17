@@ -131,7 +131,7 @@ for f in files:
                     continue
                 if 'FOREIGN KEY' in up:
                     r = re.search(r'FOREIGN KEY\s*\((.*?)\)\s*REFERENCES\s+([\w."]+)', part, flags=re.I)
-                    if r:
+                    if r and '%' not in r.group(1):  # skip format('... %I ...') inside a DO block
                         t['fk'].append(f'{r.group(1).strip()} -> {tname(r.group(2))}')
                 elif re.search(r'ADD\s+CONSTRAINT\s+\w+\s+UNIQUE', part, flags=re.I):
                     r = re.search(r'UNIQUE\s*\((.*?)\)', part, flags=re.I)
@@ -148,7 +148,8 @@ for f in files:
         if m:
             indexes.append({'name': m.group(4), 'table': tname(m.group(5)), 'unique': bool(m.group(1)),
                             'columns': ' '.join(m.group(7).split()), 'where': ' '.join(m.group(8).split())[:120], 'since': f.split('__')[0]})
-            if m.group(1) and tname(m.group(5)) in tables:
+            # a partial unique index (WHERE ...) is not a key of the table: it shows only in the index list
+            if m.group(1) and not m.group(8).strip().upper().startswith('WHERE') and tname(m.group(5)) in tables:
                 tables[tname(m.group(5))]['unique'].append(' '.join(m.group(7).split()))
 
 for t in tables.values():

@@ -19,6 +19,8 @@ GROUPS = [
       'stem_assessments', 'stem_receipts', 'stem_audit', 'stem_p5_snapshots', 'stem_p5_compatibility']),
     ('r4-erd-logical-4-collab', 'Project collaboration (V28)',
      ['project_proposals', 'project_members', 'project_join_requests', 'edit_leases', 'contribution_events']),
+    ('r4-erd-logical-5-notices-applications', 'In-app notifications and workspace applications (V33 to V35)',
+     ['app_notifications', 'workspace_applications', 'workspace_application_members']),
 ]
 assert sorted(sum((g[2] for g in GROUPS), [])) == sorted(T), 'every table must be in exactly one group'
 
@@ -26,7 +28,7 @@ assert sorted(sum((g[2] for g in GROUPS), [])) == sorted(T), 'every table must b
 LOGICAL = {'project_id': 'clip_projects', 'workspace_id': 'workspaces', 'script_version_id': 'script_versions',
            'clip_id': 'clips', 'user_id': 'users', 'actor_id': 'users', 'holder_id': 'users', 'proposer_id': 'users',
            'decided_by': 'users', 'revoked_by': 'users', 'released_by': 'users', 'connected_by': 'users',
-           'created_by': 'users', 'updated_by': 'users'}
+           'created_by': 'users', 'updated_by': 'users', 'recipient_id': 'users', 'reviewed_by': 'users'}
 
 
 def mtype(t):

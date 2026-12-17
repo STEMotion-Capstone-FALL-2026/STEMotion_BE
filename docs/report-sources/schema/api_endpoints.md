@@ -1,4 +1,4 @@
-# STEMotion core API endpoints generated from the controllers (121 endpoints)
+# STEMotion core API endpoints generated from the controllers (132 endpoints)
 
 | Method | Path | Handler | Authorization | Summary |
 |---|---|---|---|---|
@@ -13,8 +13,14 @@
 | GET | /api/v1/admin/metrics | AdminController.metrics | authenticated | Render queue, throughput and host resource usage |
 | GET | /api/v1/admin/overview | AdminController.overview | authenticated | Complete FE-17 operational overview: metrics, AI cost/usage, render jobs and STEM subject distribution |
 | GET | /api/v1/admin/render-jobs | AdminController.renderJobs | authenticated | List recent render jobs for queue monitoring |
+| GET | /api/v1/admin/workspace-applications | WorkspaceApplicationAdminController.list | authenticated | Applications, newest first, optionally of one status |
+| GET | /api/v1/admin/workspace-applications/{id} | WorkspaceApplicationAdminController.detail | authenticated | One application, with each person's whitelist state and user id once they have signed in |
+| POST | /api/v1/admin/workspace-applications/{id}/approve | WorkspaceApplicationAdminController.approve | authenticated | Approve a pending application: its Gmail addresses go on the Google login whitelist (409 if one is revoked) |
+| POST | /api/v1/admin/workspace-applications/{id}/reject | WorkspaceApplicationAdminController.reject | authenticated | Refuse a pending application with a reason |
+| POST | /api/v1/admin/workspace-applications/{id}/workspace | WorkspaceApplicationAdminController.createWorkspace | authenticated | Create the workspace of an approved application (same body and rules as POST /workspaces) |
 | GET | /api/v1/ai/health | AiController.health | authenticated | Whether an AI key is configured on this environment |
 | POST | /api/v1/ai/internal/transcribe/align | AiAlignmentController.workerAlign | authenticated |  |
+| PUT | /api/v1/ai/requests/{requestId}/decision | AiController.decision | authenticated | Accept or ignore an owned AI suggestion (does not save script content) |
 | POST | /api/v1/ai/script/action | AiController.action | authenticated | Run resegment, grade, extract or terms over a script |
 | POST | /api/v1/ai/script/approaches | AiController.approaches | authenticated | Suggest three different ways to lead a video through one lesson |
 | POST | /api/v1/ai/script/generate | AiController.generate | authenticated | Draft a full STEM script from a topic |
@@ -33,6 +39,9 @@
 | GET | /api/v1/library/clips | LibraryController.findClips | authenticated | Published snapshot-backed learning cards with server filtering and paging |
 | GET | /api/v1/library/clips/{projectId} | LibraryController.findClip | authenticated | One published clip, with its export links |
 | GET | /api/v1/library/filters | LibraryController.filters | authenticated | Frozen metadata facets using the same filters as the list |
+| GET | /api/v1/notifications | NotificationController.inbox | authenticated | The 30 newest notifications and the unread count |
+| POST | /api/v1/notifications/read-all | NotificationController.markAllRead | authenticated | Mark all my notifications read |
+| POST | /api/v1/notifications/{notificationId}/read | NotificationController.markRead | authenticated | Mark one of my notifications read |
 | GET | /api/v1/profile | ProfileController.get | authenticated |  |
 | PATCH | /api/v1/profile | ProfileController.rename | authenticated |  |
 | POST | /api/v1/profile/google/link | ProfileController.link | authenticated |  |
@@ -47,6 +56,7 @@
 | GET | /api/v1/projects/{id}/team | CollabController.team | authenticated | Project members and missing roles |
 | POST | /api/v1/proposals/{id}/approve | CollabController.approve | authenticated | Approve a proposal (Leader); creates the project in DRAFT |
 | POST | /api/v1/proposals/{id}/reject | CollabController.reject | authenticated | Reject a proposal with a reason (Leader) |
+| POST | /api/v1/public/workspace-applications | PublicWorkspaceApplicationController.submit | authenticated | An organisation applies for a workspace; no sign-in, grants nothing until an administrator approves |
 | DELETE | /api/v1/qa-comments/{commentId} | FeedbackController.delete | authenticated |  |
 | PUT | /api/v1/qa-comments/{commentId}/reopen | FeedbackController.reopen | @workspaceAccess.hasCommentRole(#commentId, authentication.name, 'REVIEWER') |  |
 | POST | /api/v1/qa-comments/{commentId}/replies | FeedbackController.reply | @workspaceAccess.hasCommentRole(#commentId, authentication.name, 'WRITER', 'PRODUCER', 'REVIEWER') | Reply under a review note |
@@ -83,6 +93,7 @@
 | POST | /api/v1/scripts/{projectId}/submit-video-review | FeedbackController.submitVideoReview | @workspaceAccess.hasProjectRole(#projectId, authentication.name, 'PRODUCER') | Send the composition to the reviewer for review in the web player, without rendering first |
 | POST | /api/v1/scripts/{projectId}/sync-durations | NarrationToolsController.syncDurations | @workspaceAccess.hasProjectRole(#projectId, authentication.name, 'WRITER', 'PRODUCER') | Time every scene from its TTS audio (and Whisper word timings) and save it |
 | GET | /api/v1/scripts/{projectId}/tts-preview | NarrationToolsController.ttsPreview | @workspaceAccess.hasProjectRole(#projectId, authentication.name, 'WRITER', 'PRODUCER', 'REVIEWER') | Narration audio of a text or of a scene (sceneId), synthesised like a render |
+| GET | /api/v1/scripts/{projectId}/video-metadata | VideoMetadataController.videoMetadata | authenticated | Duration, resolution, size, render and publication facts of the current clip |
 | POST | /api/v1/scripts/{projectId}/withdraw | PublishController.withdraw | @workspaceAccess.canWithdrawPublication(#projectId, authentication.name) | Withdraw a published clip: library, YouTube video set to private, worker video file blocked |
 | POST | /api/v1/scripts/{projectId}/withdraw/effects | PublishController.applyWithdrawalEffects | @workspaceAccess.canWithdrawPublication(#projectId, authentication.name) | Retry hiding a withdrawn clip's YouTube video and blocking its worker video file |
 | GET | /api/v1/scripts/{project}/versions/{version}/stem | StemController.get | authenticated |  |
@@ -111,7 +122,7 @@
 | GET | /api/v1/workspaces/{id}/members | WorkspaceController.members | authenticated |  |
 | POST | /api/v1/workspaces/{id}/members | WorkspaceController.addMember | hasRole('ADMIN') | Administrator assigns an existing user to this workspace |
 | DELETE | /api/v1/workspaces/{id}/members/{memberId} | WorkspaceController.removeMember | hasRole('ADMIN') | Administrator removes a member from this workspace |
-| PATCH | /api/v1/workspaces/{id}/members/{memberId} | WorkspaceController.updateMember | authenticated | Administrator changes a member's status or leader designation; the role is fixed when the member joins (409 ROLE_LOCKED if a different role is sent) |
+| PATCH | /api/v1/workspaces/{id}/members/{memberId} | WorkspaceController.updateMember | authenticated | Administrator changes a member's status or appoints the Leader (one per workspace: appointing transfers it); the role is fixed when the member joins (409 ROLE_LOCKED if a different role is sent) |
 | PATCH | /api/v1/workspaces/{id}/status | WorkspaceController.changeStatus | hasRole('ADMIN') | Administrator moves a workspace between ACTIVE, INACTIVE and ARCHIVED (never deleted);  |
 | GET | /api/v1/workspaces/{workspaceId}/proposals | CollabController.proposals | authenticated | Proposals of a workspace |
 | POST | /api/v1/workspaces/{workspaceId}/proposals | CollabController.propose | authenticated | Propose a project (Writer) |

@@ -31,6 +31,10 @@
   "V29__more_visual_themes.sql",
   "V30__workspace_lifecycle.sql",
   "V31__publication_withdrawal.sql",
+  "V32__recompute_composition_duration.sql",
+  "V33__in_app_notifications.sql",
+  "V34__workspace_applications.sql",
+  "V35__workspace_application_pending_contact.sql",
   "01_expand.sql",
   "01_expand_roles_and_notifications.sql"
  ],
@@ -178,7 +182,6 @@
     "workspace_id -> workspaces"
    ],
    "unique": [
-    "invitation_token_hash",
     "workspace_id, invited_email",
     "workspace_id, user_id"
    ],
@@ -240,7 +243,7 @@
     "workspace_id -> workspaces"
    ],
    "unique": [],
-   "checks": 4,
+   "checks": 5,
    "since": "V1"
   },
   "script_versions": {
@@ -456,7 +459,7 @@
    "unique": [
     "name"
    ],
-   "checks": 3,
+   "checks": 4,
    "since": "V1"
   },
   "render_jobs": {
@@ -623,7 +626,7 @@
     "project_id -> clip_projects"
    ],
    "unique": [],
-   "checks": 4,
+   "checks": 6,
    "since": "V1"
   },
   "clips": {
@@ -847,7 +850,7 @@
    "unique": [
     "script_version_id"
    ],
-   "checks": 3,
+   "checks": 4,
    "since": "V19"
   },
   "stem_catalog": {
@@ -1307,11 +1310,7 @@
     "workspace_id -> workspaces"
    ],
    "unique": [
-    "clip_id",
-    "decision_id",
-    "dedupe_key",
-    "job_id",
-    "publication_id"
+    "dedupe_key"
    ],
    "checks": 14,
    "since": "V25"
@@ -1634,7 +1633,7 @@
    ],
    "fk": [],
    "unique": [],
-   "checks": 1,
+   "checks": 2,
    "since": "V28"
   },
   "ai_provider_settings": {
@@ -1680,6 +1679,146 @@
    "unique": [],
    "checks": 1,
    "since": "V28"
+  },
+  "app_notifications": {
+   "columns": [
+    "id",
+    "recipient_id",
+    "actor_id",
+    "project_id",
+    "type",
+    "title",
+    "body",
+    "created_at",
+    "read_at"
+   ],
+   "types": {
+    "id": "VARCHAR(36)",
+    "recipient_id": "VARCHAR(36)",
+    "actor_id": "VARCHAR(36)",
+    "project_id": "VARCHAR(36)",
+    "type": "VARCHAR(40)",
+    "title": "VARCHAR(200)",
+    "body": "VARCHAR(1000)",
+    "created_at": "TIMESTAMPTZ",
+    "read_at": "TIMESTAMPTZ"
+   },
+   "notnull": [
+    "id",
+    "recipient_id",
+    "type",
+    "title",
+    "created_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 0,
+   "since": "V33"
+  },
+  "workspace_applications": {
+   "columns": [
+    "id",
+    "organization_name",
+    "team_name",
+    "contact_name",
+    "contact_email",
+    "contact_phone",
+    "purpose",
+    "status",
+    "reject_reason",
+    "reviewed_by",
+    "reviewed_at",
+    "workspace_id",
+    "version",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "UUID",
+    "organization_name": "VARCHAR(200)",
+    "team_name": "VARCHAR(120)",
+    "contact_name": "VARCHAR(120)",
+    "contact_email": "VARCHAR(254)",
+    "contact_phone": "VARCHAR(20)",
+    "purpose": "VARCHAR(1000)",
+    "status": "VARCHAR(24)",
+    "reject_reason": "VARCHAR(500)",
+    "reviewed_by": "VARCHAR(36)",
+    "reviewed_at": "TIMESTAMP",
+    "workspace_id": "VARCHAR(36)",
+    "version": "BIGINT",
+    "created_at": "TIMESTAMP",
+    "updated_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "organization_name",
+    "team_name",
+    "contact_name",
+    "contact_email",
+    "contact_phone",
+    "purpose",
+    "status",
+    "version",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [],
+   "checks": 1,
+   "since": "V34"
+  },
+  "workspace_application_members": {
+   "columns": [
+    "id",
+    "application_id",
+    "position",
+    "full_name",
+    "email",
+    "role",
+    "contact",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "UUID",
+    "application_id": "UUID",
+    "position": "INTEGER",
+    "full_name": "VARCHAR(120)",
+    "email": "VARCHAR(254)",
+    "role": "VARCHAR(16)",
+    "contact": "BOOLEAN",
+    "created_at": "TIMESTAMP",
+    "updated_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "application_id",
+    "position",
+    "full_name",
+    "email",
+    "role",
+    "contact",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [
+    "application_id -> workspace_applications"
+   ],
+   "unique": [
+    "application_id, email"
+   ],
+   "checks": 1,
+   "since": "V34"
   },
   "google_identities": {
    "columns": [
@@ -2317,6 +2456,38 @@
    "columns": "project_id",
    "where": "",
    "since": "V28"
+  },
+  {
+   "name": "idx_app_notifications_inbox",
+   "table": "app_notifications",
+   "unique": false,
+   "columns": "recipient_id, created_at DESC",
+   "where": "",
+   "since": "V33"
+  },
+  {
+   "name": "idx_workspace_applications_status",
+   "table": "workspace_applications",
+   "unique": false,
+   "columns": "status, created_at DESC",
+   "where": "",
+   "since": "V34"
+  },
+  {
+   "name": "idx_workspace_applications_contact",
+   "table": "workspace_applications",
+   "unique": false,
+   "columns": "contact_email",
+   "where": "",
+   "since": "V34"
+  },
+  {
+   "name": "uk_workspace_applications_pending_contact",
+   "table": "workspace_applications",
+   "unique": true,
+   "columns": "contact_email",
+   "where": "WHERE status = 'PENDING'",
+   "since": "V35"
   },
   {
    "name": "uk_users_username",

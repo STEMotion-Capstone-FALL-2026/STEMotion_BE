@@ -1,0 +1,28 @@
+sequenceDiagram
+  actor W as Writer
+  actor R as Reviewer
+  participant SS as ScriptService
+  participant SH as StatusHistoryService
+  participant NS as InAppNotificationService
+  participant DB as PostgreSQL
+  participant NC as NotificationController
+  W->>SS: POST /scripts/{id}/submit-review
+  SS->>SH: record(project, IN_REVIEW, writer)
+  SH->>DB: insert status history row
+  SH->>NS: announce(SCRIPT_SUBMITTED, to REVIEWER)
+  NS-->>SH: queued as an event, nothing written yet
+  SS-->>W: 200 ScriptResponse
+  Note over SS,DB: The transaction commits
+  NS->>DB: AFTER_COMMIT, own transaction: active project members<br/>with role REVIEWER, the writer excluded (BR-34)
+  NS->>DB: insert one app_notifications row per recipient
+  alt the notification table is missing or the insert fails
+    NS->>NS: log a warning only, the submission stays committed (BR-35)
+  end
+  loop every 60 s and when the window gets focus
+    R->>NC: GET /notifications
+    NC->>DB: 30 newest of this user, unread count
+    NC-->>R: 200 inbox
+  end
+  R->>NC: POST /notifications/{id}/read
+  NC->>DB: set read_at where id and recipient = this user
+  NC-->>R: 204, the studio opens the project
