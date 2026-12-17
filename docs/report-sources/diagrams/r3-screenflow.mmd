@@ -1,6 +1,7 @@
 flowchart LR
   UI01[UI-01 Login] -->|first password sign-in| UI02[UI-02 Change Password]
   UI01 --> UI03[UI-03 Workspace Picker]
+  UI01 -.->|no account yet| UI22[UI-22 Workspace Application<br/>Guest]
   UI02 --> UI03
   UI03 -->|several workspaces| UI04
   UI01 -->|one workspace| UI04[UI-04 Project Dashboard<br/>all roles]
@@ -15,6 +16,7 @@ flowchart LR
   UI04 -.-> UI20[UI-20 Leader Dashboard<br/>Leader]
   UI04 -.-> UI15[UI-15 Manage Members]
   UI04 -.-> UI17[UI-17 Profile and Settings]
+  UI04 -.-> UI21[UI-21 Notification Bell<br/>all roles]
   UI06 -.-> UI07[UI-07 Version Diff]
   UI08 -.-> UI09[UI-09 Clip Compare]
   UI10 -.-> UI11[UI-11 Publish]
@@ -22,3 +24,5 @@ flowchart LR
   UI13 -.-> UI14[UI-14 Create Workspace]
   UI13 -.-> UI15
   UI13 -.-> UI16[UI-16 Template Catalog]
+  UI13 --> UI23[UI-23 Workspace Applications<br/>Admin]
+  UI22 -->|application sent| UI23
