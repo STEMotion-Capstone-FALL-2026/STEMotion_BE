@@ -101,7 +101,7 @@ import static org.mockito.Mockito.when;
     WorkspaceAccess.class,
     StemRepository.class,
     StemValidator.class,
-    StemService.class
+    StemService.class, com.stemotion.domain.curriculum.CurriculumCatalog.class
 })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class YoutubePublishAcceptanceTest {
@@ -1067,9 +1067,11 @@ public class YoutubePublishAcceptanceTest {
             // V28 (collaboration, 22/11/2026) is applied by script so that only V27 is missing here.
             new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                 new org.springframework.core.io.ClassPathResource("db/migration/V28__collaboration_and_ai_settings.sql")).execute(ds);
-            // V30 (workspace lifecycle), V31 (publication withdrawal) and V34 (workspace applications) too; their DO
+            // V30 (workspace lifecycle), V31 (publication withdrawal), V34 (workspace applications) and V37
+            // (curriculum requirement, a column of clip_projects, which is checked before publications) too; their DO
             // blocks are sent whole, not split on ";".
-            for (String later : List.of("V30__workspace_lifecycle.sql", "V31__publication_withdrawal.sql", "V34__workspace_applications.sql")) {
+            for (String later : List.of("V30__workspace_lifecycle.sql", "V31__publication_withdrawal.sql", "V34__workspace_applications.sql",
+                    "V37__curriculum_requirement.sql")) {
                 org.springframework.jdbc.datasource.init.ResourceDatabasePopulator script = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                     new org.springframework.core.io.ClassPathResource("db/migration/" + later));
                 script.setSeparator(org.springframework.jdbc.datasource.init.ScriptUtils.EOF_STATEMENT_SEPARATOR);

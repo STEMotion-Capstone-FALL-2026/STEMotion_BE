@@ -152,7 +152,7 @@ class WorkspaceLifecyclePostgresTest {
         workspaceService = new WorkspaceService(workspaces, seats, projects, users);
         scripts = new ScriptService(projects, versions, scenes,
             new SceneMapper(new com.fasterxml.jackson.databind.ObjectMapper(), new ScenePropsValidator()),
-            auth, workspaceService, statuses, access);
+            auth, workspaceService, statuses, access, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
         ReflectionTestUtils.setField(scripts, "contributions", new ContributionService(events, access, users));
         ReflectionTestUtils.setField(scripts, "reviewGuard", new ReviewIndependenceGuard(events, history));
 
@@ -239,7 +239,7 @@ class WorkspaceLifecyclePostgresTest {
             change(status, "Chỉ đọc");
             String code = WorkspaceGuard.READ_ONLY;
             assertCode(() -> tx.execute(s -> scripts.create(ws.getId(),
-                new CreateScriptRequest("Mới", StemSubject.Math, null, null, List.of()), writer.getId())), 409, code);
+                new CreateScriptRequest("Mới", com.stemotion.domain.curriculum.CurriculumFixtures.MATH_12, null, List.of()), writer.getId())), 409, code);
             assertCode(() -> tx.execute(s -> scripts.submitForReview(draft, writer.getId())), 409, code);
             assertCode(() -> tx.execute(s -> scripts.approve(submitted, new ReviewDecisionRequest("ok"), reviewer.getId())), 409, code);
             assertCode(() -> tx.execute(s -> scripts.requestChanges(submitted, new ReviewDecisionRequest("sửa"), reviewer.getId())), 409, code);

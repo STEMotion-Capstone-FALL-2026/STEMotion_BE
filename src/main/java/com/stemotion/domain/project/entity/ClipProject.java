@@ -50,6 +50,13 @@ public class ClipProject extends BaseEntity {
     @Column(name = "grade_level")
     private String gradeLevel;
 
+    /**
+     * The curriculum requirement this project teaches (V37); it decides {@code subject} and
+     * {@code gradeLevel}. Null for projects made before requirements were chosen.
+     */
+    @Column(name = "curriculum_code", length = 32)
+    private String curriculumCode;
+
     @Column(name = "fps", nullable = false)
     @Builder.Default
     private Integer fps = 30;

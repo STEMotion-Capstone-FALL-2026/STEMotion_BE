@@ -7,6 +7,8 @@ import com.stemotion.core.enums.StemEnums.VideoStatus;
 import com.stemotion.core.exception.ApiException;
 import com.stemotion.domain.auth.entity.User;
 import com.stemotion.domain.auth.service.AuthService;
+import com.stemotion.domain.curriculum.CurriculumCatalog;
+import com.stemotion.domain.curriculum.CurriculumOutcome;
 import com.stemotion.domain.project.entity.ClipProject;
 import com.stemotion.domain.project.entity.ProjectStatus;
 import com.stemotion.domain.project.service.StatusHistoryService;
@@ -56,6 +58,7 @@ public class ScriptService {
     private final WorkspaceService workspaceService;
     private final StatusHistoryService statusHistoryService;
     private final com.stemotion.core.security.WorkspaceAccess workspaceAccess;
+    private final CurriculumCatalog curriculum;
 
     /** Read-only lookup of the production theme; optional so unit tests can build the service bare. */
     @Autowired(required = false)
@@ -191,12 +194,14 @@ public class ScriptService {
 
     @Transactional
     public ScriptResponse create(String workspaceId, CreateScriptRequest request, String currentUserId) {
+        CurriculumOutcome outcome = curriculum.require(request.curriculumCode());
         User author = authService.findUserOrThrow(currentUserId);
 
         ClipProject project = ClipProject.builder()
             .title(request.title())
-            .subject(request.subject())
-            .gradeLevel(request.gradeLevel())
+            .curriculumCode(outcome.code())
+            .subject(outcome.subject())
+            .gradeLevel(outcome.gradeLevel())
             .fps(request.fps() == null ? 30 : request.fps())
             .scriptStatus(ScriptStatus.DRAFT)
             .videoStatus(VideoStatus.NOT_RENDERED)
@@ -248,6 +253,7 @@ public class ScriptService {
         if (request.baseRevision() != null && request.baseRevision() != revision) {
             throw staleDraft(revision, request.baseRevision(), "save");
         }
+        requireCurriculumKept(project, request);
         current.setDraftRevision(revision + 1);
 
         if (request.title() != null) {
@@ -279,6 +285,16 @@ public class ScriptService {
         applyTotalDuration(project, scenes);
 
         return toResponse(project, current, scenes);
+    }
+
+    /** Subject and grade come from the curriculum requirement, so a save cannot move them away from it. */
+    private static void requireCurriculumKept(ClipProject project, UpdateScriptRequest request) {
+        if (project.getCurriculumCode() == null) return;
+        if ((request.subject() != null && request.subject() != project.getSubject())
+            || (request.gradeLevel() != null && !request.gradeLevel().equals(project.getGradeLevel()))) {
+            throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "CURRICULUM_LOCKED",
+                "Subject and grade are set by the project's curriculum requirement " + project.getCurriculumCode());
+        }
     }
 
     /** Writer hands the draft to the reviewer queue. */
@@ -598,7 +614,8 @@ public class ScriptService {
             project.getVideoUrl(),
             project.getCreatedAt(),
             visualThemeOf(version),
-            draftRevisionOf(version)
+            draftRevisionOf(version),
+            curriculum.find(project.getCurriculumCode()).orElse(null)
         );
     }
 
@@ -737,6 +754,7 @@ public class ScriptService {
             row.title(),
             row.subject(),
             row.gradeLevel(),
+            row.curriculumCode(),
             row.totalDurationSeconds(),
             row.scriptStatus(),
             row.videoStatus(),

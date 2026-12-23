@@ -153,7 +153,7 @@ class ReviewIntegrityPostgresTest {
 
         scripts = new ScriptService(projects, versions, scenes,
             new SceneMapper(new com.fasterxml.jackson.databind.ObjectMapper(), new ScenePropsValidator()),
-            auth, new WorkspaceService(workspaces, seats, projects, users), statuses, access);
+            auth, new WorkspaceService(workspaces, seats, projects, users), statuses, access, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
         ReflectionTestUtils.setField(scripts, "contributions", contributions);
         ReflectionTestUtils.setField(scripts, "reviewGuard", guard);
 

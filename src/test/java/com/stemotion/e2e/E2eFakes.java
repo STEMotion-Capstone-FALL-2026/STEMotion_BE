@@ -56,7 +56,9 @@ final class E2eFakes {
             Map<?, ?> properties = responseSchema.get("properties") instanceof Map<?, ?> m ? m : Map.of();
             JsonNode result = properties.containsKey("isValidStemTopic") && properties.containsKey("scenes")
                 ? draft(prompt)
-                : sample(responseSchema, "result");
+                : properties.keySet().equals(java.util.Set.of("terms"))
+                    ? mapper.valueToTree(Map.of("terms", java.util.List.of("dẫn nhiệt", "bức xạ nhiệt", "chân không lượng tử")))
+                    : sample(responseSchema, "result");
             return new UsageResult(result, 120, 480, 600);
         }
 

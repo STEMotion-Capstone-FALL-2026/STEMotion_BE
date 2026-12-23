@@ -28,7 +28,7 @@ class SubmittedScriptTest {
             ClipProject.builder().scriptStatus(status).build()));
         var service = new ScriptService(projects, versions, scenes, mock(SceneMapper.class),
             mock(AuthService.class), mock(WorkspaceService.class), mock(StatusHistoryService.class),
-            mock(WorkspaceAccess.class));
+            mock(WorkspaceAccess.class), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
         assertThatThrownBy(() -> service.updateDraft("project", new UpdateScriptRequest(
             "Changed", null, null, null, null, java.util.List.of(), null))).isInstanceOf(ApiException.class);
         verifyNoInteractions(scenes, versions);

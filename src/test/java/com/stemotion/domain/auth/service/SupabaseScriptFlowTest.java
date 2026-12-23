@@ -69,7 +69,7 @@ class SupabaseScriptFlowTest {
         var scene=new SceneRequest();scene.setType(SceneType.TITLE_HERO);scene.setTitle("Phase1 smoke");
         scene.setDurationInFrames(600);
         Map.of("subtitle","Test","subject","ComputerScience","gradeLevel","10","badgeText","CS").forEach(scene::putProp);
-        var draft=scripts.create(workspace.id(),new CreateScriptRequest("Phase1 smoke",StemSubject.ComputerScience,"10",30,List.of(scene)),actor.id());
+        var draft=scripts.create(workspace.id(),new CreateScriptRequest("Phase1 smoke",com.stemotion.domain.curriculum.CurriculumFixtures.INFORMATICS_10,30,List.of(scene)),actor.id());
         scripts.submitForReview(draft.id(),actor.id());scripts.approve(draft.id(),null,actor.id());
         var project=scripts.getOrThrow(draft.id());var version=scripts.currentVersion(project);
         var job=jobs.save(com.stemotion.domain.production.entity.RenderJob.builder().project(project)
@@ -135,7 +135,7 @@ class SupabaseScriptFlowTest {
         Map.of("subtitle", "Test", "subject", "ComputerScience", "gradeLevel", "10",
             "badgeText", "CS").forEach(scene::putProp);
         var script = scripts.create(workspace.id(), new CreateScriptRequest("Schema smoke",
-            StemSubject.ComputerScience, "10", 30, List.of(scene)), user.id());
+            com.stemotion.domain.curriculum.CurriculumFixtures.INFORMATICS_10, 30, List.of(scene)), user.id());
         var sceneId = script.scenes().get(0).getId();
         feedback.create(script.id(), new FeedbackRequest(null, sceneId, "Inline smoke", null), user.id());
         feedback.create(script.id(), new FeedbackRequest(1.5, null, "Video smoke", null), user.id());

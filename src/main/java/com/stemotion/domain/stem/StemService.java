@@ -22,10 +22,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Transactional
 public class StemService {
  private final StemRepository db; private final StemValidator validator;private final WorkspaceAccess access;private final ScriptVersionRepository versions;private final ClipProjectRepository projects;
- private final StemFingerprint fingerprint;
+ private final StemFingerprint fingerprint;private final com.stemotion.domain.curriculum.CurriculumCatalog curriculum;
  @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager em;
  @Autowired(required=false) private StemArtifactService artifacts;
- public StemService(StemRepository db,StemValidator validator,WorkspaceAccess access,ScriptVersionRepository versions,ClipProjectRepository projects){this.db=db;this.validator=validator;this.access=access;this.versions=versions;this.projects=projects;this.fingerprint=new StemFingerprint(db.json());}
+ public StemService(StemRepository db,StemValidator validator,WorkspaceAccess access,ScriptVersionRepository versions,ClipProjectRepository projects,com.stemotion.domain.curriculum.CurriculumCatalog curriculum){this.curriculum=curriculum;this.db=db;this.validator=validator;this.access=access;this.versions=versions;this.projects=projects;this.fingerprint=new StemFingerprint(db.json());}
  private void revision(Integer expected,int actual,String field){validator.rev(expected,field);if(expected!=actual)throw ApiException.staleRevision(field,actual,expected,"STEM target changed; reload");}
  private ScriptVersion target(String project,String version,String actor,boolean write){
   access.requireProject(project,actor,false);
@@ -69,20 +69,22 @@ public class StemService {
   validator.schema(request.schemaVersion());validator.rev(request.expectedScriptRevision(),"expectedScriptRevision");var v=target(project,version,actor,true);lock(v);writable(v);
   String replay=receipt(actor,"CREATE",version,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,View.class);
   editable(v);revision(request.expectedScriptRevision(),v.getDraftRevision(),"SCRIPT_DRAFT");if(db.brief(version)!=null)throw ApiException.conflict("Brief already exists");
-  db.jdbc().update("insert into stem_briefs(id,version_id,payload) values(?,?,?::jsonb)",db.id(),version,db.encode(StemDtos.empty()));
+  db.jdbc().update("insert into stem_briefs(id,version_id,payload) values(?,?,?::jsonb)",db.id(),version,db.encode(fromProject(StemDtos.empty(),v.getProject())));
   View result=view(version);remember(actor,"CREATE",version,request.idempotencyKey(),request,result);db.audit(actor,version,"BRIEF_CREATED",Map.of("revision",0));return result;
  }
  public View save(String project,String version,String actor,Save request){validator.limits(db.json().valueToTree(request),0);
   validator.schema(request.schemaVersion());validator.rev(request.baseRevision(),"baseRevision");validator.rev(request.expectedScriptRevision(),"expectedScriptRevision");
   var v=target(project,version,actor,true);lock(v);writable(v);String replay=receipt(actor,"SAVE",version,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,View.class);
   editable(v);revision(request.expectedScriptRevision(),v.getDraftRevision(),"SCRIPT_DRAFT");var row=requiredBrief(version);revision(request.baseRevision(),db.number(row,"revision"),"STEM_BRIEF");
-  validator.check(request.brief(),request.evidence());catalogReferences(request.brief(),v.getProject().getWorkspace().getId(),db.decode(db.text(row,"payload"),Brief.class));
+  if(request.brief()==null)throw StemValidator.invalid("brief","Required brief object");
+  Brief brief=fromProject(request.brief(),v.getProject());
+  validator.check(brief,request.evidence());catalogReferences(brief);
   Set<String> existing=new HashSet<>();for(Evidence e:db.evidence(db.text(row,"id")))existing.add(e.id());
   Set<String> allIds=new HashSet<>();for(Evidence e:request.evidence()){
    if(e.id()!=null&&!existing.contains(e.id()))throw StemValidator.invalid("evidence.id","Evidence outside brief");
    if(e.sceneId()!=null){Integer n=db.jdbc().queryForObject("select count(*) from scenes where id=? and version_id=?",Integer.class,e.sceneId(),version);if(n!=1){boolean oldOrphan=e.id()!=null&&db.jdbc().queryForObject("select count(*) from stem_evidence where id=? and brief_id=? and original_scene_id=? and scene_id is null",Integer.class,e.id(),db.text(row,"id"),e.sceneId())==1;if(!oldOrphan)throw StemValidator.invalid("evidence.sceneId","Scene outside version");}}
   }
-  db.jdbc().update("update stem_briefs set payload=?::jsonb,policy_id=?,topic_id=?,revision=revision+1,readiness='NEEDS_REVIEW' where id=?",db.encode(request.brief()),request.brief().policyVersionId(),request.brief().topicVersionId(),db.text(row,"id"));
+  db.jdbc().update("update stem_briefs set payload=?::jsonb,policy_id=?,topic_id=?,revision=revision+1,readiness='NEEDS_REVIEW' where id=?",db.encode(brief),brief.policyVersionId(),brief.topicVersionId(),db.text(row,"id"));
   db.audit(actor,version,"EVIDENCE_PREVIOUS",db.evidence(db.text(row,"id")));
   db.jdbc().update("update stem_evidence set retired=true where brief_id=?",db.text(row,"id"));
   for(Evidence e:request.evidence()){
@@ -93,9 +95,47 @@ public class StemService {
   invalidate(version);db.audit(actor,version,"BRIEF_REPLACED",Map.of("revision",request.baseRevision()+1));View result=view(version);remember(actor,"SAVE",version,request.idempotencyKey(),request,result);return result;
  }
  private Map<String,Object> requiredBrief(String version){var r=db.brief(version);if(r==null)throw ApiException.notFound("STEM brief",version);return r;}
- private void catalogReferences(Brief b,String workspace,Brief old){
+ /**
+  * The parts of a brief nobody types. The policy is the one for the education level of the grade. When the
+  * project teaches a curriculum requirement, the grade, the main subject and the outcome are that
+  * requirement's; whatever the client sent for them is replaced.
+  */
+ private Brief fromProject(Brief b,ClipProject project){
+  var outcome=curriculum.find(project.getCurriculumCode()).orElse(null);
+  if(outcome==null){
+   Integer grade=gradeOf(b.gradeKey());if(grade==null)grade=gradeOf(project.getGradeLevel());
+   return new Brief(policyFor(grade,b.policyVersionId()),b.topicVersionId(),b.gradeKey(),b.subjectKeys(),b.outcomeIds(),b.scopeOfClip(),b.context(),b.distributionChannels(),b.objectives(),b.studentTasks(),b.contributions(),b.safetyNotes(),b.rawLegacy(),b.steps());
+  }
+  String id=outcomeRow(outcome),subject=subjectKey(outcome);
+  List<String> subjects=new ArrayList<>(List.of(subject));for(String s:b.subjectKeys())if(s!=null&&!subjects.contains(s))subjects.add(s);
+  List<Objective> objectives=b.objectives().stream().map(o->o==null?null:new Objective(o.key(),id,o.learnerAction(),o.observableEvidence())).toList();
+  return new Brief(policyFor(outcome.grade(),b.policyVersionId()),b.topicVersionId(),"GRADE_"+outcome.grade(),subjects,List.of(id),b.scopeOfClip(),b.context(),b.distributionChannels(),objectives,b.studentTasks(),b.contributions(),b.safetyNotes(),b.rawLegacy(),b.steps());
+ }
+ private static Integer gradeOf(String text){
+  var m=java.util.regex.Pattern.compile("\\d{1,2}").matcher(Objects.toString(text,""));if(!m.find())return null;
+  int grade=Integer.parseInt(m.group());return grade>=1&&grade<=12?grade:null;
+ }
+ private static String levelOf(int grade){return grade<=5?"PRIMARY":grade<=9?"LOWER_SECONDARY":"UPPER_SECONDARY";}
+ /** A brief already pinned to a policy of the right level keeps it, so a newer policy never changes a brief in progress. */
+ private String policyFor(Integer grade,String pinned){
+  if(grade==null)return pinned;
+  if(pinned!=null){var rows=db.jdbc().queryForList("select data->>'levelCode' as level from stem_catalog where id=? and kind='POLICY'",pinned);
+   if(!rows.isEmpty()&&(rows.get(0).get("level")==null||levelOf(grade).equals(rows.get(0).get("level"))))return pinned;}
+  return db.jdbc().queryForList("select id from stem_catalog where kind='POLICY' and data->>'levelCode'=? order by version_no desc,logical_key limit 1",String.class,levelOf(grade)).stream().findFirst().orElse(null);
+ }
+ /** Primary school teaches physics topics as "Khoa học", which the STEM catalogue calls Science. */
+ private static String subjectKey(com.stemotion.domain.curriculum.CurriculumOutcome o){return o.grade()<=5&&o.subject()==com.stemotion.core.enums.StemEnums.StemSubject.Physics?"Science":o.subject().name();}
+ /** The requirement as a catalogue row, which briefs, grounding and learning cards refer to; made the first time a project uses it. */
+ private String outcomeRow(com.stemotion.domain.curriculum.CurriculumOutcome o){
+  String key="gdpt2018-"+o.code().toLowerCase(Locale.ROOT);
+  var data=db.json().createObjectNode().put("subjectKey",subjectKey(o)).put("gradeKey","GRADE_"+o.grade()).put("code",o.code()).put("text",o.text());
+  data.putObject("locator").put("sourceLogicalKey","stem-source-gdpt2018").put("page",o.page()).put("section",o.section()).put("citation",o.citation());
+  data.put("verificationStatus","UNVERIFIED");
+  db.jdbc().update("insert into stem_catalog(id,kind,logical_key,version_no,parent_id,source_id,data) values(?,'OUTCOME',?,1,(select id from stem_catalog where kind='PROFILE' and data->>'levelCode'=? order by version_no desc,logical_key limit 1),(select id from stem_catalog where kind='SOURCE_EDITION' and logical_key='stem-source-gdpt2018' order by version_no desc limit 1),?::jsonb) on conflict(kind,logical_key,version_no) do nothing",db.id(),key,levelOf(o.grade()),db.encode(data));
+  return db.jdbc().queryForObject("select id from stem_catalog where kind='OUTCOME' and logical_key=? and version_no=1",String.class,key);
+ }
+ private void catalogReferences(Brief b){
   checkKind(b.topicVersionId(),"TOPIC_VERSION");checkKind(b.policyVersionId(),"POLICY");for(String id:b.outcomeIds())checkKind(id,"OUTCOME");
-  if(b.policyVersionId()!=null&&!Objects.equals(b.policyVersionId(),old.policyVersionId())&&!db.settings(workspace).policyIds().contains(b.policyVersionId()))throw StemValidator.invalid("brief.policyVersionId","Policy is not assigned");
   for(String id:b.outcomeIds()){
    var r=db.jdbc().queryForMap("select * from stem_catalog where id=?",id);JsonNode data=db.decode(db.text(r,"data"),JsonNode.class);
    if(data.hasNonNull("gradeKey")&&!Objects.equals(data.path("gradeKey").asText(),b.gradeKey()))throw StemValidator.invalid("brief.outcomeIds","Outcome grade mismatch");
@@ -124,7 +164,6 @@ public class StemService {
  private View view(String version){var v=versions.findById(version).orElseThrow();var mode=db.settings(v.getProject().getWorkspace().getId());var r=db.brief(version);if(r==null)return new View("stem.v1",null,version,0,"UNVERIFIED","LEGACY_UNMAPPED",mode.mode(),mode.revision(),null,List.of(),List.of(),null,null,null);
   Brief b=db.decode(db.text(r,"payload"),Brief.class);var evidence=db.evidence(db.text(r,"id"));var findings=new ArrayList<>(validator.check(b,evidence));
   for(Evidence e:evidence)if(e.sceneId()!=null&&db.jdbc().queryForObject("select count(*) from scenes where id=? and version_id=?",Integer.class,e.sceneId(),version)!=1)findings.add(new Finding("TECH-EVIDENCE","evidence."+e.id(),"ERROR","Orphan scene reference"));
-  if(b.policyVersionId()!=null&&!mode.policyIds().contains(b.policyVersionId()))findings.add(new Finding("TECH-POLICY","brief.policyVersionId","ERROR","Pinned policy is unavailable"));
   String scriptFingerprint=computeScriptFingerprint(v.getProject(),v);
   var compRows=db.jdbc().queryForList("select id from compositions where script_version_id=?",version);
   // Once the script is approved a render draws the script scenes when no composition was saved, and the
@@ -145,17 +184,22 @@ public class StemService {
  private void writable(ScriptVersion v){String ws=v.getProject().getWorkspace().getId();/* FOR SHARE: a status change waits for this write (WorkspaceGuard) */
   com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(ws,db.jdbc().queryForObject("select status from workspaces where id=? for share",String.class,ws));}
  private void workspace(String id){if(db.jdbc().queryForObject("select count(*) from workspaces where id=?",Integer.class,id)!=1)throw ApiException.notFound("Workspace",id);db.jdbc().queryForList("select id from workspaces where id=? for update",id);}
+ /** A new workspace starts with advice switched on; its Leader can change the mode. */
+ public void onWorkspaceCreated(String workspace){db.jdbc().update("insert into stem_settings(workspace_id,revision,mode) values(?,1,'ADVISORY') on conflict(workspace_id) do nothing",workspace);}
  public StemModels.WorkspaceMode saveSettings(String workspace,String actor,Settings request){validator.limits(db.json().valueToTree(request),0);
-  if(!access.isAdmin(actor))throw ApiException.forbidden("Only Admin assigns STEM framework");workspace(workspace);
-  com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspace,db.jdbc().queryForObject("select status from workspaces where id=?",String.class,workspace));validator.rev(request.baseRevision(),"baseRevision");validator.list(request.policyVersionIds(),100,"policyVersionIds");
+  access.requireLeaderOrAdmin(workspace,actor);workspace(workspace);
+  com.stemotion.domain.workspace.service.WorkspaceGuard.requireWritable(workspace,db.jdbc().queryForObject("select status from workspaces where id=?",String.class,workspace));validator.rev(request.baseRevision(),"baseRevision");
   if(!Set.of("OFF","ADVISORY","STRICT").contains(Objects.toString(request.mode(),"")))throw StemValidator.invalid("mode","Expected OFF/ADVISORY/STRICT");
   String replay=receipt(actor,"SETTINGS",workspace,request.idempotencyKey(),request);if(replay!=null)return db.decode(replay,StemModels.WorkspaceMode.class);
-  var old=db.settings(workspace);revision(request.baseRevision(),old.revision(),"STEM_MODE");for(String policy:request.policyVersionIds())checkKind(policy,"POLICY");
-  if(new HashSet<>(request.policyVersionIds()).size()!=request.policyVersionIds().size())throw StemValidator.invalid("policyVersionIds","Duplicate policy");
-  if(request.defaultPolicyVersionId()!=null&&!request.policyVersionIds().contains(request.defaultPolicyVersionId()))throw StemValidator.invalid("defaultPolicyVersionId","Default must be assigned");
+  var old=db.settings(workspace);revision(request.baseRevision(),old.revision(),"STEM_MODE");
+  // Policies are chosen by grade (policyFor). An older client may still send a list; it is kept, never required.
+  List<String> policies=request.policyVersionIds()==null?old.policyIds():request.policyVersionIds();String defaultPolicy=request.policyVersionIds()==null?old.defaultPolicyId():request.defaultPolicyVersionId();
+  validator.list(policies,100,"policyVersionIds");for(String policy:policies)checkKind(policy,"POLICY");
+  if(new HashSet<>(policies).size()!=policies.size())throw StemValidator.invalid("policyVersionIds","Duplicate policy");
+  if(defaultPolicy!=null&&!policies.contains(defaultPolicy))throw StemValidator.invalid("defaultPolicyVersionId","Default must be assigned");
   var legacy=db.jdbc().queryForList("select legacy_modes from stem_settings where workspace_id=?",workspace);
   if(!legacy.isEmpty()&&db.decode(db.text(legacy.get(0),"legacy_modes"),String[].class).length>1&&!request.mode().equals(request.legacyModeSelection()))throw ApiException.conflict("Legacy mode conflict requires explicit selection");
-  db.jdbc().update("insert into stem_settings(workspace_id,revision,mode,policy_ids,default_policy_id) values(?,?,?,?,?) on conflict(workspace_id) do update set revision=excluded.revision,mode=excluded.mode,policy_ids=excluded.policy_ids,default_policy_id=excluded.default_policy_id,legacy_modes='[]'::jsonb",workspace,old.revision()+1,request.mode(),db.encode(request.policyVersionIds()),request.defaultPolicyVersionId());
+  db.jdbc().update("insert into stem_settings(workspace_id,revision,mode,policy_ids,default_policy_id) values(?,?,?,?,?) on conflict(workspace_id) do update set revision=excluded.revision,mode=excluded.mode,policy_ids=excluded.policy_ids,default_policy_id=excluded.default_policy_id,legacy_modes='[]'::jsonb",workspace,old.revision()+1,request.mode(),db.encode(policies),defaultPolicy);
   db.audit(actor,workspace,"MODE_ASSIGNED",request);var result=db.settings(workspace);remember(actor,"SETTINGS",workspace,request.idempotencyKey(),request,result);return result;
  }
  public List<StemModels.CatalogVersion> catalog(String actor,String kind,int page,int size,boolean admin){if(admin&&!access.isAdmin(actor))throw ApiException.forbidden("Admin framework view required");if(access.user(actor).isEmpty())throw ApiException.forbidden("Authenticated user required");return db.catalog(kind,page,size);}

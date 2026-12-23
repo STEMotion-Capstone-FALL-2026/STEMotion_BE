@@ -26,7 +26,7 @@ class SceneIdentityTest {
     final ScriptVersionRepository versions = mock(ScriptVersionRepository.class);
     final SceneMapper mapper = new SceneMapper(new ObjectMapper(), new ScenePropsValidator());
     final ScriptService service = new ScriptService(projects, versions, scenes, mapper, mock(AuthService.class),
-        mock(WorkspaceService.class), mock(StatusHistoryService.class), mock(WorkspaceAccess.class));
+        mock(WorkspaceService.class), mock(StatusHistoryService.class), mock(WorkspaceAccess.class), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
     final ScriptVersion version = ScriptVersion.builder().versionNo(1).build();
     final String first = "11111111-1111-4111-8111-111111111111";
     final String second = "22222222-2222-4222-8222-222222222222";

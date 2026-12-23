@@ -62,7 +62,7 @@ import static org.mockito.Mockito.*;
 })
 @ActiveProfiles("stem-p3-test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({StemRepository.class, StemValidator.class, StemService.class, WorkspaceAccess.class})
+@Import({StemRepository.class, StemValidator.class, StemService.class, com.stemotion.domain.curriculum.CurriculumCatalog.class, WorkspaceAccess.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class StemRf11AcceptanceTest {
 
@@ -141,7 +141,7 @@ public class StemRf11AcceptanceTest {
 
     AuthService auth = mock(AuthService.class);
     when(auth.findUserOrThrow(anyString())).thenAnswer(i -> users.findById(i.getArgument(0)).orElseThrow());
-    scripts = new ScriptService(projects, versions, scenes, new SceneMapper(json, new ScenePropsValidator()), auth, mock(WorkspaceService.class), new StatusHistoryService(history), access);
+    scripts = new ScriptService(projects, versions, scenes, new SceneMapper(json, new ScenePropsValidator()), auth, mock(WorkspaceService.class), new StatusHistoryService(history), access, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
     ReflectionTestUtils.setField(scripts, "stem", stem);
   }
 
@@ -762,7 +762,7 @@ public class StemRf11AcceptanceTest {
   void RF11_MIGRATION_V26() {
     // 1. Check migrations applied (V29 widened the visual theme CHECK constraints; V30 workspace lifecycle; V31 publication withdrawal; V32 duration backfill; V33 in-app notifications; V34 workspace applications; V35 one pending application per contact)
     Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class);
-    assertThat(applied).isEqualTo(36); // V36 scene lineage
+    assertThat(applied).isEqualTo(37); // V37 curriculum requirement
 
     // 2. CHECK constraint accepts STRICT
     Workspace ws1 = workspaces.saveAndFlush(Workspace.builder().name("STRICT_TEST_" + UUID.randomUUID()).createdBy(users.findById(admin).orElseThrow()).build());

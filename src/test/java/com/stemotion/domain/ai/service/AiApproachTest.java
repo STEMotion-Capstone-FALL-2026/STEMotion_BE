@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
 class AiApproachTest {
 
     private final AiGateway client = mock(AiGateway.class);
-    private final AiScriptService service = new AiScriptService(client, new IntegrationProperties());
+    private final AiScriptService service = new AiScriptService(client, new IntegrationProperties(), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
     private final ObjectMapper mapper = new ObjectMapper();
 
     private String promptOf(Runnable call) throws Exception {
@@ -39,6 +39,15 @@ class AiApproachTest {
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
         verify(client).generateJson(any(), anyString(), prompt.capture(), anyMap());
         return prompt.getValue();
+    }
+
+    @Test
+    @DisplayName("knowledge behind a product is offered only when the curriculum teaches it")
+    void knowledgeIsCheckedAgainstTheCurriculum() throws Exception {
+        when(client.generateJson(any(), anyString(), anyString(), anyMap())).thenReturn(new AiGateway.Generation(
+            mapper.readTree("{\"terms\":[\"dẫn nhiệt\",\"Dẫn nhiệt\",\"lượng tử hoá trọng lực\",\"\",\"bức xạ nhiệt\"]}"), "test-gemini"));
+        assertThat(service.suggestKnowledge(" bình giữ nhiệt mini ")).extracting(com.stemotion.domain.ai.dto.AiDtos.KnowledgeSuggestion::term)
+            .containsExactly("dẫn nhiệt", "bức xạ nhiệt");
     }
 
     @Test

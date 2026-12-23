@@ -48,6 +48,10 @@ public class WorkspaceService {
     private final ClipProjectRepository projectRepository;
     private final UserRepository userRepository;
 
+    /** Absent when STEM is switched off for the whole system. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.stemotion.domain.stem.StemService stem;
+
     @Transactional(readOnly = true)
     public List<WorkspaceResponse> findAll() {
         List<Workspace> workspaces = workspaceRepository.findAllByOrderByNameAsc();
@@ -148,11 +152,13 @@ public class WorkspaceService {
         }
         requireFullTeam(seats.stream().map(AddMemberRequest::role).toList());
 
-        Workspace workspace = workspaceRepository.save(Workspace.builder()
+        // Flushed: the STEM settings row below is plain SQL and refers to it.
+        Workspace workspace = workspaceRepository.saveAndFlush(Workspace.builder()
             .name(request.name())
             .department(request.department())
             .createdBy(creator)
             .build());
+        if (stem != null) stem.onWorkspaceCreated(workspace.getId());
 
         for (int i = 0; i < seats.size(); i++) {
             memberRepository.save(WorkspaceMember.builder()

@@ -62,7 +62,7 @@ class AiMetaphorTest {
         when(gemini.generateJson(any(), anyString(), anyString(), anyMap())).thenReturn(new AiGateway.Generation(
             new ObjectMapper().readTree("{\"options\":[{\"name\":\"Chuyền bóng\",\"icons\":[{\"name\":\"unicorn\"}]}]}"),
             "test-gemini"));
-        AiScriptService service = new AiScriptService(gemini, new IntegrationProperties());
+        AiScriptService service = new AiScriptService(gemini, new IntegrationProperties(), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
 
         AiActionResponse response = service.runAction(new ScriptActionRequest(
             AiAction.metaphor,

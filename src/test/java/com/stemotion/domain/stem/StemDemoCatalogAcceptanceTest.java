@@ -61,7 +61,7 @@ import static org.mockito.Mockito.*;
 })
 @ActiveProfiles("stem-p3-test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({StemRepository.class, StemValidator.class, StemService.class, WorkspaceAccess.class})
+@Import({StemRepository.class, StemValidator.class, StemService.class, com.stemotion.domain.curriculum.CurriculumCatalog.class, WorkspaceAccess.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class StemDemoCatalogAcceptanceTest {
 
@@ -142,7 +142,7 @@ public class StemDemoCatalogAcceptanceTest {
 
     AuthService auth = mock(AuthService.class);
     when(auth.findUserOrThrow(anyString())).thenAnswer(i -> users.findById(i.getArgument(0)).orElseThrow());
-    scripts = new ScriptService(projects, versions, scenes, new SceneMapper(json, new ScenePropsValidator()), auth, mock(WorkspaceService.class), new StatusHistoryService(history), access);
+    scripts = new ScriptService(projects, versions, scenes, new SceneMapper(json, new ScenePropsValidator()), auth, mock(WorkspaceService.class), new StatusHistoryService(history), access, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
     ReflectionTestUtils.setField(scripts, "stem", stem);
   }
 
@@ -272,6 +272,58 @@ public class StemDemoCatalogAcceptanceTest {
         .isInstanceOfSatisfying(ApiException.class, e -> {
           assertThat(e.getStatus().value()).isEqualTo(403);
         });
+  }
+
+  private String heatProject() {
+    ClipProject cp = projects.findById(project).orElseThrow();
+    cp.setCurriculumCode(com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8);
+    cp.setSubject(StemSubject.Physics);
+    cp.setGradeLevel("Lớp 8");
+    return projects.saveAndFlush(cp).getId();
+  }
+
+  @Test
+  void briefTakesPolicyGradeSubjectAndOutcomeFromTheProjectsRequirement() throws Exception {
+    importPackOnce();
+    heatProject();
+    // No Admin has assigned any policy to this workspace.
+    assertThat(stem.settings(workspace, writer).policyIds()).isEmpty();
+
+    var created = stem.create(project, version, writer, new StemDtos.Create("stem.v1", 0, "yccd-create-01")).brief();
+    assertThat(created.policyVersionId()).isEqualTo("00000000-0000-0000-0000-000000000010"); // lower secondary
+    assertThat(created.gradeKey()).isEqualTo("GRADE_8");
+    assertThat(created.subjectKeys()).containsExactly("Physics");
+    assertThat(jdbc.queryForObject("select data->>'text' from stem_catalog where id=? and kind='OUTCOME'", String.class, created.outcomeIds().get(0)))
+        .isEqualTo("Lấy được ví dụ về hiện tượng dẫn nhiệt, đối lưu, bức xạ nhiệt và mô tả sơ lược được sự truyền năng lượng trong mỗi hiện tượng đó.");
+
+    // A client that sends the primary school brief (grade 4, primary policy, another outcome) changes none of them.
+    StemDtos.Brief primary = loadBrief("primary-valid.json");
+    var saved = stem.save(project, version, writer, new StemDtos.Save("stem.v1", 0, 0, "yccd-save-01", primary, List.of())).brief();
+    assertThat(saved.policyVersionId()).isEqualTo(created.policyVersionId());
+    assertThat(saved.gradeKey()).isEqualTo("GRADE_8");
+    assertThat(saved.subjectKeys()).startsWith("Physics");
+    assertThat(saved.outcomeIds()).isEqualTo(created.outcomeIds());
+    assertThat(saved.objectives()).isNotEmpty().allMatch(o -> o.outcomeId().equals(created.outcomeIds().get(0)));
+    assertThat(saved.scopeOfClip()).isEqualTo(primary.scopeOfClip());
+    assertThat(jdbc.queryForObject("select count(*) from stem_catalog where logical_key='gdpt2018-khtn8.49.8'", Integer.class)).isEqualTo(1);
+  }
+
+  @Test
+  void aProjectWithoutARequirementStillGetsThePolicyOfItsGrade() throws Exception {
+    importPackOnce();
+    var brief = stem.create(project, version, writer, new StemDtos.Create("stem.v1", 0, "old-create-01")).brief();
+    assertThat(brief.policyVersionId()).isEqualTo("00000000-0000-0000-0000-000000000005"); // GRADE_4: primary
+    assertThat(brief.outcomeIds()).isEmpty();
+  }
+
+  @Test
+  void theLeaderChangesTheModeAndOtherMembersCannot() {
+    assertThatThrownBy(() -> stem.saveSettings(workspace, writer, new StemDtos.Settings(0, "STRICT", null, null, "leader-mode-00", null)))
+        .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getStatus().value()).isEqualTo(403));
+    jdbc.update("update workspace_members set is_leader=true where workspace_id=? and user_id=?", workspace, writer);
+    stem.onWorkspaceCreated(workspace);
+    assertThat(stem.settings(workspace, writer).mode()).isEqualTo("ADVISORY");
+    assertThat(stem.saveSettings(workspace, writer, new StemDtos.Settings(1, "STRICT", null, null, "leader-mode-01", null)).mode()).isEqualTo("STRICT");
   }
 
   @Test

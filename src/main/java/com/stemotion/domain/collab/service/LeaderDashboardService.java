@@ -51,6 +51,7 @@ public class LeaderDashboardService {
     private final RenderJobRepository jobs;
     private final UserRepository users;
     private final ProjectTeamRules team;
+    private final com.stemotion.domain.curriculum.CurriculumCatalog curriculum;
 
     @Transactional(readOnly = true)
     public LeaderDashboardResponse dashboard(String userId) {
@@ -78,7 +79,8 @@ public class LeaderDashboardService {
                     p.getOwner().getId(), displayName(p.getOwner()), blockers(p)));
         }
         return new LeaderDashboardResponse(
-            pending.stream().map(r -> ProposalResponse.of(r, names.get(r.getProposerId()))).toList(),
+            pending.stream().map(r -> ProposalResponse.of(r, names.get(r.getProposerId()),
+                curriculum.find(r.getCurriculumCode()).orElse(null))).toList(),
             waiting.stream().map(r -> JoinRequestResponse.of(r, byId.get(r.getProjectId()).getTitle(), names.get(r.getUserId()))).toList(),
             board);
     }

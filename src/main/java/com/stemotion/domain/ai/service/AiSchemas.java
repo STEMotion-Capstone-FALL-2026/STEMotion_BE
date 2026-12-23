@@ -277,6 +277,11 @@ final class AiSchemas {
         );
     }
 
+    /** Names of the knowledge behind a product or phenomenon. */
+    static Map<String, Object> knowledge() {
+        return object(Map.of("terms", arrayOf(str())), List.of("terms"));
+    }
+
     /** grade: a readability verdict against the target grade. */
     static Map<String, Object> grade() {
         return object(

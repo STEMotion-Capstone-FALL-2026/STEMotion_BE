@@ -141,13 +141,13 @@ class CollabPostgresTest {
         WorkspaceService workspaceService = new WorkspaceService(workspaces, seats, projects, users);
         ScriptService scripts = new ScriptService(projects, versions, scenes,
             new SceneMapper(new com.fasterxml.jackson.databind.ObjectMapper(), new ScenePropsValidator()),
-            auth, workspaceService, mock(StatusHistoryService.class), access);
+            auth, workspaceService, mock(StatusHistoryService.class), access, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
         team = transactional(new ProjectTeamRules(access, users));
-        collab = transactional(new ProjectCollabService(proposalRepo, memberRepo, joinRepo, projects, access, transactional(scripts), users, team));
+        collab = transactional(new ProjectCollabService(proposalRepo, memberRepo, joinRepo, projects, access, transactional(scripts), users, team, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG));
         leases = transactional(new EditLeaseService(leaseRepo, access, users));
         contributions = transactional(new ContributionService(eventRepo, access, users));
         ai = transactional(new AiSettingsService(settingsRepo, aiRequests, access));
-        dashboard = transactional(new LeaderDashboardService(access, workspaces, projects, proposalRepo, joinRepo, comments, jobs, users, team));
+        dashboard = transactional(new LeaderDashboardService(access, workspaces, projects, proposalRepo, joinRepo, comments, jobs, users, team, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG));
 
         admin = user("admin", SystemRole.ADMIN);
         leaderWriter = user("leader-writer", SystemRole.USER);
@@ -166,7 +166,7 @@ class CollabPostgresTest {
     @Test
     @DisplayName("UC-29: a Writer proposes, a Leader approves exactly once and the project starts with the proposer as Writer")
     void proposalApprovedOnce() {
-        var proposal = collab.propose(ws.getId(), new ProposeRequest("Đòn bẩy", StemSubject.Physics, "GRADE_8"), writer2.getId());
+        var proposal = collab.propose(ws.getId(), new ProposeRequest("Đòn bẩy", com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8), writer2.getId());
         assertThat(proposal.status()).isEqualTo("PENDING");
 
         assertCode(() -> collab.approve(proposal.id(), writer2.getId()), 403, null);
@@ -175,6 +175,9 @@ class CollabPostgresTest {
         assertThat(approved.projectId()).isNotNull();
         ClipProject project = projects.findById(approved.projectId()).orElseThrow();
         assertThat(project.getOwner().getId()).isEqualTo(writer2.getId());
+        assertThat(project.getCurriculumCode()).isEqualTo(com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8);
+        assertThat(project.getSubject()).isEqualTo(StemSubject.Physics);
+        assertThat(project.getGradeLevel()).isEqualTo("Lớp 8");
         assertThat(access.projectRole(project.getId(), writer2.getId())).contains(WorkspaceRole.WRITER);
 
         assertCode(() -> collab.approve(proposal.id(), admin.getId()), 409, "PROPOSAL_ALREADY_DECIDED");
@@ -182,11 +185,22 @@ class CollabPostgresTest {
     }
 
     @Test
+    @DisplayName("a proposal names a curriculum requirement; one made before that cannot become a project")
+    void proposalNeedsARequirement() {
+        assertCode(() -> collab.propose(ws.getId(), new ProposeRequest("Tích phân", null), writer2.getId()), 400, "CURRICULUM_REQUIRED");
+        assertCode(() -> collab.propose(ws.getId(), new ProposeRequest("Tích phân", "TOAN1.1.1"), writer2.getId()), 400, "CURRICULUM_UNKNOWN");
+        var old = proposalRepo.save(com.stemotion.domain.collab.entity.ProjectProposal.builder().workspaceId(ws.getId())
+            .proposerId(writer2.getId()).title("Đề xuất cũ").subject(StemSubject.Math).gradeLevel("lớp 99").build());
+        assertCode(() -> collab.approve(old.getId(), leaderWriter.getId()), 400, "CURRICULUM_REQUIRED");
+        assertThat(collab.reject(old.getId(), "Chưa chọn yêu cầu cần đạt", leaderWriter.getId()).status()).isEqualTo("REJECTED");
+    }
+
+    @Test
     @DisplayName("D12: a Writer who is a Leader approves their own proposal; a rejection needs a reason")
     void selfApprovalAndRejectionReason() {
-        var own = collab.propose(ws.getId(), new ProposeRequest("Tự duyệt", StemSubject.Math, null), leaderWriter.getId());
+        var own = collab.propose(ws.getId(), new ProposeRequest("Tự duyệt", com.stemotion.domain.curriculum.CurriculumFixtures.MATH_12), leaderWriter.getId());
         assertThat(collab.approve(own.id(), leaderWriter.getId()).status()).isEqualTo("APPROVED");
-        var other = collab.propose(ws.getId(), new ProposeRequest("Bị từ chối", StemSubject.Math, null), writer2.getId());
+        var other = collab.propose(ws.getId(), new ProposeRequest("Bị từ chối", com.stemotion.domain.curriculum.CurriculumFixtures.MATH_12), writer2.getId());
         assertCode(() -> collab.reject(other.id(), " ", leaderWriter.getId()), 400, null);
         assertThat(collab.reject(other.id(), "Trùng chủ đề", leaderWriter.getId()).decisionReason()).isEqualTo("Trùng chủ đề");
     }
@@ -332,7 +346,7 @@ class CollabPostgresTest {
     @DisplayName("UC-33: the Leader inbox lists pending proposals and join requests; the board names missing roles")
     void leaderDashboard() {
         String projectId = approvedProject(writer2);
-        collab.propose(ws.getId(), new ProposeRequest("Chờ duyệt", StemSubject.Biology, null), writer2.getId());
+        collab.propose(ws.getId(), new ProposeRequest("Chờ duyệt", com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8), writer2.getId());
         collab.requestJoin(projectId, WorkspaceRole.REVIEWER, reviewer.getId());
 
         var view = dashboard.dashboard(leaderWriter.getId());
@@ -396,7 +410,7 @@ class CollabPostgresTest {
     }
 
     private String approvedProject(User proposer) {
-        var p = collab.propose(ws.getId(), new ProposeRequest("Dự án " + UUID.randomUUID(), StemSubject.Physics, null), proposer.getId());
+        var p = collab.propose(ws.getId(), new ProposeRequest("Dự án " + UUID.randomUUID(), com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8), proposer.getId());
         return collab.approve(p.id(), leaderWriter.getId()).projectId();
     }
 

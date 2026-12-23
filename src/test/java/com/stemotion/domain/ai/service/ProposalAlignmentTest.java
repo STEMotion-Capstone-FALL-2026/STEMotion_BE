@@ -51,7 +51,7 @@ class ProposalAlignmentTest {
         AiGateway client = mock(AiGateway.class);
         when(client.generateJson(any(), anyString(), anyString(), anyMap())).thenReturn(new AiGateway.Generation(
             new ObjectMapper().readTree("{\"isValidStemTopic\":true,\"scenes\":[]}"), "test-gemini"));
-        new AiScriptService(client, new IntegrationProperties())
+        new AiScriptService(client, new IntegrationProperties(), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG)
             .generateScript(new GenerateScriptRequest("Định luật Ôm", StemSubject.Physics, "11", 0));
 
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);

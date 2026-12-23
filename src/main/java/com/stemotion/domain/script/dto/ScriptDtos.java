@@ -3,11 +3,11 @@ package com.stemotion.domain.script.dto;
 import com.stemotion.core.enums.StemEnums.ScriptStatus;
 import com.stemotion.core.enums.StemEnums.StemSubject;
 import com.stemotion.core.enums.StemEnums.VideoStatus;
+import com.stemotion.domain.curriculum.CurriculumOutcome;
 import com.stemotion.domain.script.dto.SceneDtos.SceneRequest;
 import com.stemotion.domain.script.dto.SceneDtos.SceneResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,15 +16,13 @@ public final class ScriptDtos {
 
     private ScriptDtos() {}
 
-    /** Creates a clip project inside a workspace. */
+    /** Creates a clip project inside a workspace. Its subject and grade are those of the requirement. */
     public record CreateScriptRequest(
         @NotBlank(message = "title is required")
         String title,
 
-        @NotNull(message = "subject is required")
-        StemSubject subject,
-
-        String gradeLevel,
+        /** Checked by the service, which answers CURRICULUM_REQUIRED or CURRICULUM_UNKNOWN. */
+        String curriculumCode,
 
         Integer fps,
 
@@ -32,7 +30,10 @@ public final class ScriptDtos {
         List<SceneRequest> scenes
     ) {}
 
-    /** Saves a draft: metadata plus the full ordered scene list. */
+    /**
+     * Saves a draft: metadata plus the full ordered scene list. Subject and grade can only change in a
+     * project that has no curriculum requirement.
+     */
     public record UpdateScriptRequest(
         String title,
         StemSubject subject,
@@ -71,7 +72,9 @@ public final class ScriptDtos {
         /** The production composition's visual theme; "default" before the producer picks one. */
         String visualTheme,
         /** Revision of the working draft; send it back as {@code baseRevision} when saving. */
-        Integer draftRevision
+        Integer draftRevision,
+        /** What the project teaches; null for projects made before requirements were chosen. */
+        CurriculumOutcome curriculum
     ) {}
 
     /** Lightweight row for dashboards and the pipeline board. */
@@ -80,6 +83,8 @@ public final class ScriptDtos {
         String title,
         StemSubject subject,
         String gradeLevel,
+        /** Null: the project has not been matched to the curriculum. */
+        String curriculumCode,
         Integer totalDurationSeconds,
         ScriptStatus scriptStatus,
         VideoStatus videoStatus,

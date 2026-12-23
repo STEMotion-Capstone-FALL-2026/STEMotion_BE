@@ -32,6 +32,13 @@ GRADE_MAP = {
     "UPPER_SECONDARY": "GRADE_11",
 }
 
+# The requirement each project teaches; the backend takes its subject and grade from it.
+CURRICULUM_MAP = {
+    "PRIMARY": "TOAN4.38.8",
+    "LOWER_SECONDARY": "KHTN8.49.8",
+    "UPPER_SECONDARY": "VL11.21.6",
+}
+
 SUBJECT_MAP = {
     "PRIMARY": "Math",
     "LOWER_SECONDARY": "Physics",
@@ -224,8 +231,7 @@ class SmokeTester:
             method="POST",
             data={
                 "title": f"STEM Smoke Demo {self.level} {int(time.time())}",
-                "subject": subj,
-                "gradeLevel": grade,
+                "curriculumCode": CURRICULUM_MAP[self.level],
                 "fps": 30,
                 "scenes": [
                     {
@@ -399,8 +405,7 @@ class SmokeTester:
             method="POST",
             data={
                 "title": f"STEM Error Test {int(time.time())}",
-                "subject": SUBJECT_MAP[self.level],
-                "gradeLevel": GRADE_MAP[self.level],
+                "curriculumCode": CURRICULUM_MAP[self.level],
                 "fps": 30,
                 "scenes": [{
                     "orderNo": 1,
@@ -470,8 +475,7 @@ class SmokeTester:
             method="POST",
             data={
                 "title": f"STEM Stale FP Test {int(time.time())}",
-                "subject": SUBJECT_MAP[self.level],
-                "gradeLevel": GRADE_MAP[self.level],
+                "curriculumCode": CURRICULUM_MAP[self.level],
                 "fps": 30,
                 "scenes": [{
                     "orderNo": 1,

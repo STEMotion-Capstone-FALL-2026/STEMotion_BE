@@ -157,7 +157,7 @@ class PublicationWithdrawalPostgresTest {
         WorkspaceService workspaceService = new WorkspaceService(workspaces, seats, projects, users);
         scripts = new ScriptService(projects, versions, scenes,
             new SceneMapper(new com.fasterxml.jackson.databind.ObjectMapper(), new ScenePropsValidator()),
-            auth, workspaceService, statuses, access);
+            auth, workspaceService, statuses, access, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
         withdrawals = new PublicationWithdrawalService(scripts, projects, publications, statuses, auth);
         ReflectionTestUtils.setField(withdrawals, "contributions", new ContributionService(events, access, users));
 

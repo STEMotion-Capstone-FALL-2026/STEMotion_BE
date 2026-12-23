@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class AiScriptServiceTest {
     private final AiGateway client = mock(AiGateway.class);
-    private final AiScriptService service = new AiScriptService(client, new IntegrationProperties());
+    private final AiScriptService service = new AiScriptService(client, new IntegrationProperties(), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
     private final ObjectMapper mapper = new ObjectMapper();
 
     private GenerateScriptRequest request(Integer duration, String brief) {

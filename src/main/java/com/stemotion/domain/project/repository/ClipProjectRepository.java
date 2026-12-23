@@ -29,7 +29,7 @@ public interface ClipProjectRepository extends JpaRepository<ClipProject, String
         + "    (select c from ScriptVersion c where c.project = p and c.isCurrent = true))))";
 
     String SUMMARY_SELECT = "select new com.stemotion.domain.project.repository.ProjectSummaryRow("
-        + "p.id, p.title, p.subject, p.gradeLevel, p.totalDurationSeconds, p.scriptStatus, p.videoStatus, o.fullName, "
+        + "p.id, p.title, p.subject, p.gradeLevel, p.curriculumCode, p.totalDurationSeconds, p.scriptStatus, p.videoStatus, o.fullName, "
         + SCENE_COUNT + ", p.updatedAt) from ClipProject p join p.owner o ";
 
     /** Scene counts of several projects in one query: rows of (projectId, count). */
