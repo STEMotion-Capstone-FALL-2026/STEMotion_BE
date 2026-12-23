@@ -643,7 +643,7 @@ public class ScriptService {
         for(Scene original:source) {
             Scene copy=Scene.builder().orderNo(original.getOrderNo()).sceneType(original.getSceneType())
                 .title(original.getTitle()).narration(original.getNarration()).durationInFrames(original.getDurationInFrames())
-                .props(original.getProps()).scriptVersion(target).build();
+                .props(original.getProps()).lineageId(original.lineage()).scriptVersion(target).build();
             copies.add(copy); originals.put(copy,original.getId());
         }
         List<Scene> saved=sceneRepository.saveAll(copies);

@@ -77,6 +77,8 @@ public class RenderService {
     private RenderJobResponse startFrozen(String projectId, StartRenderRequest request,String currentUserId,String approvalSnapshot) {
         ClipProject project = requireRenderable(projectId);
         if(stemArtifacts!=null)stemArtifacts.lock(project);
+        // Rendering an approved clip again (its render failed): the MP4 still belongs to that approval.
+        if(approvalSnapshot==null&&stemArtifacts!=null&&project.getVideoStatus()==VideoStatus.APPROVED)approvalSnapshot=stemArtifacts.currentApproval(project);
         ScriptVersion version = scriptService.currentVersion(project);
         if(stemService!=null)stemService.checkRenderFingerprint(project,version,currentUserId);
         CompositionService.RenderInput input = compositionService.renderInput(version);
@@ -291,8 +293,15 @@ public class RenderService {
                 boolean toReview = project.getVideoStatus() == VideoStatus.NOT_RENDERED
                     || project.getVideoStatus() == VideoStatus.RENDERING;
                 moveProduction(project, VideoStatus.IN_QA);
-                if (notices != null) notices.announce(com.stemotion.domain.notification.NotificationMessages
-                    .renderCompleted(project.getId(), project.getTitle()));
+                if (notices != null) {
+                    notices.announce(com.stemotion.domain.notification.NotificationMessages
+                        .renderCompleted(project.getId(), project.getTitle(),
+                            project.getVideoStatus() == VideoStatus.APPROVED));
+                    // Finishing the render hands the clip to the reviewer without anyone pressing submit.
+                    if (toReview) com.stemotion.domain.notification.NotificationMessages.transition(project.getId(),
+                        job.getRequestedBy() == null ? null : job.getRequestedBy().getId(), project.getTitle(),
+                        com.stemotion.domain.project.entity.ProjectStatus.CLIP_REVIEW).ifPresent(notices::announce);
+                }
                 // The reviewer approves against this snapshot; submit-video-review takes the same one.
                 if (toReview && stemService != null) {
                     stemService.snapshotRenderedForReview(project, job.getScriptVersion(),

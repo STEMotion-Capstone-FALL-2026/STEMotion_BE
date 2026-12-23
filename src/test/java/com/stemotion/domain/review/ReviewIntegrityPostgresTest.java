@@ -290,6 +290,80 @@ class ReviewIntegrityPostgresTest {
             + "order by created_at", String.class, project)).containsExactly("APPROVED", "REJECTED");
     }
 
+    // ------------------------------------------------------------------ notes across script versions
+
+    @Test
+    @DisplayName("a scene note follows its scene into the version opened by the return, and never blocks the clip")
+    void sceneNoteFollowsTheSceneAndDoesNotBlockTheClip() {
+        String project = submittedScript();
+        String noted = currentScene(project);
+        String note = tx.execute(s -> feedback.create(project,
+            new com.stemotion.domain.review.dto.FeedbackDtos.FeedbackRequest(null, noted, "Thiếu ví dụ", null), reviewer1.getId())).id();
+
+        // Two returns: the note must follow the whole chain of copies, not only the first.
+        for (String reason : List.of("Thêm ví dụ", "Thêm đơn vị")) {
+            tx.executeWithoutResult(s -> scripts.requestChanges(project, new ReviewDecisionRequest(reason), reviewer1.getId()));
+            String copy = currentScene(project);
+            assertThat(copy).isNotEqualTo(noted);
+            var seen = tx.execute(s -> feedback.findByProject(project, null));
+            assertThat(seen).singleElement().satisfies(n -> {
+                assertThat(n.sceneId()).isEqualTo(noted);
+                assertThat(n.currentSceneId()).isEqualTo(copy);
+            });
+            tx.executeWithoutResult(s -> scripts.submitForReview(project, writer.getId()));
+        }
+
+        tx.executeWithoutResult(s -> scripts.approve(project, new ReviewDecisionRequest("ok"), reviewer1.getId()));
+        tx.executeWithoutResult(s -> feedback.submitForVideoReview(project, producer.getId()));
+        String pin = tx.execute(s -> feedback.create(project,
+            new com.stemotion.domain.review.dto.FeedbackDtos.FeedbackRequest(2.0, null, "Chữ nhỏ", null), reviewer1.getId())).id();
+
+        // A pin in the video still blocks; the note on the script, open as it is, does not.
+        assertThatThrownBy(() -> tx.executeWithoutResult(s -> feedback.approveVideo(project, reviewer1.getId(), "ok")))
+            .isInstanceOf(ApiException.class).hasMessageContaining("1 open review note");
+        tx.executeWithoutResult(s -> feedback.resolve(pin, reviewer1.getId()));
+        tx.executeWithoutResult(s -> feedback.approveVideo(project, reviewer1.getId(), "ok"));
+        assertThat(projects.findById(project).orElseThrow().getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+        assertThat(comments.findById(note).orElseThrow().getStatus())
+            .isEqualTo(com.stemotion.core.enums.StemEnums.FeedbackStatus.OPEN);
+    }
+
+    @Test
+    @DisplayName("V36 links the scenes of versions saved before it, only where the content still matches")
+    void migrationLinksExistingScenes() throws Exception {
+        String project = submittedScript();
+        String first = currentScene(project);
+        for (int i = 0; i < 2; i++) {
+            tx.executeWithoutResult(s -> scripts.requestChanges(project, new ReviewDecisionRequest("sửa"), reviewer1.getId()));
+            tx.executeWithoutResult(s -> scripts.submitForReview(project, writer.getId()));
+        }
+        String third = currentScene(project);
+        String unrelated = submittedScript();
+        String unrelatedFirst = currentScene(unrelated);
+        tx.executeWithoutResult(s -> scripts.requestChanges(unrelated, new ReviewDecisionRequest("sửa"), reviewer1.getId()));
+        jdbc.update("update scenes set title='Viết lại', narration='Nội dung khác hẳn' where id=?", currentScene(unrelated));
+        jdbc.update("update scenes set lineage_id=null");
+
+        String sql = new String(new org.springframework.core.io.ClassPathResource("db/migration/V36__scene_lineage.sql")
+            .getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        jdbc.execute(sql);
+        jdbc.execute(sql);
+
+        assertThat(lineage(third)).isEqualTo(first);
+        assertThat(lineage(first)).isNull();
+        assertThat(lineage(currentScene(unrelated))).isNull();
+        assertThat(lineage(unrelatedFirst)).isNull();
+    }
+
+    private String currentScene(String project) {
+        return jdbc.queryForObject("select s.id from scenes s join script_versions v on v.id=s.version_id "
+            + "where v.project_id=? and v.is_current order by s.order_no limit 1", String.class, project);
+    }
+
+    private String lineage(String scene) {
+        return jdbc.queryForObject("select lineage_id from scenes where id=?", String.class, scene);
+    }
+
     // ------------------------------------------------------------------ BR-NEW-C
 
     @Test

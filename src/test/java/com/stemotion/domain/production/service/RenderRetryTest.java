@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -318,8 +319,13 @@ class RenderRetryTest {
         failingJobOnAttempt(1);
         renderService.applyCallback(RENDER_KEY, new RenderCallbackRequest(
             "job-1", RenderStatus.COMPLETED, 100, "Done", "https://storage.example/clip.mp4", null));
-        verify(notices).announce(announced.capture());
-        assertThat(announced.getValue().type()).isEqualTo("RENDER_COMPLETED");
-        assertThat(announced.getValue().projectId()).isEqualTo("project-1");
+        // The clip goes to review by itself, so the reviewer is told as if it had been submitted.
+        var completed = org.mockito.ArgumentCaptor.forClass(com.stemotion.domain.notification.InAppNotice.class);
+        verify(notices, times(2)).announce(completed.capture());
+        assertThat(completed.getAllValues()).extracting(com.stemotion.domain.notification.InAppNotice::type)
+            .containsExactly("RENDER_COMPLETED", "CLIP_SUBMITTED");
+        assertThat(completed.getAllValues()).allSatisfy(n -> assertThat(n.projectId()).isEqualTo("project-1"));
+        assertThat(completed.getAllValues().get(1).roles())
+            .containsExactly(com.stemotion.domain.workspace.entity.WorkspaceRole.REVIEWER);
     }
 }

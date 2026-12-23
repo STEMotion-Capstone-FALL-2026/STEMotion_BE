@@ -52,7 +52,9 @@ class NotificationMessagesTest {
     }
 
     @Test void renderOutcomesGoToProducersAndNameNoActor() {
-        var done = NotificationMessages.renderCompleted("p1", "Ôm");
+        assertThat(NotificationMessages.renderCompleted("p1", "Ôm", true).body()).contains("xuất bản");
+        var done = NotificationMessages.renderCompleted("p1", "Ôm", false);
+        assertThat(done.body()).contains("chờ người duyệt");
         assertThat(done.type()).isEqualTo("RENDER_COMPLETED");
         assertThat(done.actorId()).as("the requester hears about it too").isNull();
         assertThat(done.roles()).containsExactly(WorkspaceRole.PRODUCER);

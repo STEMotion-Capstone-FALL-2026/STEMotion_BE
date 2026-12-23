@@ -39,7 +39,10 @@ public class StemService {
   db.jdbc().queryForList("select id from clip_projects where id=? for update",v.getProject().getId());
   var row=db.jdbc().queryForList("select id from script_versions where id=? for update",v.getId());if(row.isEmpty())throw ApiException.conflict("Version changed");
   if(em!=null){em.refresh(v);em.refresh(v.getProject());}
-  db.jdbc().queryForList("select id from workspaces where id=? for update",v.getProject().getWorkspace().getId());
+  // FOR SHARE, as WorkspaceGuard: it holds off a change of the workspace's status or STEM settings
+  // (both lock the row FOR UPDATE) without queueing the team's other projects behind this one.
+  // FOR UPDATE here deadlocked two projects that already shared the row (409 PROJECT_BUSY).
+  db.jdbc().queryForList("select id from workspaces where id=? for share",v.getProject().getWorkspace().getId());
  }
  private void editable(ScriptVersion v){if(Boolean.TRUE.equals(v.getProject().getArchived())||!Boolean.TRUE.equals(v.getIsCurrent())||!(v.getStatus()==com.stemotion.core.enums.StemEnums.ScriptStatus.DRAFT||v.getStatus()==com.stemotion.core.enums.StemEnums.ScriptStatus.CHANGE_REQUESTED))throw new ApiException(org.springframework.http.HttpStatus.CONFLICT,"STEM_IMMUTABLE","Submitted brief is immutable");}
  private String digest(Object request){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(db.encode(request).getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}

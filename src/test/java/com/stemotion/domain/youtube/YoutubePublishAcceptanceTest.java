@@ -1105,6 +1105,9 @@ public class YoutubePublishAcceptanceTest {
                 .target("27")
                 .load();
             flywayV27.migrate();
+            // The entities of today also map a column V36 adds to a table V1 created.
+            new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                new org.springframework.core.io.ClassPathResource("db/migration/V36__scene_lineage.sql")).execute(ds);
 
             // Re-validate JPA schema with V27 applied -> must succeed
             org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean emfb2 =

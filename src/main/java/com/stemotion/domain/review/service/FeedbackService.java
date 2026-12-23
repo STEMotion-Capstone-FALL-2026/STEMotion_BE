@@ -89,7 +89,8 @@ public class FeedbackService {
      */
     @Transactional(readOnly = true)
     public List<FeedbackResponse> findByProject(String projectId, FeedbackStatus status, String clipId) {
-        scriptService.getOrThrow(projectId);
+        ClipProject project = scriptService.getOrThrow(projectId);
+        Map<String, String> currentScenes = currentScenes(project);
         // One query with the people and scene each response shows (DB performance plan 2.7).
         List<FeedbackComment> all = feedbackRepository.findForProjectWithPeople(projectId);
         java.util.Set<String> kept = new java.util.HashSet<>();
@@ -99,11 +100,11 @@ public class FeedbackService {
             if (status != null && comment.getStatus() != status) continue;
             if (clipId != null && comment.getClipId() != null && !clipId.equals(comment.getClipId())) continue;
             kept.add(comment.getId());
-            result.add(FeedbackResponse.from(comment));
+            result.add(respond(comment, currentScenes));
         }
         for (FeedbackComment comment : all) {
             if (comment.getParent() != null && kept.contains(comment.getParent().getId())) {
-                result.add(FeedbackResponse.from(comment));
+                result.add(respond(comment, currentScenes));
             }
         }
         return result;
@@ -116,16 +117,16 @@ public class FeedbackService {
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<FeedbackResponse> findByProject(String projectId, FeedbackStatus status,
             String clipId, com.stemotion.core.web.PageParams paging) {
-        scriptService.getOrThrow(projectId);
+        Map<String, String> currentScenes = currentScenes(scriptService.getOrThrow(projectId));
         // The page of notes is cut and counted in SQL; their replies come in one more query.
         var roots = feedbackRepository.findRootPage(projectId,
             status == null, status == null ? FeedbackStatus.OPEN : status,
             clipId == null, clipId == null ? NO_CLIP : clipId, paging.pageable());
         List<FeedbackResponse> content = new ArrayList<>();
-        roots.getContent().forEach(note -> content.add(FeedbackResponse.from(note)));
+        roots.getContent().forEach(note -> content.add(respond(note, currentScenes)));
         if (!roots.isEmpty()) {
             feedbackRepository.findRepliesOf(roots.getContent().stream().map(FeedbackComment::getId).toList())
-                .forEach(reply -> content.add(FeedbackResponse.from(reply)));
+                .forEach(reply -> content.add(respond(reply, currentScenes)));
         }
         return new org.springframework.data.domain.PageImpl<>(content, roots.getPageable(), roots.getTotalElements());
     }
@@ -143,10 +144,10 @@ public class FeedbackService {
 
     @Transactional(readOnly = true)
     public List<FeedbackResponse> findByScene(String sceneId) {
-        return feedbackRepository.findForSceneWithPeople(sceneId)
-            .stream()
-            .map(FeedbackResponse::from)
-            .toList();
+        List<FeedbackComment> notes = feedbackRepository.findForSceneWithPeople(sceneId);
+        if (notes.isEmpty()) return List.of();
+        Map<String, String> currentScenes = currentScenes(notes.get(0).getProject());
+        return notes.stream().map(note -> respond(note, currentScenes)).toList();
     }
 
     @Transactional
@@ -185,7 +186,7 @@ public class FeedbackService {
             .status(FeedbackStatus.OPEN)
             .build());
 
-        return FeedbackResponse.from(comment);
+        return respond(comment);
     }
 
     /** A reply under a note (BE-P1-2); a reply to a reply joins the same thread. */
@@ -204,7 +205,7 @@ public class FeedbackService {
             .content(content.trim())
             .status(FeedbackStatus.OPEN)
             .build());
-        return FeedbackResponse.from(reply);
+        return respond(reply);
     }
 
     @Transactional
@@ -215,14 +216,14 @@ public class FeedbackService {
         comment.setResolvedAt(java.time.LocalDateTime.now());
         FeedbackComment saved = feedbackRepository.save(comment);
         if (contributions != null) contributions.record(saved.getProject().getId(), actorId, com.stemotion.domain.collab.entity.CollabEnums.ContributionType.NOTE_RESOLVED, saved.getId());
-        return FeedbackResponse.from(saved);
+        return respond(saved);
     }
 
     @Transactional
     public FeedbackResponse resolve(String commentId) {
         FeedbackComment comment = requireNote(commentId);
         comment.setStatus(FeedbackStatus.RESOLVED);
-        return FeedbackResponse.from(feedbackRepository.save(comment));
+        return respond(feedbackRepository.save(comment));
     }
 
     @Transactional
@@ -231,7 +232,7 @@ public class FeedbackService {
         comment.setStatus(FeedbackStatus.OPEN);
         comment.setResolvedBy(null);
         comment.setResolvedAt(null);
-        return FeedbackResponse.from(feedbackRepository.save(comment));
+        return respond(feedbackRepository.save(comment));
     }
 
     @Transactional
@@ -431,9 +432,31 @@ public class FeedbackService {
         return Objects.equals(rendered, current) ? clip : Optional.empty();
     }
 
-    /** Open notes that block approval: the current clip's and the unscoped ones, never replies. */
+    private FeedbackResponse respond(FeedbackComment comment) {
+        return respond(comment, comment.getScene() == null ? Map.of() : currentScenes(comment.getProject()));
+    }
+
+    private static FeedbackResponse respond(FeedbackComment comment, Map<String, String> currentScenes) {
+        return FeedbackResponse.from(comment,
+            comment.getScene() == null ? null : currentScenes.get(comment.getScene().lineage()));
+    }
+
+    /** Lineage of each scene of the current script version, to the id that scene has there. */
+    private Map<String, String> currentScenes(ClipProject project) {
+        Map<String, String> byLineage = new java.util.HashMap<>();
+        for (Scene scene : scriptService.scenesOf(scriptService.currentVersion(project))) {
+            byLineage.put(scene.lineage(), scene.getId());
+        }
+        return byLineage;
+    }
+
+    /**
+     * Open notes that block the approval of a clip: those pinned in the current clip and those
+     * pinned in the web player, never replies. A note on a scene belongs to the script review,
+     * which the script approval closed; it is shown there and does not hold the clip back.
+     */
     private long openNotes(String projectId, Clip clip) {
-        long unscoped = feedbackRepository.countByProjectIdAndStatusAndParentIsNullAndClipIdIsNull(
+        long unscoped = feedbackRepository.countByProjectIdAndStatusAndParentIsNullAndClipIdIsNullAndSceneIsNull(
             projectId, FeedbackStatus.OPEN);
         return clip == null ? unscoped : unscoped
             + feedbackRepository.countByProjectIdAndStatusAndParentIsNullAndClipId(projectId, FeedbackStatus.OPEN, clip.getId());

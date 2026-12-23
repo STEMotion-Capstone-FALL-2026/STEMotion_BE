@@ -157,7 +157,7 @@ class WebFirstReviewTest {
     void gateCountsTheCurrentClipOnly() {
         project.setVideoStatus(VideoStatus.IN_QA);
         when(clips.findCurrent(project, "version")).thenReturn(Optional.of(clipOfRevision(3)));
-        when(comments.countByProjectIdAndStatusAndParentIsNullAndClipIdIsNull("project", FeedbackStatus.OPEN)).thenReturn(0L);
+        when(comments.countByProjectIdAndStatusAndParentIsNullAndClipIdIsNullAndSceneIsNull("project", FeedbackStatus.OPEN)).thenReturn(0L);
         when(comments.countByProjectIdAndStatusAndParentIsNullAndClipId("project", FeedbackStatus.OPEN, "clip-3")).thenReturn(2L);
         assertThatThrownBy(() -> service.approveVideo("project", "reviewer", null))
             .isInstanceOf(ApiException.class).hasMessageContaining("2 open review note");

@@ -46,14 +46,14 @@ public final class NotificationMessages {
     }
 
     /** No actor: the producer who asked for the render hears about it too. */
-    public static InAppNotice renderCompleted(String projectId, String title) {
+    public static InAppNotice renderCompleted(String projectId, String title, boolean approved) {
         return new InAppNotice(projectId, null, "RENDER_COMPLETED", "Video «" + title + "» đã kết xuất xong",
-            "Kiểm tra video rồi gửi duyệt.", Set.of(PRODUCER));
+            approved ? "Có thể xuất bản video." : "Video đang chờ người duyệt.", Set.of(PRODUCER));
     }
 
     public static InAppNotice renderFailed(String projectId, String title, String error) {
         return new InAppNotice(projectId, null, "RENDER_FAILED", "Kết xuất video «" + title + "» thất bại",
-            reasonOr(error, "Máy render không trả về lý do.") + " Có thể bấm kết xuất lại.", Set.of(PRODUCER));
+            reasonOr(error, "Máy render không trả về lý do.") + " Mở Producer Studio và bấm Kết xuất lại.", Set.of(PRODUCER));
     }
 
     public static InAppNotice published(String projectId, String actorId, String title) {

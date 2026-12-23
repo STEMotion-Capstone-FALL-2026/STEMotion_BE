@@ -71,6 +71,18 @@ public class Scene extends BaseEntity {
     @Column(name = "props", columnDefinition = "jsonb")
     private String props;
 
+    /**
+     * The scene this one descends from: the first scene of the chain of copies a returned script
+     * leaves behind (V36). Null when the scene is itself the first; use {@link #lineage()}.
+     */
+    @Column(name = "lineage_id", length = 36)
+    private String lineageId;
+
+    /** The same value for a scene and all its copies in later versions of the script. */
+    public String lineage() {
+        return lineageId == null ? getId() : lineageId;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "version_id", nullable = false)
     private ScriptVersion scriptVersion;
