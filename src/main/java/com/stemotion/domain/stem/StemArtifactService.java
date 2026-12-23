@@ -39,7 +39,8 @@ public class StemArtifactService {
         db.jdbc().queryForList("select id from clip_projects where id=? for update",project.getId());
         var rows=db.jdbc().queryForList("select id from script_versions where project_id=? and is_current=true for update",project.getId());
         if(rows.size()!=1)throw conflict("REVIEW_TARGET_CHANGED");
-        db.jdbc().queryForList("select id from workspaces where id=? for update",project.getWorkspace().getId());
+        // FOR SHARE for the reason given in StemService.lock: projects of one team must not deadlock.
+        db.jdbc().queryForList("select id from workspaces where id=? for share",project.getWorkspace().getId());
         db.jdbc().queryForList("select id from compositions where script_version_id=? for update",text(rows.get(0),"id"));
         db.jdbc().queryForList("select id from clip_projects where id=? for update",project.getId());
         if(em!=null)em.refresh(project);
@@ -190,6 +191,18 @@ public class StemArtifactService {
         db.jdbc().update("insert into stem_receipts(actor_id,operation,target,request_key,request_digest,response,expires_at) values(?,'P5_PUBLISH',?,?,?,?::jsonb,current_timestamp+interval '24 hours')",actor,project.getId(),request.idempotencyKey(),StemFingerprint.sha(fingerprint.canonical(db.json().valueToTree(request))),db.encode(response));
     }
     public String approvalForJob(String job){var row=jobSnapshot(job);return row==null?null:text(row,"approval_id");}
+    /**
+     * The clip approval that covers what the project holds now, or null. A render started again
+     * after the approved one failed is bound to it; without it the new MP4 could not be published.
+     */
+    public String currentApproval(ClipProject project){
+        Capture c=capture(project);
+        for(var approval:db.jdbc().queryForList("select * from stem_p5_snapshots where stage='APPROVAL' and project_id=? and version_id=? order by created_at desc",c.project(),c.version())){
+            boolean script="SCRIPT".equals(tree(approval.get("payload")).path("lineage").path("phase").asText());
+            if(!script&&matches(approval,c))return text(approval,"id");
+        }
+        return null;
+    }
     public void scriptApproved(ClipProject project,String actor,String decision,String assessment){
         insert("APPROVAL",capture(project),actor,null,null,null,null,null,decision,assessment,null,null,"UNKNOWN",object().put("phase","SCRIPT"));
     }

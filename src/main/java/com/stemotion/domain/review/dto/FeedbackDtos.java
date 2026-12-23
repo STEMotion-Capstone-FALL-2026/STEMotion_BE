@@ -67,9 +67,15 @@ public final class FeedbackDtos {
         /** Set on a reply: the note it answers. */
         String parentId,
         String resolvedByName,
-        LocalDateTime resolvedAt
+        LocalDateTime resolvedAt,
+        /**
+         * The scene of the current script version that descends from the noted one. A returned
+         * script gets copies with new ids, so sceneId alone points at a scene nobody can open.
+         * Null for a clip note, or when that scene was removed since.
+         */
+        String currentSceneId
     ) {
-        public static FeedbackResponse from(FeedbackComment comment) {
+        public static FeedbackResponse from(FeedbackComment comment, String currentSceneId) {
             User author = comment.getAuthor();
             return new FeedbackResponse(
                 comment.getId(),
@@ -85,7 +91,8 @@ public final class FeedbackDtos {
                 comment.getClipId(),
                 comment.getParent() == null ? null : comment.getParent().getId(),
                 comment.getResolvedBy() == null ? null : comment.getResolvedBy().getFullName(),
-                comment.getResolvedAt()
+                comment.getResolvedAt(),
+                currentSceneId
             );
         }
 

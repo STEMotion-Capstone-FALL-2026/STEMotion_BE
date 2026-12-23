@@ -19,6 +19,8 @@ import com.stemotion.domain.script.dto.ScriptDtos.ScriptResponse;
 import com.stemotion.domain.script.dto.ScriptDtos.ScriptSummaryResponse;
 import com.stemotion.domain.script.dto.ScriptDtos.ScriptVersionResponse;
 import com.stemotion.domain.script.dto.ScriptDtos.UpdateScriptRequest;
+import com.stemotion.domain.script.dto.ScriptDtos.SceneChange;
+import com.stemotion.domain.script.dto.ScriptDtos.SceneNote;
 import com.stemotion.domain.script.dto.ScriptDtos.VersionDiffResponse;
 import com.stemotion.domain.script.entity.Scene;
 import com.stemotion.domain.script.entity.ScriptVersion;
@@ -114,7 +116,9 @@ public class ScriptService {
     public org.springframework.data.domain.Page<ScriptVersionResponse> findVersions(String projectId,
             com.stemotion.core.web.PageParams paging) {
         getOrThrow(projectId);
-        return versionRepository.findHistoryWithAuthor(projectId, paging.pageable()).map(ScriptService::toVersionResponse);
+        var submissions = statusHistoryService.scriptSubmissions(projectId);
+        return versionRepository.findHistoryWithAuthor(projectId, paging.pageable())
+            .map(version -> toVersionResponse(version, submissions));
     }
 
     @Transactional(readOnly = true)
@@ -147,9 +151,10 @@ public class ScriptService {
     @Transactional(readOnly = true)
     public List<ScriptVersionResponse> findVersions(String projectId) {
         getOrThrow(projectId);
+        var submissions = statusHistoryService.scriptSubmissions(projectId);
         return versionRepository.findHistoryWithAuthor(projectId)
             .stream()
-            .map(ScriptService::toVersionResponse)
+            .map(version -> toVersionResponse(version, submissions))
             .toList();
     }
 
@@ -158,12 +163,28 @@ public class ScriptService {
         getOrThrow(projectId);
         ScriptVersion left = versionOrThrow(leftVersionId, projectId);
         ScriptVersion right = versionOrThrow(rightVersionId, projectId);
+        List<Scene> before = scenesOf(left);
+        var submissions = statusHistoryService.scriptSubmissions(projectId);
         return new VersionDiffResponse(
-            toVersionResponse(left),
-            sceneMapper.toResponses(scenesOf(left)),
-            toVersionResponse(right),
-            sceneMapper.toResponses(scenesOf(right))
+            toVersionResponse(left, submissions),
+            toVersionResponse(right, submissions),
+            sceneNotes(left, before),
+            VersionChanges.between(before, scenesOf(right)).stream()
+                .map(c -> new SceneChange(
+                    c.beforeNo(), c.before() == null ? null : sceneMapper.toResponse(c.before()),
+                    c.afterNo(), c.after() == null ? null : sceneMapper.toResponse(c.after()),
+                    c.moved()))
+                .toList()
         );
+    }
+
+    private List<SceneNote> sceneNotes(ScriptVersion version, List<Scene> scenes) {
+        java.util.Map<String, Integer> positions = new java.util.HashMap<>();
+        for (int i = 0; i < scenes.size(); i++) positions.put(scenes.get(i).getId(), i + 1);
+        return sceneRepository.findNotesByVersionId(version.getId()).stream()
+            .map(row -> new SceneNote(positions.get((String) row[0]), (String) row[1]))
+            .sorted(java.util.Comparator.comparing(SceneNote::sceneNo))
+            .toList();
     }
 
     // --------------------------------------------------------------- commands
@@ -643,7 +664,7 @@ public class ScriptService {
         for(Scene original:source) {
             Scene copy=Scene.builder().orderNo(original.getOrderNo()).sceneType(original.getSceneType())
                 .title(original.getTitle()).narration(original.getNarration()).durationInFrames(original.getDurationInFrames())
-                .props(original.getProps()).scriptVersion(target).build();
+                .props(original.getProps()).lineageId(original.lineage()).scriptVersion(target).build();
             copies.add(copy); originals.put(copy,original.getId());
         }
         List<Scene> saved=sceneRepository.saveAll(copies);
@@ -725,7 +746,8 @@ public class ScriptService {
         );
     }
 
-    private static ScriptVersionResponse toVersionResponse(ScriptVersion version) {
+    /** A version is sent once: its submission is the first one after it was opened. */
+    private static ScriptVersionResponse toVersionResponse(ScriptVersion version, List<java.time.LocalDateTime> submissions) {
         return new ScriptVersionResponse(
             version.getId(),
             version.getVersionNo(),
@@ -736,7 +758,8 @@ public class ScriptService {
             version.getIsCurrent(),
             version.getCreatedBy().getId(),
             version.getCreatedBy().getFullName(),
-            version.getCreatedAt()
+            version.getCreatedAt(),
+            submissions.stream().filter(at -> !at.isBefore(version.getCreatedAt())).findFirst().orElse(null)
         );
     }
 }

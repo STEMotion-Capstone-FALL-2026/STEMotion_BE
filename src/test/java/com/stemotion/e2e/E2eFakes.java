@@ -29,6 +29,8 @@ final class E2eFakes {
 
     /** A project whose title contains this marker gets a render that fails (DS-03b). */
     static final String FAIL_RENDER_MARKER = "[render-fail]";
+    /** The first render of such a project fails, the next one succeeds (render again after approval). */
+    static final String FAIL_ONCE_MARKER = "[render-fail-once]";
 
     /** Answers every AI request locally: a fixed draft for script generation, schema-shaped JSON otherwise. */
     static class FakeGemini extends GeminiClient {
@@ -132,6 +134,7 @@ final class E2eFakes {
         private final IntegrationProperties properties;
         private final ObjectMapper mapper;
         private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
+        private final java.util.Set<String> failedOnce = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
         FakeRenderWorker(IntegrationProperties properties, ObjectMapper mapper) {
             super(properties);
@@ -147,7 +150,9 @@ final class E2eFakes {
         @Override
         public EnqueueResult enqueue(String jobId, String composition, Map<String, Object> script,
                                      int width, int height, int fps, String ttsVoice) {
-            boolean fail = String.valueOf(script.get("title")).contains(FAIL_RENDER_MARKER);
+            String title = String.valueOf(script.get("title"));
+            boolean fail = title.contains(FAIL_RENDER_MARKER)
+                || (title.contains(FAIL_ONCE_MARKER) && failedOnce.add(title));
             // Callbacks come after the enqueueing transaction has committed, as from the real worker.
             timer.schedule(() -> callback(jobId, "PROCESSING", 50, null, null), 1500, TimeUnit.MILLISECONDS);
             timer.schedule(() -> {
