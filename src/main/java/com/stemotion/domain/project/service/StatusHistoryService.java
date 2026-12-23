@@ -39,6 +39,13 @@ public class StatusHistoryService {
         return statusHistoryRepository.findByProjectIdOrderByCreatedAtDesc(projectId);
     }
 
+    /** When the script was sent for review, oldest first. */
+    @Transactional(readOnly = true)
+    public List<java.time.LocalDateTime> scriptSubmissions(String projectId) {
+        return statusHistoryRepository.findTimesOfEvent(projectId,
+            StatusHistory.EventType.PIPELINE_TRANSITION, ProjectStatus.SCRIPT_REVIEW);
+    }
+
     /**
      * Rejects a move that is not an edge of the lifecycle described in the
      * proposal: Draft → Script Review → Approved → In Production → Clip Review

@@ -116,14 +116,25 @@ public final class ScriptDtos {
         Boolean isCurrent,
         String createdById,
         String createdByName,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        /** When the writer sent this version for review; null while it is still being edited. */
+        LocalDateTime submittedAt
     ) {}
 
-    /** Side-by-side payload backing the version diff modal. */
+    /**
+     * What the reviewer asked for on the left version and what the writer changed in the right one.
+     * Scenes that did not change are left out.
+     */
     public record VersionDiffResponse(
         ScriptVersionResponse left,
-        List<SceneResponse> leftScenes,
         ScriptVersionResponse right,
-        List<SceneResponse> rightScenes
+        List<SceneNote> sceneNotes,
+        List<SceneChange> changes
     ) {}
+
+    /** A note the reviewer pinned to a scene of the left version. */
+    public record SceneNote(Integer sceneNo, String content) {}
+
+    /** A scene with its position (from 1) in each version; one side is null for an added or removed scene. */
+    public record SceneChange(Integer beforeNo, SceneResponse before, Integer afterNo, SceneResponse after, boolean moved) {}
 }

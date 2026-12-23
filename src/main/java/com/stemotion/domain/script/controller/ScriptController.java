@@ -139,7 +139,7 @@ public class ScriptController {
     }
 
     @GetMapping("/scripts/{id}/diff")
-    @Operation(summary = "Two versions side by side for the diff view")
+    @Operation(summary = "What the reviewer asked for on the left version and which scenes changed in the right one")
     public ResponseEntity<VersionDiffResponse> diff(
         @PathVariable String id,
         @RequestParam String left,

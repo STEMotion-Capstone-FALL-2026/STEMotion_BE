@@ -23,6 +23,13 @@ public interface StatusHistoryRepository extends JpaRepository<StatusHistory, St
                                    @Param("type") StatusHistory.EventType type,
                                    @Param("to") com.stemotion.domain.project.entity.ProjectStatus to);
 
+    /** When the project moved into this state, oldest first. */
+    @Query("select h.createdAt from StatusHistory h where h.project.id = :projectId "
+        + "and h.eventType = :type and h.toStatus = :to order by h.createdAt")
+    List<java.time.LocalDateTime> findTimesOfEvent(@Param("projectId") String projectId,
+                                                   @Param("type") StatusHistory.EventType type,
+                                                   @Param("to") com.stemotion.domain.project.entity.ProjectStatus to);
+
     /** One kind of event of a project, newest first, with the user who made it. */
     @Query("select h from StatusHistory h join fetch h.changedBy where h.project.id = :projectId "
         + "and h.eventType = :type order by h.createdAt desc")

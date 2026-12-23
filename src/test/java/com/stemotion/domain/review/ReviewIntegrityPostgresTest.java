@@ -355,6 +355,132 @@ class ReviewIntegrityPostgresTest {
         assertThat(lineage(unrelatedFirst)).isNull();
     }
 
+    // ------------------------------------------------------------------ version history
+
+    @Test
+    @DisplayName("editing one scene of a returned script shows that scene only, with what the reviewer asked for")
+    void historyShowsOnlyTheEditedScene() {
+        String project = threeScenes();
+        tx.executeWithoutResult(s -> scripts.submitForReview(project, writer.getId()));
+        String second = sceneIds(project).get(1);
+        tx.executeWithoutResult(s -> feedback.create(project,
+            new com.stemotion.domain.review.dto.FeedbackDtos.FeedbackRequest(null, second, "Thiếu ví dụ", null), reviewer1.getId()));
+        tx.executeWithoutResult(s -> scripts.requestChanges(project, new ReviewDecisionRequest("Bổ sung ví dụ"), reviewer1.getId()));
+
+        // Straight after the return nothing is different, although every scene has a new id.
+        var untouched = lastChange(project);
+        assertThat(untouched.changes()).isEmpty();
+        assertThat(untouched.right().submittedAt()).isNull();
+
+        saveScenes(project, list -> {
+            list.get(1).setNarration("Ví dụ: bình giữ nhiệt");
+            // Measured from the voice, for every scene: not something the writer rewrote.
+            list.forEach(scene -> scene.setDurationInFrames(333));
+        });
+        tx.executeWithoutResult(s -> scripts.submitForReview(project, writer.getId()));
+
+        var diff = lastChange(project);
+        assertThat(diff.changes()).singleElement().satisfies(change -> {
+            assertThat(change.beforeNo()).isEqualTo(2);
+            assertThat(change.afterNo()).isEqualTo(2);
+            assertThat(change.moved()).isFalse();
+            assertThat(change.before().getNarration()).isEqualTo("Lời 2");
+            assertThat(change.after().getNarration()).isEqualTo("Ví dụ: bình giữ nhiệt");
+        });
+        assertThat(diff.left().reviewNote()).isEqualTo("Bổ sung ví dụ");
+        assertThat(diff.sceneNotes()).containsExactly(
+            new com.stemotion.domain.script.dto.ScriptDtos.SceneNote(2, "Thiếu ví dụ"));
+        assertThat(diff.left().submittedAt()).isNotNull().isBefore(diff.right().submittedAt());
+    }
+
+    @Test
+    @DisplayName("adding, removing and moving a scene shows those scenes, not the ones that only shifted")
+    void historyShowsAddedRemovedAndMovedScenes() {
+        String project = threeScenes();
+        returnForChanges(project);
+        saveScenes(project, list -> list.add(0, sceneRequest(null, "Cảnh mới", "Lời mới")));
+        assertThat(lastChange(project).changes()).singleElement().satisfies(change -> {
+            assertThat(change.before()).isNull();
+            assertThat(change.afterNo()).isEqualTo(1);
+            assertThat(change.after().getTitle()).isEqualTo("Cảnh mới");
+        });
+
+        returnForChanges(project);
+        saveScenes(project, list -> list.remove(1));
+        assertThat(lastChange(project).changes()).singleElement().satisfies(change -> {
+            assertThat(change.beforeNo()).isEqualTo(2);
+            assertThat(change.before().getTitle()).isEqualTo("Cảnh 1");
+            assertThat(change.after()).isNull();
+        });
+
+        // Now: Cảnh mới, Cảnh 2, Cảnh 3. The last one goes first.
+        returnForChanges(project);
+        saveScenes(project, list -> list.add(0, list.remove(2)));
+        assertThat(lastChange(project).changes()).singleElement().satisfies(change -> {
+            assertThat(change.moved()).isTrue();
+            assertThat(change.beforeNo()).isEqualTo(3);
+            assertThat(change.afterNo()).isEqualTo(1);
+            assertThat(change.after().getTitle()).isEqualTo("Cảnh 3");
+        });
+    }
+
+    private void returnForChanges(String project) {
+        tx.executeWithoutResult(s -> scripts.submitForReview(project, writer.getId()));
+        tx.executeWithoutResult(s -> scripts.requestChanges(project, new ReviewDecisionRequest("sửa"), reviewer1.getId()));
+    }
+
+    /** What the history window asks for: the newest version against the one before it. */
+    private com.stemotion.domain.script.dto.ScriptDtos.VersionDiffResponse lastChange(String project) {
+        return tx.execute(s -> {
+            var history = scripts.findVersions(project);
+            return scripts.diffVersions(project, history.get(1).id(), history.get(0).id());
+        });
+    }
+
+    private String threeScenes() {
+        String project = draftScript();
+        saveScenes(project, list -> {
+            list.clear();
+            for (int i = 1; i <= 3; i++) list.add(sceneRequest("local-" + i, "Cảnh " + i, "Lời " + i));
+        });
+        return project;
+    }
+
+    /** Loads the draft, edits it and sends the whole scene list back, as the Writer studio does. */
+    private void saveScenes(String project, java.util.function.Consumer<List<com.stemotion.domain.script.dto.SceneDtos.SceneRequest>> edit) {
+        tx.executeWithoutResult(s -> {
+            List<com.stemotion.domain.script.dto.SceneDtos.SceneRequest> list = new ArrayList<>();
+            for (var scene : scripts.findById(project).scenes()) {
+                var request = sceneRequest(scene.getId(), scene.getTitle(), scene.getNarration());
+                request.setDurationInFrames(scene.getDurationInFrames());
+                scene.getFlattenedProps().forEach(request::putProp);
+                list.add(request);
+            }
+            edit.accept(list);
+            scripts.updateDraft(project, new com.stemotion.domain.script.dto.ScriptDtos.UpdateScriptRequest(
+                null, null, null, null, null, list, null));
+        });
+    }
+
+    private static com.stemotion.domain.script.dto.SceneDtos.SceneRequest sceneRequest(String id, String title, String narration) {
+        var request = new com.stemotion.domain.script.dto.SceneDtos.SceneRequest();
+        request.setId(id == null ? "local-new" : id);
+        request.setType(SceneType.TITLE_HERO);
+        request.setTitle(title);
+        request.setNarration(narration);
+        request.setDurationInFrames(90);
+        request.putProp("subtitle", "Phụ đề");
+        request.putProp("subject", "Physics");
+        request.putProp("gradeLevel", "Lớp 8");
+        request.putProp("badgeText", "Nhiệt học");
+        return request;
+    }
+
+    private List<String> sceneIds(String project) {
+        return jdbc.queryForList("select s.id from scenes s join script_versions v on v.id=s.version_id "
+            + "where v.project_id=? and v.is_current order by s.order_no", String.class, project);
+    }
+
     private String currentScene(String project) {
         return jdbc.queryForObject("select s.id from scenes s join script_versions v on v.id=s.version_id "
             + "where v.project_id=? and v.is_current order by s.order_no limit 1", String.class, project);
