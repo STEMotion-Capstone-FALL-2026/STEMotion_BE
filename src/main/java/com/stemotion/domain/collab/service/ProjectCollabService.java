@@ -41,8 +41,9 @@ import java.util.stream.Collectors;
 
 /**
  * Project proposals (UC-29), join requests and revocation (UC-30) for projects that use project
- * roles. Decisions D08/D09, D12 to D15: a Writer who is a Leader approves their own proposal, but
- * not their own request to join (an Admin decides it); the first decision wins; a revoked member keeps the history and may ask again;
+ * roles. Decisions D08/D09, D12 to D15: a Leader decides who joins, so a Writer who is a Leader
+ * approves their own proposal and joins a project of their workspace without waiting for anybody
+ * (nobody still approves content they worked on, ReviewIndependenceGuard); the first decision wins; a revoked member keeps the history and may ask again;
  * an Admin may override any decision, written to the audit log.
  */
 @Service
@@ -145,6 +146,7 @@ public class ProjectCollabService {
         WorkspaceRole workspaceRole = requireWorkspaceRole(workspaceId, userId, role);
         requireSameRoleAsBefore(projectId, userId, workspaceRole);
         ProjectJoinRequest saved = joins.save(ProjectJoinRequest.builder().projectId(projectId).userId(userId).role(workspaceRole).build());
+        if (access.leads(workspaceId, userId)) return admit(saved, project, userId);
         return JoinRequestResponse.of(saved, project.getTitle(), names(List.of(userId)).get(userId));
     }
 
@@ -164,13 +166,12 @@ public class ProjectCollabService {
         ProjectJoinRequest request = joins.lockById(requestId).orElseThrow(() -> ApiException.notFound("JoinRequest", requestId));
         ClipProject project = project(request.getProjectId());
         access.requireLeaderOrAdmin(project.getWorkspace().getId(), userId);
-        // D12: a Leader's own request to join is decided by someone else; with one Leader per
-        // workspace that is an Admin.
-        if (request.getUserId().equals(userId) && !access.isAdmin(userId)) {
-            throw ApiException.forbidden("Your own request to join is decided by an Admin, not by yourself");
-        }
         requirePending(request);
         scripts.requireWritableWorkspace(project);
+        return admit(request, project, userId);
+    }
+
+    private JoinRequestResponse admit(ProjectJoinRequest request, ClipProject project, String userId) {
         // A request filed before BR-NEW-A may name another role than the workspace seat.
         requireWorkspaceRole(project.getWorkspace().getId(), request.getUserId(), request.getRole());
         requireSameRoleAsBefore(request.getProjectId(), request.getUserId(), request.getRole());
@@ -184,7 +185,7 @@ public class ProjectCollabService {
         request.setStatus(JoinRequestStatus.APPROVED);
         request.setDecidedBy(userId);
         request.setDecidedAt(LocalDateTime.now());
-        auditOverride("join-approve", project.getWorkspace().getId(), requestId, userId);
+        auditOverride("join-approve", project.getWorkspace().getId(), request.getId(), userId);
         return JoinRequestResponse.of(joins.save(request), project.getTitle(), names(List.of(request.getUserId())).get(request.getUserId()));
     }
 

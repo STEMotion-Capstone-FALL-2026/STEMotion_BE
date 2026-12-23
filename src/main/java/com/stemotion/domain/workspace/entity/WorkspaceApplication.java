@@ -12,8 +12,8 @@ import java.util.List;
 
 /**
  * An organisation's application for a workspace (V34). Sending one grants nothing: an administrator
- * approves it (its Gmail addresses go on the login whitelist) or refuses it, and later creates the
- * workspace from it.
+ * approves it, which opens the workspace (WORKSPACE_CREATED), or refuses it. APPROVED marks an
+ * application accepted before approving opened the workspace; approving it again opens it.
  */
 @Entity
 @Table(name = "workspace_applications")

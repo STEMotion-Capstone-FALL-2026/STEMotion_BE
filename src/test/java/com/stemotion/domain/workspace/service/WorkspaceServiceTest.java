@@ -159,7 +159,7 @@ class WorkspaceServiceTest {
 
     /** BR-NEW-A (replaces the old "a leader assigns roles", TC-120): nobody changes a role. */
     @Test
-    void nobodyChangesARoleAndALeaderCannotChangeStatusOrLeadership() {
+    void nobodyChangesARoleAndOnlyTheLeaderChangesStatusOrLeadership() {
         coveredTeam(true);
         assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
             new UpdateMemberRequest(WorkspaceRole.PRODUCER, null, null), "leader-id"))
@@ -173,14 +173,18 @@ class WorkspaceServiceTest {
             new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.ACTIVE, false), "leader-id");
         assertThat(same.role()).isEqualTo(WorkspaceRole.WRITER);
 
-        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
-            new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "leader-id"))
-            .isInstanceOf(ApiException.class).hasMessageContaining("system administrator");
-        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
-            new UpdateMemberRequest(null, null, true), "leader-id"))
-            .isInstanceOf(ApiException.class).hasMessageContaining("system administrator");
+        // Neither an ordinary member nor an administrator manages the members of a group that has a Leader.
+        for (String actor : List.of("reviewer-id", "admin-id")) {
+            assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
+                new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), actor))
+                .isInstanceOf(ApiException.class).extracting("code").isEqualTo("LEADER_MANAGES_MEMBERS");
+            assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
+                new UpdateMemberRequest(null, null, true), actor))
+                .isInstanceOf(ApiException.class).extracting("code").isEqualTo("LEADER_MANAGES_MEMBERS");
+        }
+        verify(members, times(1)).save(any());   // only the unchanged member sent back above
 
-        var deactivated = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "admin-id");
+        var deactivated = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "leader-id");
         assertThat(deactivated.status()).isEqualTo(MemberStatus.INACTIVE);
     }
 
@@ -190,7 +194,7 @@ class WorkspaceServiceTest {
         assertThatThrownBy(() -> service.removeMember("ws-1", "s-reviewer"))
             .isInstanceOf(ApiException.class).hasMessageContaining("without an active [REVIEWER]");
         assertThatThrownBy(() -> service.updateMember("ws-1", "s-producer",
-            new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "admin-id"))
+            new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "leader-id"))
             .isInstanceOf(ApiException.class).hasMessageContaining("[PRODUCER]");
         verify(members, never()).delete(any());
         verify(members, never()).save(any());
@@ -207,22 +211,25 @@ class WorkspaceServiceTest {
         WorkspaceMember first = seatOf("s-first", leader, WorkspaceRole.WRITER, true);
         WorkspaceMember second = seatOf("s-second", teacher, WorkspaceRole.WRITER, false);
         when(members.findWithUserByWorkspaceId("ws-1")).thenReturn(List.of(first, second));
-        var res = service.updateMember("ws-1", "s-second", new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "admin-id");
+        var res = service.updateMember("ws-1", "s-second", new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "leader-id");
         assertThat(res.status()).isEqualTo(MemberStatus.INACTIVE);
         assertThat(res.role()).isEqualTo(WorkspaceRole.WRITER);
     }
 
     @Test
-    void anAdministratorStillChangesStatusAndLeadershipWithTheRoleSentBack() {
+    void theLeaderHandsOverAndTheNewLeaderManagesWithTheRoleSentBack() {
         List<WorkspaceMember> team = coveredTeam(true);
-        var leaderNow = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.WRITER, null, true), "admin-id");
+        var leaderNow = service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(WorkspaceRole.WRITER, null, true), "leader-id");
         assertThat(leaderNow.isLeader()).isTrue();
         assertThat(leaderNow.role()).isEqualTo(WorkspaceRole.WRITER);
         // The former Leader is no longer one: the designation moved (one Leader per workspace).
         assertThat(team.get(0).isLeader()).isFalse();
 
-        // The former Leader, now an ordinary member, can be switched off.
-        var inactive = service.updateMember("ws-1", "s-leader", new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.INACTIVE, false), "admin-id");
+        // The former Leader manages nobody any more; the new one can switch them off.
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-reviewer",
+            new UpdateMemberRequest(null, null, true), "leader-id"))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("LEADER_MANAGES_MEMBERS");
+        var inactive = service.updateMember("ws-1", "s-leader", new UpdateMemberRequest(WorkspaceRole.WRITER, MemberStatus.INACTIVE, false), "teacher-id");
         assertThat(inactive.status()).isEqualTo(MemberStatus.INACTIVE);
         assertThat(inactive.role()).isEqualTo(WorkspaceRole.WRITER);
     }
@@ -231,20 +238,41 @@ class WorkspaceServiceTest {
     @Test
     void appointingALeaderTransfersTheDesignationAndNeverLeavesTwo() {
         List<WorkspaceMember> team = coveredTeam(true);
-        service.updateMember("ws-1", "s-reviewer", new UpdateMemberRequest(null, null, true), "admin-id");
+        service.updateMember("ws-1", "s-reviewer", new UpdateMemberRequest(null, null, true), "leader-id");
         assertThat(team).filteredOn(WorkspaceMember::isLeader).extracting(WorkspaceMember::getId).containsExactly("s-reviewer");
 
         // The client may still send the old "demote the previous Leader" call: it is now a no-op.
-        var former = service.updateMember("ws-1", "s-leader", new UpdateMemberRequest(null, null, false), "admin-id");
+        var former = service.updateMember("ws-1", "s-leader", new UpdateMemberRequest(null, null, false), "reviewer-id");
         assertThat(former.isLeader()).isFalse();
         assertThat(team).filteredOn(WorkspaceMember::isLeader).hasSize(1);
+    }
+
+    /** The administrator's only power over seats: a workspace whose Leader cannot act gets a new one. */
+    @Test
+    void anAdministratorAppointsALeaderOnlyWhenNoneCanAct() {
+        List<WorkspaceMember> team = coveredTeam(true);
+        leader.setStatus(User.UserStatus.INACTIVE);   // the account was locked
+        // Still nothing else: no switching off, not even together with the appointment.
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
+            new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), "admin-id"))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("LEADER_MANAGES_MEMBERS");
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher",
+            new UpdateMemberRequest(null, null, true), "reviewer-id"))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("LEADER_MANAGES_MEMBERS");
+
+        service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(null, null, true), "admin-id");
+        assertThat(team).filteredOn(WorkspaceMember::isLeader).extracting(WorkspaceMember::getId).containsExactly("s-teacher");
+        // Now there is a Leader, and the administrator steps back.
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-reviewer",
+            new UpdateMemberRequest(null, null, true), "admin-id"))
+            .isInstanceOf(ApiException.class).extracting("code").isEqualTo("LEADER_MANAGES_MEMBERS");
     }
 
     @Test
     void anInactiveMemberCannotBeAppointedLeader() {
         List<WorkspaceMember> team = coveredTeam(true);
         team.get(3).setStatus(MemberStatus.INACTIVE);
-        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(null, null, true), "admin-id"))
+        assertThatThrownBy(() -> service.updateMember("ws-1", "s-teacher", new UpdateMemberRequest(null, null, true), "leader-id"))
             .isInstanceOf(ApiException.class).hasMessageContaining("Only an active member can be the Leader");
         assertThat(team.get(0).isLeader()).isTrue();
     }
@@ -340,22 +368,13 @@ class WorkspaceServiceTest {
         leaderSeat.setId("leader-seat-id");
 
         when(members.findById("leader-seat-id")).thenReturn(Optional.of(leaderSeat));
+        when(members.findWithUserByWorkspaceId("ws-1")).thenReturn(List.of(leaderSeat));
         when(members.countByWorkspaceIdAndIsLeaderTrueAndStatus("ws-1", MemberStatus.ACTIVE)).thenReturn(1L);
 
         var req = new UpdateMemberRequest(null, null, false);
-        assertThatThrownBy(() -> service.updateMember("ws-1", "leader-seat-id", req, "admin-id"))
+        assertThatThrownBy(() -> service.updateMember("ws-1", "leader-seat-id", req, "leader-id"))
             .isInstanceOf(ApiException.class)
             .hasMessageContaining("last active leader");
-    }
-
-    @Test
-    void findCandidatesReturnsOnlyActiveUsersNotInWorkspace() {
-        when(users.findCandidatesForWorkspace("ws-1")).thenReturn(List.of(teacher));
-
-        var candidates = service.findCandidates("ws-1");
-        assertThat(candidates).hasSize(1);
-        assertThat(candidates.get(0).id()).isEqualTo("teacher-id");
-        assertThat(candidates.get(0).email()).isEqualTo("teacher@test.invalid");
     }
 
     @Test

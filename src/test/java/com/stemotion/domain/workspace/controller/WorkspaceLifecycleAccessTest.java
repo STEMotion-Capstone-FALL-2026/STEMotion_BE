@@ -35,6 +35,7 @@ class WorkspaceLifecycleAccessTest {
     @MockBean com.stemotion.core.security.AuthRateLimiter authRateLimiter;
     @Autowired MockMvc mvc;
     @MockBean WorkspaceService workspaces;
+    @MockBean com.stemotion.domain.workspace.service.WorkspaceMembershipService membership;
     @MockBean JwtService jwt;
     @MockBean CustomUserDetailsService details;
     @MockBean ResourceAccessInterceptor resources;

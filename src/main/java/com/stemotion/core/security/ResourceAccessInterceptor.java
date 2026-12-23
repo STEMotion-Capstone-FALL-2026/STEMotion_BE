@@ -74,7 +74,7 @@ public class ResourceAccessInterceptor implements HandlerInterceptor {
         if (path.startsWith("/api/v1/workspaces/")) {
             String workspace = variables.getOrDefault("workspaceId", variables.get("id"));
             if (workspace != null) {
-                boolean isManageMembers = path.contains("/candidates") || (write && path.contains("/members"));
+                boolean isManageMembers = write && path.contains("/members");
                 // Writes whose controller names the role itself need membership only here: creating a
                 // script (WRITER) and the workspace YouTube channel (PRODUCER or Admin, RF-08).
                 // Proposing a project (WRITER, UC-29) is checked by the collaboration service.

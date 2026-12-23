@@ -21,7 +21,7 @@ import lombok.Setter;
 /**
  * Links an active user to a workspace with the role they play inside it.
  *
- * <p>Members are provisioned directly by administrators or workspace leaders.
+ * <p>The workspace's Leader adds members (see WorkspaceMembershipService); an administrator does not.
  * A member can optionally be designated as a workspace leader ({@code isLeader}).
  */
 @Entity

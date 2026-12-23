@@ -197,7 +197,7 @@ class PostgresConcurrencyTest {
     }
 
     @Test
-    @DisplayName("two admins removing the only two reviewers at once: one succeeds, a reviewer always remains")
+    @DisplayName("removing the only two reviewers at once: one succeeds, a reviewer always remains")
     void concurrentRemovalsKeepTheLastReviewer() throws Exception {
         Workspace workspace = workspaces.save(Workspace.builder().name("Race " + UUID.randomUUID())
             .createdBy(user("admin", SystemRole.ADMIN)).build());
@@ -220,18 +220,19 @@ class PostgresConcurrencyTest {
     @Test
     @DisplayName("deactivating both reviewers at once never leaves zero reviewers (roles are fixed, BR-NEW-A)")
     void concurrentDeactivationsKeepCoverage() throws Exception {
-        User admin = user("admin", SystemRole.ADMIN);
-        Workspace workspace = workspaces.save(Workspace.builder().name("Race " + UUID.randomUUID()).createdBy(admin).build());
-        seat(workspace, user("writer", WorkspaceRole.WRITER), WorkspaceRole.WRITER, true);
+        User leader = user("writer", WorkspaceRole.WRITER);
+        Workspace workspace = workspaces.save(Workspace.builder().name("Race " + UUID.randomUUID())
+            .createdBy(user("admin", SystemRole.ADMIN)).build());
+        seat(workspace, leader, WorkspaceRole.WRITER, true);
         seat(workspace, user("producer", WorkspaceRole.PRODUCER), WorkspaceRole.PRODUCER, false);
         WorkspaceMember first = seat(workspace, user("reviewer1", WorkspaceRole.REVIEWER), WorkspaceRole.REVIEWER, false);
         WorkspaceMember second = seat(workspace, user("reviewer2", WorkspaceRole.REVIEWER), WorkspaceRole.REVIEWER, false);
 
         List<Throwable> outcomes = race(
             () -> workspaceService.updateMember(workspace.getId(), first.getId(),
-                new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), admin.getId()),
+                new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), leader.getId()),
             () -> workspaceService.updateMember(workspace.getId(), second.getId(),
-                new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), admin.getId()));
+                new UpdateMemberRequest(null, MemberStatus.INACTIVE, null), leader.getId()));
 
         assertThat(outcomes).filteredOn(t -> t == null).hasSize(1);
         assertThat(jdbc.queryForObject("select count(*) from workspace_members where workspace_id = ? and role = 'REVIEWER' "

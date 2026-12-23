@@ -12,7 +12,6 @@ import com.stemotion.domain.project.repository.ClipProjectRepository;
 import com.stemotion.core.enums.StemEnums.WorkspaceStatus;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.AddMemberRequest;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.ChangeWorkspaceStatusRequest;
-import com.stemotion.domain.workspace.dto.WorkspaceDtos.CandidateUserResponse;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.MemberResponse;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.UpdateMemberRequest;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceRequest;
@@ -30,9 +29,10 @@ import java.util.List;
 /**
  * Subject departments ("tổ bộ môn") and their memberships.
  *
- * <p>Master update plan M10/M11/M15: an administrator creates a workspace with at least three
- * people covering WRITER, REVIEWER and PRODUCER, and is the only one who adds or removes members,
- * changes a member's status or appoints a leader. A member's role is fixed from the moment they join
+ * <p>A workspace starts from an approved application, or from an administrator's form, with at least
+ * three people covering WRITER, REVIEWER and PRODUCER. From then on its Leader manages the members:
+ * adds and removes them, switches them off, hands over the designation. An administrator only appoints
+ * a Leader when the workspace has none who can act. A member's role is fixed from the moment they join
  * until they leave (BR-NEW-A): nobody, leader or administrator, changes it, so no one can move from
  * writing a piece of content to deciding on it. No change may leave a covered production role
  * without an active member. A workspace has exactly one Leader: appointing another member transfers
@@ -329,24 +329,61 @@ public class WorkspaceService {
             .toList();
     }
 
-    @Transactional(readOnly = true)
-    public List<CandidateUserResponse> findCandidates(String workspaceId) {
-        getOrThrow(workspaceId);
-        return userRepository.findCandidatesForWorkspace(workspaceId)
-            .stream()
-            .map(CandidateUserResponse::from)
-            .toList();
+    /** The workspace row, locked, for a change of its seats; refused once it is ARCHIVED. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public Workspace lockForSeats(String workspaceId) {
+        Workspace workspace = lockOrThrow(workspaceId);
+        requireNotArchived(workspace);
+        return workspace;
     }
 
     /**
-     * Administrators only (controller). Removing and adding someone again is how an administrator
-     * corrects a role given by mistake, but only before that person has acted in the workspace:
+     * Opens the workspace of an approved application, with nobody seated yet: the caller seats its
+     * people in the same transaction, those without an account when they first sign in.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public Workspace open(String name, String department, String adminId) {
+        User creator = userRepository.findById(adminId).orElseThrow(() -> ApiException.notFound("User", adminId));
+        Workspace workspace = workspaceRepository.saveAndFlush(Workspace.builder()
+            .name(name).department(department).createdBy(creator).build());
+        if (stem != null) stem.onWorkspaceCreated(workspace.getId());
+        return workspace;
+    }
+
+    /**
+     * Gives a person the seat kept for them. False when it cannot be given now (ARCHIVED workspace,
+     * or they acted there in another role, BR-NEW-A); it never throws, because it runs inside their
+     * sign-in. They lead only if the workspace has no Leader who can act by then.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public boolean seatWaiting(String workspaceId, User user, WorkspaceRole role, boolean leader) {
+        Workspace workspace = workspaceRepository.lockById(workspaceId).orElse(null);
+        if (workspace == null || workspace.getStatus() == WorkspaceStatus.ARCHIVED) return false;
+        if (memberRepository.existsByWorkspaceIdAndUserId(workspaceId, user.getId())) return true;
+        if (!roleHistoryAllows(memberRepository.findActivityRoles(user.getId(), workspaceId), role)) return false;
+        boolean leads = leader && workingLeader(workspaceId).isEmpty();
+        WorkspaceMember member = memberRepository.save(WorkspaceMember.builder()
+            .workspace(workspace).user(user).role(role).isLeader(leads).status(MemberStatus.ACTIVE).build());
+        if (leads) demoteOtherLeaders(workspaceId, member.getId());
+        return true;
+    }
+
+    /** The Leader who can act: seat ACTIVE and account not locked. */
+    private java.util.Optional<WorkspaceMember> workingLeader(String workspaceId) {
+        return memberRepository.findWithUserByWorkspaceId(workspaceId).stream()
+            .filter(seat -> seat.isLeader() && seat.getStatus() == MemberStatus.ACTIVE
+                && seat.getUser().getStatus() == User.UserStatus.ACTIVE)
+            .findFirst();
+    }
+
+    /**
+     * Seats an existing account. Removing and adding someone again is how a role given by mistake is
+     * corrected, but only before that person has acted in the workspace:
      * once they have, they come back with the role they acted with or not at all (BR-NEW-A).
      */
     @Transactional
     public MemberResponse addMember(String workspaceId, AddMemberRequest request) {
-        Workspace workspace = lockOrThrow(workspaceId);
-        requireNotArchived(workspace);
+        Workspace workspace = lockForSeats(workspaceId);
         WorkspaceRole memberRole = productionRole(request.role());
         User user = activeUser(request.userId());
 
@@ -369,7 +406,8 @@ public class WorkspaceService {
     }
 
     /**
-     * Status and the leader designation, administrators only (M15). The role is fixed (BR-NEW-A):
+     * Status and the Leader designation: the workspace's Leader; an administrator may only appoint a
+     * Leader, and only when the workspace has none who can act. The role is fixed (BR-NEW-A):
      * sending a different one is refused for everybody with 409 ROLE_LOCKED. Fields sent unchanged
      * are not a change, so a client may send the whole member back.
      */
@@ -385,9 +423,8 @@ public class WorkspaceService {
         }
         boolean statusChange = request.status() != null && request.status() != member.getStatus();
         boolean leaderChange = request.leader() != null && request.leader() != member.isLeader();
-        if ((statusChange || leaderChange) && !isAdmin(actorId)) {
-            throw ApiException.forbidden("Only a system administrator can change a member's status or leader "
-                + "designation");
+        if (statusChange || leaderChange) {
+            requireMayManage(workspaceId, actorId, !statusChange && Boolean.TRUE.equals(request.leader()));
         }
         WorkspaceRole newRole = member.getRole();
         MemberStatus newStatus = request.status() != null ? request.status() : member.getStatus();
@@ -422,6 +459,14 @@ public class WorkspaceService {
         return MemberResponse.from(saved);
     }
 
+    private void requireMayManage(String workspaceId, String actorId, boolean onlyAppointsLeader) {
+        java.util.Optional<WorkspaceMember> leader = workingLeader(workspaceId);
+        if (leader.filter(seat -> seat.getUser().getId().equals(actorId)).isPresent()) return;
+        if (onlyAppointsLeader && leader.isEmpty() && isAdmin(actorId)) return;
+        throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "LEADER_MANAGES_MEMBERS",
+            "Trưởng nhóm quản lý thành viên của tổ. Quản trị viên chỉ chỉ định trưởng nhóm khi tổ không còn trưởng nhóm hoạt động.");
+    }
+
     /** Takes the Leader designation from every other member, so the workspace keeps exactly one. */
     private void demoteOtherLeaders(String workspaceId, String keptMemberId) {
         for (WorkspaceMember other : memberRepository.findWithUserByWorkspaceId(workspaceId)) {
@@ -432,7 +477,7 @@ public class WorkspaceService {
         }
     }
 
-    /** Administrators only (controller). */
+    /** The workspace's Leader only (controller). */
     @Transactional
     public void removeMember(String workspaceId, String memberId) {
         requireNotArchived(lockOrThrow(workspaceId));
@@ -457,11 +502,10 @@ public class WorkspaceService {
      * workspace. Activity that names no role cannot show the role is the same, so it also refuses.
      */
     private void requireRoleHistoryKept(String workspaceId, User user, WorkspaceRole role) {
-        java.util.Set<String> acted = new java.util.TreeSet<>(memberRepository.findActivityRoles(user.getId(), workspaceId));
-        if (acted.isEmpty()) return;
+        List<String> acted = memberRepository.findActivityRoles(user.getId(), workspaceId);
+        if (roleHistoryAllows(acted, role)) return;
         java.util.Set<String> known = new java.util.TreeSet<>(acted);
         known.remove("UNKNOWN");
-        if (!known.isEmpty() && known.equals(java.util.Set.of(role.name()))) return;
         java.util.Map<String, Object> details = new java.util.LinkedHashMap<>();
         details.put("userId", user.getId());
         details.put("requestedRole", role.name());
@@ -473,6 +517,12 @@ public class WorkspaceService {
                 : user.getFullName() + " already acted in this workspace as " + known
                     + "; they can only be added back with that role",
             details);
+    }
+
+    private static boolean roleHistoryAllows(List<String> acted, WorkspaceRole role) {
+        java.util.Set<String> known = new java.util.HashSet<>(acted);
+        known.remove("UNKNOWN");
+        return acted.isEmpty() || known.equals(java.util.Set.of(role.name()));
     }
 
     private Workspace lockOrThrow(String id) {

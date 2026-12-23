@@ -206,14 +206,15 @@ class CollabPostgresTest {
     }
 
     @Test
-    @DisplayName("D12: a Leader's own request to join a project is decided by an Admin, never by themselves")
-    void leaderCannotApproveOwnJoinRequest() {
+    @DisplayName("D12: the Leader joins a project of the workspace at once, with the workspace role only; nobody waits for an Admin")
+    void aLeaderJoinsAProjectWithoutAnAdministrator() {
         String projectId = approvedProject(writer2);
+        assertCode(() -> collab.requestJoin(projectId, WorkspaceRole.REVIEWER, leaderWriter.getId()), 409, "ROLE_LOCKED");
         var own = collab.requestJoin(projectId, null, leaderWriter.getId());
-        assertCode(() -> collab.approveJoin(own.id(), leaderWriter.getId()), 403, null);
-        assertThat(access.hasProjectRole(projectId, leaderWriter.getId(), "WRITER")).isFalse();
-        assertThat(collab.approveJoin(own.id(), admin.getId()).status()).isEqualTo("APPROVED");
+        assertThat(own.status()).isEqualTo("APPROVED");
         assertThat(access.hasProjectRole(projectId, leaderWriter.getId(), "WRITER")).isTrue();
+        assertThat(access.hasProjectRole(projectId, leaderWriter.getId(), "REVIEWER")).isFalse();
+        assertCode(() -> collab.requestJoin(projectId, null, leaderWriter.getId()), 409, "ALREADY_PROJECT_MEMBER");
     }
 
     @Test

@@ -1,7 +1,8 @@
 package com.stemotion.domain.workspace.controller;
 
-import com.stemotion.domain.workspace.dto.WorkspaceDtos.AddMemberRequest;
-import com.stemotion.domain.workspace.dto.WorkspaceDtos.CandidateUserResponse;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.AddMemberByLoginRequest;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.AddMemberResult;
+import com.stemotion.domain.workspace.dto.WorkspaceDtos.PendingMemberResponse;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.MemberResponse;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.UpdateMemberRequest;
 import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceRequest;
@@ -35,6 +36,7 @@ import java.util.List;
 public class WorkspaceController {
 
     private final WorkspaceService workspaceService;
+    private final com.stemotion.domain.workspace.service.WorkspaceMembershipService membership;
 
     @GetMapping
     @Operation(summary = "Workspaces the user can open: all of them for an administrator, memberships otherwise")
@@ -94,25 +96,40 @@ public class WorkspaceController {
         return ResponseEntity.ok(workspaceService.findMembers(id));
     }
 
-    @GetMapping("/{id}/candidates")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "List active users eligible to be added to this workspace")
-    public ResponseEntity<List<CandidateUserResponse>> candidates(@PathVariable String id) {
-        return ResponseEntity.ok(workspaceService.findCandidates(id));
+    /*
+     * Members are the Leader's to manage (defense round 2): an administrator approves organisations
+     * and locks accounts or workspaces, but does not add or remove anyone in a workspace.
+     */
+    @PostMapping("/{id}/members")
+    @PreAuthorize("@workspaceAccess.leads(#id, authentication.name)")
+    @Operation(summary = "Leader adds a person by Gmail or account name: seated at once if they have an account, "
+        + "otherwise allowed to sign in and seated at their first Google sign-in")
+    public ResponseEntity<AddMemberResult> addMember(
+        @PathVariable String id,
+        @Valid @RequestBody AddMemberByLoginRequest request,
+        @AuthenticationPrincipal UserDetails principal
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(membership.add(id, request, principal.getUsername()));
     }
 
-    @PostMapping("/{id}/members")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Administrator assigns an existing user to this workspace")
-    public ResponseEntity<MemberResponse> addMember(
-        @PathVariable String id,
-        @Valid @RequestBody AddMemberRequest request
-    ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(workspaceService.addMember(id, request));
+    @GetMapping("/{id}/members/pending")
+    @PreAuthorize("@workspaceAccess.isLeader(#id, authentication.name)")
+    @Operation(summary = "People added by Gmail who have not signed in yet (Leader, or an administrator)")
+    public ResponseEntity<List<PendingMemberResponse>> pendingMembers(@PathVariable String id) {
+        return ResponseEntity.ok(membership.waitingFor(id));
+    }
+
+    @DeleteMapping("/{id}/members/pending/{pendingId}")
+    @PreAuthorize("@workspaceAccess.leads(#id, authentication.name)")
+    @Operation(summary = "Leader cancels a seat that is waiting for a first sign-in")
+    public ResponseEntity<Void> cancelPendingMember(@PathVariable String id, @PathVariable String pendingId,
+                                                    @AuthenticationPrincipal UserDetails principal) {
+        membership.cancelWaiting(id, pendingId, principal.getUsername());
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/members/{memberId}")
-    @Operation(summary = "Administrator changes a member's status or appoints the Leader (one per workspace: appointing transfers it); the role is fixed when the member joins (409 ROLE_LOCKED if a different role is sent)")
+    @Operation(summary = "Leader changes a member's status or hands over the Leader designation (one per workspace: appointing transfers it); an administrator only appoints a Leader when the workspace has none who can act; the role is fixed when the member joins (409 ROLE_LOCKED if a different role is sent)")
     public ResponseEntity<MemberResponse> updateMember(
         @PathVariable String id,
         @PathVariable String memberId,
@@ -123,8 +140,8 @@ public class WorkspaceController {
     }
 
     @DeleteMapping("/{id}/members/{memberId}")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Administrator removes a member from this workspace")
+    @PreAuthorize("@workspaceAccess.leads(#id, authentication.name)")
+    @Operation(summary = "Leader removes a member from this workspace")
     public ResponseEntity<Void> removeMember(@PathVariable String id, @PathVariable String memberId) {
         workspaceService.removeMember(id, memberId);
         return ResponseEntity.noContent().build();

@@ -29,8 +29,9 @@ class GoogleAuthPolicyTest {
     private final GoogleTokenVerifier verifier=mock(GoogleTokenVerifier.class);
     private final PasswordEncoder passwords=mock(PasswordEncoder.class);
     private final JwtService jwt=mock(JwtService.class);
+    private final com.stemotion.domain.workspace.service.WorkspaceMembershipService membership=mock(com.stemotion.domain.workspace.service.WorkspaceMembershipService.class);
     private final AuthService auth=new AuthService(users,passwords,jwt,verifier);
-    private final GoogleAuthService service=new GoogleAuthService(whitelist,identities,challenges,users,verifier,auth,passwords);
+    private final GoogleAuthService service=new GoogleAuthService(whitelist,identities,challenges,users,verifier,auth,passwords,membership);
     private GoogleChallenge challenge;
     private final Credential credential=new Credential("token","challenge","secret");
     @BeforeEach void prepare() throws Exception {
@@ -50,6 +51,7 @@ class GoogleAuthPolicyTest {
             e->assertThat(e.getCode()).isEqualTo("ACCOUNT_NOT_IN_SYSTEM"));
         verify(users,never()).saveAndFlush(any());verify(identities,never()).saveAndFlush(any());
         assertThat(challenge.getConsumedAt()).isNull();
+        verifyNoInteractions(membership);
     }
     @Test void approvedGoogleOnlyUserHasNoPasswordOrForcedPasswordChange() {
         approve();
@@ -60,6 +62,8 @@ class GoogleAuthPolicyTest {
         assertThat(response.session().requiresPasswordChange()).isFalse();
         assertThat(response.user().systemRole()).isEqualTo(SystemRole.USER);
         assertThat(challenge.getConsumedAt()).isNotNull();
+        // The seats a Leader kept for this Gmail are taken in the same transaction.
+        verify(membership).seatOnSignIn(argThat(u->"google-user".equals(u.getId())),eq("fixture@gmail.com"));
     }
     @Test void consumedOrWrongPurposeChallengeCannotMutateAccounts() {
         challenge.setConsumedAt(LocalDateTime.now());
