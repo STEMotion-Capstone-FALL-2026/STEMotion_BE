@@ -75,7 +75,9 @@ class VideoMetadataServiceTest {
         assertThat(meta.width()).isEqualTo(1920);
         assertThat(meta.height()).isEqualTo(1080);
         assertThat(meta.fps()).isEqualTo(30);
+        assertThat(meta.fileName()).isEqualTo("Định luật Ohm.mp4");
         assertThat(meta.fileSizeBytes()).isEqualTo(19_293_798L);
+        assertThat(clip.getFileSizeBytes()).as("kept for when the worker is off").isEqualTo(19_293_798L);
         assertThat(meta.renderedAt()).isEqualTo(finished);
         assertThat(meta.renderSeconds()).isEqualTo(240);
         assertThat(meta.renderAttempt()).isEqualTo(2);
@@ -86,6 +88,28 @@ class VideoMetadataServiceTest {
         assertThat(meta.youtubeUrl()).isEqualTo("https://www.youtube.com/watch?v=abc");
         assertThat(meta.youtubePublishedAt()).isEqualTo(finished.plusMinutes(1));
         assertThat(meta.libraryPublishedAt()).isNull();
+    }
+
+    @Test
+    void what_the_worker_measured_wins_over_what_was_asked_for() {
+        var finished = LocalDateTime.of(2026, 12, 23, 9, 0);
+        var current = job("j1", RenderStatus.COMPLETED, VIDEO, finished);
+        when(jobs.findByProjectIdOrderByCreatedAtDesc("p")).thenReturn(List.of(current));
+        when(clips.findByRenderJobId("j1")).thenReturn(Optional.of(Clip.builder().renderJob(current).videoUrl(VIDEO)
+            .fileSizeBytes(5L).width(1280).height(720).fps(25).durationSec(61).build()));
+
+        var meta = service.describe("p");
+
+        assertThat(List.of(meta.width(), meta.height(), meta.fps(), meta.durationSec())).containsExactly(1280, 720, 25, 61);
+        assertThat(meta.fileSizeBytes()).isEqualTo(5L);
+        verifyNoInteractions(sizes);
+    }
+
+    @Test
+    void the_download_name_is_the_title_with_the_extension_of_the_file() {
+        assertThat(ClipFiles.name("Lực: ma sát / 8?", VIDEO)).isEqualTo("Lực ma sát 8.mp4");
+        assertThat(ClipFiles.name(" ", "https://worker.example/videos/x.webm?token=1")).isEqualTo("STEMotion.webm");
+        assertThat(ClipFiles.name("A", "https://worker.example/videos/x")).isEqualTo("A");
     }
 
     @Test

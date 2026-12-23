@@ -19,6 +19,7 @@ import java.util.*;
 public class StemLibraryQuery {
     private final NamedParameterJdbcTemplate db;
     private final ObjectMapper json;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.stemotion.domain.production.service.ClipFiles clipFiles;
     public StemLibraryQuery(org.springframework.jdbc.core.JdbcTemplate jdbc,ObjectMapper json){this.db=new NamedParameterJdbcTemplate(jdbc);this.json=json;}
     public record Filters(StemSubject subject,String grade,String educationLevel,String subjectId,String outcomeId,
                           String usageContext,String contextRole,String channel,String verificationStatus,String q) {
@@ -32,7 +33,7 @@ public class StemLibraryQuery {
     private static final String STATUS="case when s.id is null then 'LEGACY_UNMAPPED' else coalesce(s.payload->>'verificationStatus','UNVERIFIED') end";
     // A frozen edition can supply a level only for this grade. Never infer it from mutable catalogs or a numeric legacy label.
     private static final String LEVEL="(select case when count(distinct e->'data'->>'educationLevel')=1 then min(e->'data'->>'educationLevel') end from jsonb_array_elements(coalesce(s.payload->'editions','[]'::jsonb)) e where e->'data'->>'educationLevel' in ('PRIMARY','LOWER_SECONDARY','UPPER_SECONDARY') and (e->'data'->>'gradeKey')=("+BRIEF+"->>'gradeKey'))";
-    private static final String FROM=" from publications pub join clips clip on clip.id=pub.clip_id join clip_projects p on p.id=pub.project_id join users u on u.id=p.owner_id join workspaces w on w.id=p.workspace_id left join stem_p5_snapshots s on s.publication_id=pub.id and s.stage='PUBLICATION' ";
+    private static final String FROM=" from publications pub join clips clip on clip.id=pub.clip_id left join render_jobs job on job.id=clip.render_job_id join clip_projects p on p.id=pub.project_id join users u on u.id=p.owner_id join workspaces w on w.id=p.workspace_id left join stem_p5_snapshots s on s.publication_id=pub.id and s.stage='PUBLICATION' ";
     private static final String BASE="pub.platform::text='INTERNAL_LIBRARY' and p.video_status::text='PUBLISHED' and pub.withdrawn_at is null and (p.archived is null or p.archived=false)";
     private record Predicate(String sql,Map<String,Object> values){}
     private String key(String value,String field){if(value==null||value.isBlank())return null;if(value.length()>128)throw ApiException.badRequest(field+" exceeds128");return value.trim();}
@@ -65,18 +66,28 @@ public class StemLibraryQuery {
     }
     public LibraryItem findOne(String project){return find(Filters.simple(null,null),null,project).stream().findFirst().orElseThrow(()->ApiException.notFound("Library item",project));}
     private List<LibraryItem> find(Filters filters,PageParams page,String project){
-        var p=predicate(filters);var args=new HashMap<>(p.values());String sql="select pub.id::text publication_id,p.id project_id,s.id snapshot_id,s.payload::text payload,clip.video_url,pub.metadata,pub.published_at,"+TITLE+" title,"+SUBJECT+" subject,"+GRADE+" grade,"+LEVEL+" level,"+STATUS+" verification,"+
+        var p=predicate(filters);var args=new HashMap<>(p.values());String sql="select pub.id::text publication_id,p.id project_id,s.id snapshot_id,s.payload::text payload,clip.video_url,clip.id::text clip_id,clip.file_size_bytes,clip.duration_sec::integer clip_seconds,clip.width,clip.height,coalesce(clip.fps,job.fps)::integer fps,job.resolution::text resolution,pub.metadata,pub.published_at,"+TITLE+" title,"+SUBJECT+" subject,"+GRADE+" grade,"+LEVEL+" level,"+STATUS+" verification,"+
             "case when s.id is null then p.total_duration_seconds else (s.payload#>>'{publicMetadata,totalDurationSeconds}')::integer end duration,"+
             "case when s.id is null then (select count(*) from scenes sc join script_versions sv on sv.id=sc.version_id where sv.project_id=p.id and sv.is_current=true) else (s.payload#>>'{publicMetadata,sceneCount}')::integer end scene_count,"+
             "case when s.id is null then u.full_name else s.payload#>>'{publicMetadata,ownerName}' end owner_name,"+
             "case when s.id is null then w.name else s.payload#>>'{publicMetadata,workspaceName}' end workspace_name"+FROM+" where "+p.sql();
         if(project!=null){sql+=" and p.id=:project";args.put("project",project);}sql+=" order by pub.published_at desc,pub.id desc";
         if(page!=null){sql+=" limit :limit offset :offset";args.put("limit",page.size());args.put("offset",(long)page.page()*page.size());}
-        return db.query(sql,args,(rs,n)->{
+        var unknownSizes=new ArrayList<String>();
+        var items=db.query(sql,args,(rs,n)->{
             JsonNode payload=read(rs.getString("payload"));JsonNode export=read(rs.getString("metadata"));String video=rs.getString("video_url");
             String rawSubject=rs.getString("subject");String embed=export.path("lmsEmbedCode").asText(null);
-            return new LibraryItem(rs.getString("project_id"),rs.getString("title"),rawSubject==null?null:StemSubject.valueOf(rawSubject),rs.getString("grade"),(Integer)rs.getObject("duration"),rs.getInt("scene_count"),rs.getString("owner_name"),rs.getString("workspace_name"),video,embed==null?com.stemotion.domain.production.service.VideoEmbed.build(video):embed,export.path("youtubeUrl").asText(null),rs.getTimestamp("published_at").toLocalDateTime(),rs.getString("verification"),rs.getString("snapshot_id"),card(payload,rs.getString("publication_id"),rs.getString("snapshot_id"),rs.getString("level")));
+            return new LibraryItem(rs.getString("project_id"),rs.getString("title"),rawSubject==null?null:StemSubject.valueOf(rawSubject),rs.getString("grade"),(Integer)rs.getObject("duration"),rs.getInt("scene_count"),rs.getString("owner_name"),rs.getString("workspace_name"),video,embed==null?com.stemotion.domain.production.service.VideoEmbed.build(video):embed,export.path("youtubeUrl").asText(null),rs.getTimestamp("published_at").toLocalDateTime(),rs.getString("verification"),rs.getString("snapshot_id"),card(payload,rs.getString("publication_id"),rs.getString("snapshot_id"),rs.getString("level")),file(rs,unknownSizes));
         });
+        if(clipFiles!=null)clipFiles.learnSizes(unknownSizes);
+        return items;
+    }
+    private com.stemotion.domain.production.dto.ProductionDtos.ClipFile file(java.sql.ResultSet rs,List<String> unknownSizes)throws java.sql.SQLException{
+        Long size=rs.getObject("file_size_bytes")==null?null:rs.getLong("file_size_bytes");if(size==null)unknownSizes.add(rs.getString("clip_id"));
+        String asked=rs.getString("resolution");var resolution=Arrays.stream(com.stemotion.core.enums.StemEnums.RenderResolution.values()).filter(r->r.name().equals(asked)||r.getLabel().equals(asked)).findFirst().orElse(null);
+        Integer length=(Integer)rs.getObject("clip_seconds"),width=(Integer)rs.getObject("width"),height=(Integer)rs.getObject("height");
+        return new com.stemotion.domain.production.dto.ProductionDtos.ClipFile(com.stemotion.domain.production.service.ClipFiles.name(rs.getString("title"),rs.getString("video_url")),size,
+            length==null?(Integer)rs.getObject("duration"):length,width!=null||resolution==null?width:Integer.valueOf(resolution.getWidth()),height!=null||resolution==null?height:Integer.valueOf(resolution.getHeight()),(Integer)rs.getObject("fps"));
     }
     public long count(Filters filters){var p=predicate(filters);return Objects.requireNonNull(db.queryForObject("select count(*)"+FROM+" where "+p.sql(),p.values(),Long.class));}
     private JsonNode read(String value){if(value==null)return json.createObjectNode();try{return json.readTree(value);}catch(Exception e){throw ApiException.conflict("Unreadable frozen library metadata");}}

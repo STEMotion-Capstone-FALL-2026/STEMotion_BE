@@ -172,13 +172,18 @@ public class ScriptService {
             toVersionResponse(left, submissions),
             toVersionResponse(right, submissions),
             sceneNotes(left, before),
-            VersionChanges.between(before, scenesOf(right)).stream()
-                .map(c -> new SceneChange(
-                    c.beforeNo(), c.before() == null ? null : sceneMapper.toResponse(c.before()),
-                    c.afterNo(), c.after() == null ? null : sceneMapper.toResponse(c.after()),
-                    c.moved()))
-                .toList()
+            sceneChanges(before, scenesOf(right))
         );
+    }
+
+    /** The scenes that differ between two lists, paired by {@link Scene#lineage()}. */
+    public List<SceneChange> sceneChanges(List<Scene> before, List<Scene> after) {
+        return VersionChanges.between(before, after).stream()
+            .map(c -> new SceneChange(
+                c.beforeNo(), c.before() == null ? null : sceneMapper.toResponse(c.before()),
+                c.afterNo(), c.after() == null ? null : sceneMapper.toResponse(c.after()),
+                c.moved()))
+            .toList();
     }
 
     private List<SceneNote> sceneNotes(ScriptVersion version, List<Scene> scenes) {

@@ -19,6 +19,9 @@
     <description>Backend service for STEMotion - AI-powered STEM video clip production platform</description>
 
     <properties>
+        <!-- What commons-compress (read by fastexcel-reader) is built against; Spring Boot 3.2 manages older ones. -->
+        <commons-lang3.version>3.18.0</commons-lang3.version>
+        <commons-codec.version>1.19.0</commons-codec.version>
         <java.version>17</java.version>
         <stemotion.build-directory>${project.basedir}/target</stemotion.build-directory>
     </properties>
@@ -142,6 +145,17 @@
         </dependency>
 
         <!-- Schema migrations -->
+        <!-- Script workbook (.xlsx): small, streaming, and never evaluates a formula or a macro. -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel</artifactId>
+            <version>0.20.4</version>
+        </dependency>
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel-reader</artifactId>
+            <version>0.20.4</version>
+        </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
@@ -150,6 +164,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- embedded-postgres (tests) would otherwise pull an older one into the packaged app too -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>2.20.0</version>
+            </dependency>
             <!-- Postgres 16 binaries for embedded-postgres (its default is 14); production runs 17 -->
             <dependency>
                 <groupId>io.zonky.test.postgres</groupId>

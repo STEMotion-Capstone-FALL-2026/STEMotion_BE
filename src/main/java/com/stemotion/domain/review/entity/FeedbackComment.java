@@ -104,4 +104,18 @@ public class FeedbackComment extends BaseEntity {
 
     @Column(name = "resolved_at")
     private java.time.LocalDateTime resolvedAt;
+
+    /** The file the note or reply carries (V38); all four are null without one. */
+    @Column(name = "attachment_name")
+    private String attachmentName;
+
+    @Column(name = "attachment_type")
+    private String attachmentType;
+
+    @Column(name = "attachment_size")
+    private Long attachmentSize;
+
+    /** Name of the bytes at the render worker; never sent to the browser. */
+    @Column(name = "attachment_key")
+    private String attachmentKey;
 }

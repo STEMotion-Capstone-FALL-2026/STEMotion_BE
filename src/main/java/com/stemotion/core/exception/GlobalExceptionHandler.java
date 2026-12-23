@@ -167,6 +167,16 @@ public class GlobalExceptionHandler {
             "Required parameter '%s' is missing".formatted(ex.getParameterName()));
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleLargeUpload(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "Tệp vượt quá 10 MB.");
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<ErrorResponse> handleMissingPart(org.springframework.web.multipart.support.MissingServletRequestPartException ex) {
+        return build(HttpStatus.BAD_REQUEST, "MISSING_PART", "Yêu cầu thiếu phần " + ex.getRequestPartName() + ".");
+    }
+
     @ExceptionHandler(MissingRequestHeaderException.class)
     public ResponseEntity<ErrorResponse> handleMissingHeader(MissingRequestHeaderException ex) {
         return build(HttpStatus.BAD_REQUEST, "MISSING_HEADER",

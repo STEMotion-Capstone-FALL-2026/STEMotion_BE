@@ -15,6 +15,11 @@ public interface FeedbackCommentRepository extends JpaRepository<FeedbackComment
     @Query("select c.project.id from FeedbackComment c where c.id = :id")
     java.util.Optional<String> findProjectIdById(@Param("id") String id);
 
+    /** Files of a note and of its replies, which are deleted with it. */
+    @Query("select c.attachmentKey from FeedbackComment c left join c.parent p "
+        + "where (c.id = :id or p.id = :id) and c.attachmentKey is not null")
+    List<String> findAttachmentKeys(@Param("id") String id);
+
     List<FeedbackComment> findByProjectIdOrderByTimestampSecAsc(String projectId);
 
     List<FeedbackComment> findByProjectIdAndStatusOrderByTimestampSecAsc(String projectId, FeedbackStatus status);

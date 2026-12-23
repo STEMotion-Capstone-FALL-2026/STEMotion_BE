@@ -36,6 +36,7 @@ public class FeedbackController {
     private final FeedbackService feedbackService;
     private final ClipQaService clipQaService;
     private final com.stemotion.domain.review.service.ReviewHistoryService reviewHistoryService;
+    private final com.stemotion.domain.review.service.CommentAttachments attachments;
 
     @GetMapping("/scripts/{projectId}/qa-comments")
     @Operation(summary = "Review notes (with their replies); clipId keeps one render's notes plus unscoped ones")
@@ -77,6 +78,41 @@ public class FeedbackController {
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(feedbackService.reply(commentId, request.content(), principal.getUsername()));
+    }
+
+    @PostMapping(value = "/qa-comments/{commentId}/replies", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Reply with one attached file (.docx, .pdf, .png, .jpg; at most 10 MB)")
+    @PreAuthorize("@workspaceAccess.hasCommentRole(#commentId, authentication.name, 'WRITER', 'PRODUCER', 'REVIEWER')")
+    public ResponseEntity<FeedbackResponse> replyWithFile(@PathVariable String commentId,
+            @Valid @org.springframework.web.bind.annotation.RequestPart("comment") com.stemotion.domain.review.dto.FeedbackDtos.ReplyRequest request,
+            @org.springframework.web.bind.annotation.RequestPart("file") org.springframework.web.multipart.MultipartFile file,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(attachments.with(file,
+            stored -> feedbackService.reply(commentId, request.content(), principal.getUsername(), stored)));
+    }
+
+    @PostMapping(value = "/scripts/{projectId}/qa-comments", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Pin a note with one attached file (.docx, .pdf, .png, .jpg; at most 10 MB)")
+    public ResponseEntity<FeedbackResponse> createWithFile(@PathVariable String projectId,
+            @Valid @org.springframework.web.bind.annotation.RequestPart("comment") FeedbackRequest request,
+            @org.springframework.web.bind.annotation.RequestPart("file") org.springframework.web.multipart.MultipartFile file,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(attachments.with(file,
+            stored -> feedbackService.create(projectId, request, principal.getUsername(), stored)));
+    }
+
+    /** Members of the project only: ResourceAccessInterceptor checks the note's project first. */
+    @GetMapping("/qa-comments/{commentId}/attachment")
+    @Operation(summary = "The file attached to a note or a reply")
+    public ResponseEntity<byte[]> attachment(@PathVariable String commentId) {
+        var file = feedbackService.attachmentOf(commentId);
+        byte[] bytes = attachments.read(file.key());
+        return ResponseEntity.ok()
+            .contentType(org.springframework.http.MediaType.parseMediaType(file.type()))
+            .header("X-Content-Type-Options", "nosniff")
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, org.springframework.http.ContentDisposition.attachment()
+                .filename(file.name(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+            .body(bytes);
     }
 
     @PostMapping("/scripts/{projectId}/qa-comments")

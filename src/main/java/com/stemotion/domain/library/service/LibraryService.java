@@ -39,6 +39,8 @@ public class LibraryService {
     private com.stemotion.domain.stem.StemArtifactService stemArtifacts;
     @Autowired(required=false)
     private StemLibraryQuery stemLibrary;
+    @Autowired(required=false)
+    private com.stemotion.domain.production.service.ClipFiles clipFiles;
 
     @Transactional(readOnly=true)
     public List<LibraryItem> search(StemLibraryQuery.Filters filters,com.stemotion.core.web.PageParams page){
@@ -158,8 +160,12 @@ public class LibraryService {
         for (Object[] row : projectRepository.sceneCounts(ids)) {
             scenes.put(String.valueOf(row[0]), row[1] == null ? 0L : ((Number) row[1]).longValue());
         }
-        return entries.stream().map(e -> toItem(e, latest.get(e.getProject().getId()),
-            scenes.getOrDefault(e.getProject().getId(), 0L).intValue())).toList();
+        if (clipFiles != null) clipFiles.learnSizes(entries.stream().map(Publication::getClip)
+            .filter(clip -> clip.getFileSizeBytes() == null).map(clip -> clip.getId()).toList());
+        return entries.stream().map(e -> {
+            LibraryItem item = toItem(e, latest.get(e.getProject().getId()), scenes.getOrDefault(e.getProject().getId(), 0L).intValue());
+            return item.withFile(com.stemotion.domain.production.service.ClipFiles.describe(item.title(), e.getClip(), item.totalDurationSeconds()));
+        }).toList();
     }
 
     private List<LibraryItem> snapshotItems(StemSubject subject,String grade){
