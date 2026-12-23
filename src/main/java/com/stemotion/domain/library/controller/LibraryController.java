@@ -24,10 +24,10 @@ public class LibraryController {
 
     private final LibraryService libraryService;
 
-    public record Search(StemSubject subject,String gradeLevel,Integer page,Integer size,String grade,String educationLevel,String subjectId,String outcomeId,String usageContext,String contextRole,String channel,String verificationStatus,String q) {
+    public record Search(StemSubject subject,String gradeLevel,Integer page,Integer size,String grade,String educationLevel,String subjectId,String outcomeId,String usageContext,String contextRole,String channel,String verificationStatus,String q,String curriculumCode) {
         com.stemotion.domain.library.service.StemLibraryQuery.Filters filters(){
             if(grade!=null && gradeLevel!=null && !grade.trim().equalsIgnoreCase(gradeLevel.trim()))throw com.stemotion.core.exception.ApiException.badRequest("grade and gradeLevel conflict");
-            return new com.stemotion.domain.library.service.StemLibraryQuery.Filters(subject,grade==null?gradeLevel:grade,educationLevel,subjectId,outcomeId,usageContext,contextRole,channel,verificationStatus,q);
+            return new com.stemotion.domain.library.service.StemLibraryQuery.Filters(subject,grade==null?gradeLevel:grade,educationLevel,subjectId,outcomeId,usageContext,contextRole,channel,verificationStatus,q,curriculumCode);
         }
     }
     @GetMapping("/clips")

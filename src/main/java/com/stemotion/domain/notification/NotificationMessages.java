@@ -53,7 +53,7 @@ public final class NotificationMessages {
 
     public static InAppNotice renderFailed(String projectId, String title, String error) {
         return new InAppNotice(projectId, null, "RENDER_FAILED", "Kết xuất video «" + title + "» thất bại",
-            reasonOr(error, "Máy render không trả về lý do.") + " Mở Producer Studio và bấm Kết xuất lại.", Set.of(PRODUCER));
+            reasonOr(error, "Máy kết xuất không trả về lý do.") + " Mở Producer Studio và bấm Kết xuất lại.", Set.of(PRODUCER));
     }
 
     public static InAppNotice published(String projectId, String actorId, String title) {

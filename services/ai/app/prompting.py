@@ -27,7 +27,8 @@ def build_request(operation, data):
     if data.stemContext is not None:
         instruction = grounded_instruction(data.stemContext)
         # Same server data section as embedded Java. Legacy free-form requests remain unchanged.
-        prompt = 'Operation: ' + operation + '\n' + context_section(data.stemContext)
+        task = prompt.split("\n\nScript:")[0] + "\n" if operation == "grade" else ""
+        prompt = 'Operation: ' + operation + '\n' + task + context_section(data.stemContext)
     if operation in {"generate", "resegment"}:
         instruction += "\nFor icons[].name and suggestedIcons[], use only these exact names: " + ", ".join(ICONS) + "."
     return GenerationRequest(systemInstruction=instruction, prompt=prompt,

@@ -211,6 +211,27 @@ class AiScriptServiceTest {
             .isInstanceOf(ApiException.class).hasMessage("Invalid topic");
     }
 
+    /** The writer is sent to the sentence, so only a sentence the script really has is shown. */
+    @Test void hardSentencesKeepsOnlySentencesOfTheScript() throws Exception {
+        var answer = mapper.readTree("""
+            {"estimatedGrade":"10","verdict":"Hơi dài","hardSentences":[
+              {"sentence":"Nhiệt lượng tỉ lệ  với khối lượng.","reason":"Dài","rewrite":"Vật nặng cần nhiều nhiệt hơn."},
+              {"sentence":"Câu AI tự nghĩ ra.","reason":"Dài","rewrite":"Ngắn"}]}
+            """);
+        var result = AiScriptService.hardSentences(answer, "Mở đầu.\nNhiệt lượng tỉ lệ với khối lượng. Kết.");
+        assertThat(result.path("hardSentences")).hasSize(1);
+        assertThat(result.at("/hardSentences/0/reason").asText()).isEqualTo("Dài");
+    }
+
+    /** The AI service runs on another machine and may still be the version that scores. */
+    @Test void anOldAnswerWithAScoreShowsNoScore() throws Exception {
+        var answer = mapper.readTree("{\"readabilityScore\":80,\"estimatedGrade\":\"10\",\"verdict\":\"OK\",\"suggestions\":[\"Cắt câu dài\"]}");
+        var result = AiScriptService.hardSentences(answer, "Ohm");
+        assertThat(result.has("readabilityScore")).isFalse();
+        assertThat(result.path("hardSentences").isArray()).isTrue();
+        assertThat(result.at("/suggestions/0").asText()).isEqualTo("Cắt câu dài");
+    }
+
     @Test void keepsBothWriterInputsAndApproachMetadata() throws Exception {
         var input = mapper.readValue("{\"topic\":\"Ohm\",\"subject\":\"Physics\",\"gradeLevel\":\"10\",\"narrativeBrief\":\"gameshow\",\"approach\":\"electron interview\"}", GenerateScriptRequest.class);
         when(client.generateJson(any(), anyString(), anyString(), anyMap())).thenReturn(generation(mapper.readTree("{\"isValidStemTopic\":true,\"scenes\":[],\"approachName\":\"interview\",\"flow\":[\"hook\"]}")));

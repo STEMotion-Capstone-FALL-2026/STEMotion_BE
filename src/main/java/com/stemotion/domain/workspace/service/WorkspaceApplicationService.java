@@ -109,7 +109,7 @@ public class WorkspaceApplicationService {
         }
 
         notices.announceToAdministrators("WORKSPACE_APPLICATION_SUBMITTED",
-            "Đơn đăng ký workspace mới: " + application.getOrganizationName() + " · " + application.getTeamName(),
+            "Đơn đăng ký tổ mới: " + application.getOrganizationName() + " · " + application.getTeamName(),
             application.getContactName() + " gửi đơn cho " + people + " người.");
         log.info("workspace_application action=SUBMIT applicationId={} people={}", application.getId(), people);
         return true;
@@ -167,7 +167,7 @@ public class WorkspaceApplicationService {
         WorkspaceApplication application = applications.lockById(id)
             .orElseThrow(() -> ApiException.notFound("Workspace application", id));
         if (application.getStatus() != WorkspaceApplication.Status.APPROVED)
-            throw ApiException.conflict("Chỉ tạo workspace từ đơn đã duyệt và chưa tạo workspace.");
+            throw ApiException.conflict("Chỉ tạo tổ từ đơn đã duyệt và chưa tạo tổ.");
         WorkspaceResponse created = workspaces.create(team, adminId);
         application.setStatus(WorkspaceApplication.Status.WORKSPACE_CREATED);
         application.setWorkspaceId(created.id());

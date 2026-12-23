@@ -19,7 +19,7 @@ class Fake:
         if request.task=='generate':
             fixtures=json.loads((Path(__file__).resolve().parents[3]/'src/test/resources/stem-p6/contract-specimens.json').read_text(encoding='utf-8'))
             scenes=fixtures['scenes'];result={'isValidStemTopic':True,'scenes':[scenes[0],scenes[1],scenes[11],scenes[6]]}
-        elif request.task=='grade':result={'readabilityScore':75,'estimatedGrade':'4','verdict':'TEST_ONLY advice, not expert validation','suggestions':[]}
+        elif request.task=='grade':result={'hardSentences':[],'estimatedGrade':'4','verdict':'TEST_ONLY advice, not expert validation'}
         elif request.task=='extract':result={'concepts':[{'name':'TEST_ONLY','category':'S','importance':'TEST_ONLY'}]}
         elif request.task=='terms':result={'issues':[]}
         else:result={'scenes':[{'type':'TITLE_HERO','title':'TEST_ONLY','narration':'TEST_ONLY','suggestedDurationSec':10}]}

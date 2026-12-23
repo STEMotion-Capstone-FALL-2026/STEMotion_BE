@@ -1,6 +1,9 @@
-Assess whether the following %s script is readable for students at %s.
-Give a readability score from 0 to 100, the grade level the text
-actually reads at, and concrete suggestions to close any gap.
+List the sentences of the following %s script that students at %s would find hard to follow:
+too long, too many new terms at once, or above their grade.
+For each one give the sentence copied word for word from the script, the reason in one short
+Vietnamese sentence, and a simpler wording that keeps the science correct.
+At most 8, hardest first; return an empty list when nothing needs changing.
+Also give the grade level the text actually reads at and a one-sentence verdict. Do not give a score.
 
 Script:
 %s

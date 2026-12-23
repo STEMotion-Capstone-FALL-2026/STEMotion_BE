@@ -72,7 +72,7 @@ def test_guardrail_refuses_a_topic_that_needs_a_higher_grade():
     assert prompt.index("KIỂM TRA TRÌNH ĐỘ (GDPT 2018)") < prompt.index("BƯỚC 1.5:")
 
 @pytest.mark.parametrize("action,result", [
-    ("grade", {"readabilityScore":80,"estimatedGrade":"10","verdict":"OK"}),
+    ("grade", {"hardSentences":[{"sentence":"Ohm","reason":"Từ mới","rewrite":"Điện trở"}],"estimatedGrade":"10","verdict":"OK"}),
     ("extract", {"concepts":[{"name":"Ohm"}]}),
     ("terms", {"issues":[]}),
     ("resegment", {"scenes":[{"type":"MATH_FORMULA","title":"Ohm","narration":"Ohm","suggestedDurationSec":5}]})])

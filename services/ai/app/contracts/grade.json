@@ -1,24 +1,41 @@
 {
-  "required" : [ "readabilityScore", "estimatedGrade", "verdict" ],
-  "type" : "OBJECT",
-  "properties" : {
-    "verdict" : {
-      "type" : "STRING"
+  "required": [
+    "hardSentences",
+    "estimatedGrade",
+    "verdict"
+  ],
+  "type": "OBJECT",
+  "properties": {
+    "verdict": {
+      "type": "STRING"
     },
-    "readabilityScore" : {
-      "type" : "NUMBER"
+    "estimatedGrade": {
+      "type": "STRING"
     },
-    "estimatedGrade" : {
-      "type" : "STRING"
+    "matchesTargetGrade": {
+      "type": "BOOLEAN"
     },
-    "suggestions" : {
-      "items" : {
-        "type" : "STRING"
-      },
-      "type" : "ARRAY"
-    },
-    "matchesTargetGrade" : {
-      "type" : "BOOLEAN"
+    "hardSentences": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "required": [
+          "sentence",
+          "reason",
+          "rewrite"
+        ],
+        "properties": {
+          "sentence": {
+            "type": "STRING"
+          },
+          "reason": {
+            "type": "STRING"
+          },
+          "rewrite": {
+            "type": "STRING"
+          }
+        }
+      }
     }
   }
 }

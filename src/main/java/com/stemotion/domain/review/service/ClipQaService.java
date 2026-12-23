@@ -165,8 +165,8 @@ public class ClipQaService {
         }
         if (sync == null || sync.isMissingNode() || sync.isNull() || "UNAVAILABLE".equals(sync.path("status").asText())) {
             findings.add(new QaFinding(QaCheck.CAPTION_SYNC, QaSeverity.WARN, null,
-                "Clip chưa có phụ đề căn theo giọng đọc (Whisper).",
-                "Bật căn phụ đề Whisper ở render worker rồi kết xuất lại."));
+                "Phụ đề của clip chưa được khớp với giọng đọc.",
+                "Xem lại phụ đề khi duyệt video. Muốn khớp tự động thì bật tính năng này trên máy kết xuất rồi kết xuất lại."));
             return;
         }
         for (JsonNode scene : sync.path("scenes")) {
@@ -196,7 +196,7 @@ public class ClipQaService {
             int lowConfidence = scene.path("lowConfidenceWords").asInt();
             if (lowConfidence > 0) {
                 findings.add(new QaFinding(QaCheck.CAPTION_SYNC, QaSeverity.WARN, sceneId,
-                    lowConfidence + " từ được Whisper nhận ra kém (thường do cách viết khác, như tỉ/tỷ).",
+                    lowConfidence + " từ trong phụ đề có thể chưa khớp giọng đọc (thường do cách viết khác, như tỉ/tỷ).",
                     "Xem lại phụ đề của phân cảnh này trước khi xuất bản."));
             }
         }
@@ -216,7 +216,7 @@ public class ClipQaService {
             findings.add(new QaFinding(
                 QaCheck.SCENE_STRUCTURE, QaSeverity.WARN, scenes.get(0).getId(),
                 "Clip không mở đầu bằng phân cảnh tiêu đề.",
-                "Đặt một phân cảnh TITLE_HERO ở đầu để học sinh nắm được chủ đề."
+                "Thêm cảnh \"Mở đầu bài học\" ở đầu để học sinh nắm được chủ đề."
             ));
         }
 
@@ -225,7 +225,7 @@ public class ClipQaService {
             findings.add(new QaFinding(
                 QaCheck.SCENE_STRUCTURE, QaSeverity.WARN, last.getId(),
                 "Clip không kết thúc bằng phân cảnh tổng kết.",
-                "Thêm phân cảnh OUTRO để chốt lại nội dung và gợi ý bài tiếp theo."
+                "Thêm cảnh \"Tổng kết bài học\" ở cuối để chốt lại nội dung và gợi ý bài tiếp theo."
             ));
         }
     }
@@ -453,7 +453,7 @@ public class ClipQaService {
             findings.add(new QaFinding(
                 QaCheck.RENDER_FRESHNESS, QaSeverity.FAIL, null,
                 "Dự án chưa có video đã kết xuất.",
-                "Chạy render trước khi xuất bản."
+                "Kết xuất video trước khi xuất bản."
             ));
         }
     }

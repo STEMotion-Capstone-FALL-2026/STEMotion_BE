@@ -123,6 +123,6 @@ public class NotificationService {
             + HtmlUtils.htmlEscape(recipient) + "</strong> đã được quản trị viên cho phép đăng nhập bằng Google. Quyền truy cập có thể thay đổi sau thông báo này.</p><p><a href=\""
             + HtmlUtils.htmlEscape(properties.getPublicUrl()) + "\">Mở STEMotion</a></p><p>Nếu chưa có tài khoản thường, chọn Đăng nhập bằng Google.</p>"
             + "<p>Nếu đã được cấp tên tài khoản và mật khẩu, hãy đăng nhập bằng mật khẩu rồi liên kết Google trong Cài đặt hồ sơ trước để giữ cùng tài khoản và dữ liệu.</p>"
-            + "<p>Thông báo này không tự cấp quyền workspace. Quản trị viên sẽ gán workspace và vai trò khi cần.</p></body></html>";
+            + "<p>Thông báo này chưa đưa bạn vào tổ nào. Bạn sẽ được thêm vào tổ và giao vai trò riêng.</p></body></html>";
     }
 }

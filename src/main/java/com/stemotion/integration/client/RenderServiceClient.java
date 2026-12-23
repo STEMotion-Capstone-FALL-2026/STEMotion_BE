@@ -110,7 +110,7 @@ public class RenderServiceClient {
         log.warn("{} on the render worker failed: {}", what, ex.getMessage());
         if (ex instanceof org.springframework.web.client.ResourceAccessException) {
             return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "RENDER_UNAVAILABLE",
-                "Không kết nối được máy render (máy đang tắt hoặc mất mạng), thử lại sau");
+                "Không kết nối được máy kết xuất (máy đang tắt hoặc mất mạng), thử lại sau");
         }
         return new ApiException(HttpStatus.BAD_GATEWAY, "RENDER_COMPUTE_FAILED",
             what + " failed on the render worker; try again");

@@ -12,7 +12,8 @@ CONTEXT={'schemaVersion':'stem-ai-context.v1','verificationStatus':'UNVERIFIED',
 def test_grounded_context_and_profile_are_data_for_each_operation(operation):
     request=ScriptInput(topic='TEST_ONLY',subject='Math',gradeLevel='4',stemContext=CONTEXT) if operation=='generate' else ActionInput(action=operation,scriptText='TEST_ONLY',subject='Math',gradeLevel='4',stemContext=CONTEXT)
     built=build_request(operation,request)
-    assert built.prompt=='Operation: '+operation+'\n'+context_section(CONTEXT)
+    assert built.prompt.startswith('Operation: '+operation+'\n') and built.prompt.endswith(context_section(CONTEXT))
+    assert ('word for word' in built.prompt)==(operation=='grade')
     assert built.systemInstruction.startswith(instruction(CONTEXT))
     assert 'UNVERIFIED' in built.systemInstruction
 

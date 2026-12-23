@@ -219,7 +219,7 @@ class WebFirstReviewTest {
     void webFirstApprovalIgnoresTheMissingRender() {
         project.setVideoStatus(VideoStatus.IN_QA);
         when(qa.runOnComposition("project")).thenReturn(failing(new QaFinding(QaCheck.RENDER_FRESHNESS, QaSeverity.FAIL,
-            null, "Dự án chưa có video đã kết xuất.", "Chạy render trước khi xuất bản.")));
+            null, "Dự án chưa có video đã kết xuất.", "Kết xuất video trước khi xuất bản.")));
         service.approveVideo("project", "reviewer", "Đạt");
         assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
         verify(renders).renderApproved("project", "reviewer");
