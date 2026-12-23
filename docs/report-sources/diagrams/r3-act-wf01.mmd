@@ -1,35 +1,44 @@
 flowchart TB
-  subgraph A[Admin]
+  subgraph G[Guest, representative of a school]
 
-    a0([Start]) --> a1[Create local accounts with temporary passwords or add Gmail addresses to the whitelist]
-    a1 --> a2[Create the workspace with a leader and members, one fixed role each]
+    g0([Start]) --> g1[Send the application: school, team and 3 to 15 people with Gmail and role]
   end
   subgraph S[STEMotion]
 
-    s1{At least 3 active members covering<br/>WRITER, REVIEWER, PRODUCER? BR-01}
-    s1 -->|yes| s2[Store members as ACTIVE]
-    s1 -->|no| sx([400: missing role, nothing written])
-    s3{Password session with a<br/>temporary password? FR-04}
-    s5{Role unchanged BR-04, every covered<br/>role and a leader kept? BR-02, BR-03}
-    s5 -->|yes| s6([Members updated])
-    s5 -->|no| sy([409 ROLE_LOCKED or 400, nothing changes])
+    s1{Gmail only, each once, Writer,<br/>Reviewer and Producer present? BR-36}
+    s1 -->|no| sx([400: the field to correct, nothing stored])
+    s1 -->|yes| s2[Store the application PENDING and notify every Admin]
+    s3{A Gmail revoked, an account locked<br/>or an Admin account? BR-37}
+    s3 -->|yes| sy([409 with the names, nothing changes])
+    s3 -->|no| s4[Open the workspace; the representative is its Leader BR-01]
+    s5{Does the person already<br/>have an account? BR-40}
+    s5 -->|yes| s6[Seat the person ACTIVE with a fixed role BR-04]
+    s5 -->|no| s7[Allow the Gmail, send an email, keep the seat waiting]
+    s8{Every covered role and a<br/>working Leader kept? BR-03}
+    s8 -->|no| sz([400, nothing changes])
+    s8 -->|yes| s9([Members updated])
+  end
+  subgraph A[Admin]
+
+    a1{Accept the application?}
+    a2[Refuse with a reason]
   end
   subgraph M[Member]
 
-    m1[Sign in with username and password, or with a whitelisted Google account]
-    m2[Change the temporary password]
-    m3([Project dashboard of the workspace])
+    m1[Sign in with Google UC-75 or with an account UC-01]
+    m2([Project dashboard of the workspace])
   end
   subgraph L[Leader]
 
-    l1[See the team in Thành viên; roles are fixed]
+    l1[Add a person by Gmail or account name BR-02]
+    l2[Pause or remove a member, or hand over the Leader role BR-02]
   end
-  subgraph A2[Admin, later]
-
-    a3[Add or remove a member, change a status or the leader]
-  end
-  a2 --> s1
-  s2 --> m1 --> s3
-  s3 -->|yes| m2 --> m3
-  s3 -->|no| m3
-  m3 --> l1 --> a3 --> s5
+  g1 --> s1
+  s2 --> a1
+  a1 -->|no| a2 --> sr([Application REJECTED])
+  a1 -->|yes| s3
+  s4 --> s5
+  s6 --> m1
+  s7 -->|first Google sign-in takes the seat| m1
+  m1 --> m2 --> l1 --> s5
+  m2 --> l2 --> s8

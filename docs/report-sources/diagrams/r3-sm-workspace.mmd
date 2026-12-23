@@ -1,6 +1,6 @@
 stateDiagram-v2
   direction TB
-  [*] --> ACTIVE: Admin creates the workspace
+  [*] --> ACTIVE: Admin approves an application, or creates the workspace from existing accounts
   ACTIVE --> INACTIVE: Admin pauses with a reason [BR-16, no render running]
   INACTIVE --> ACTIVE: Admin reactivates (no reason needed)
   ACTIVE --> ARCHIVED: Admin archives with a reason [BR-16, no render running]

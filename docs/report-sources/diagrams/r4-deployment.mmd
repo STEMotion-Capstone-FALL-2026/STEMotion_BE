@@ -11,7 +11,8 @@ flowchart TB
   end
   subgraph L[Team machine: Docker Desktop on Windows 11]
     tsf[Tailscale Funnel<br/>HTTPS :443 and :8443]
-    rc[stemotion-render container :4000<br/>MP4 files in STEMotion_RENDER/output, served at /videos]
+    rc[stemotion-render container :4000<br/>serves /videos and /attachments]
+    mc[(stemotion-minio container :9000<br/>MP4 files and attachments)]
     ac[stemotion_be-ai-service-1 container :8000]
   end
   ext[[OpenAI, FPT.AI, Google Cloud TTS, Vbee,<br/>YouTube Data API, Google Identity]]
@@ -21,6 +22,7 @@ flowchart TB
   be -- HTTPS --> tsf
   tsf -- ":443 to :4000" --> rc
   tsf -- ":8443 to :8000" --> ac
+  rc -- "S3 API, HTTP 9000" --> mc
   rc -- "HTTPS callback" --> be
   br -- "HTTPS 443, MP4 stream /videos" --> tsf
   rc -- HTTP --> ac

@@ -38,6 +38,17 @@ erDiagram
     timestamp created_at
     timestamp updated_at
   }
+  WORKSPACE_PENDING_MEMBERS {
+    uuid id PK
+    varchar(36) workspace_id "ref, no FK"
+    varchar(120) full_name
+    varchar(254) email
+    varchar(16) role
+    boolean leader
+    varchar(36) invited_by "ref, no FK"
+    timestamp created_at
+    timestamp updated_at
+  }
   USERS {
     varchar(36) id PK
   }
@@ -51,5 +62,7 @@ erDiagram
   USERS |o..o{ APP_NOTIFICATIONS : "actor_id"
   USERS |o..o{ WORKSPACE_APPLICATIONS : "reviewed_by"
   USERS ||..o{ APP_NOTIFICATIONS : "recipient_id"
+  USERS ||..o{ WORKSPACE_PENDING_MEMBERS : "invited_by"
   WORKSPACES |o..o{ WORKSPACE_APPLICATIONS : "workspace_id"
+  WORKSPACES ||..o{ WORKSPACE_PENDING_MEMBERS : "workspace_id"
   WORKSPACE_APPLICATIONS ||--o{ WORKSPACE_APPLICATION_MEMBERS : "application_id"

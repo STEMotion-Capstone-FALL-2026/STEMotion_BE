@@ -1,13 +1,13 @@
 flowchart TB
   subgraph W[Writer]
 
-    w0([Start]) --> w1[Create a clip project: grade, subject, curriculum outcomes]
-    w1 --> w2[Write scenes and the STEM brief; autosave]
+    w0([Start]) --> w1[Create a clip project: pick one curriculum outcome;<br/>subject, grade and STEM policy follow from it BR-39]
+    w1 --> w2[Write scenes and the STEM brief with autosave,<br/>or import both from an Excel workbook BR-41]
     w3[Request AI assistance, optional]
     w4[Accept or ignore each suggestion]
     w5[Submit the script]
-    w6[Read the reason and revise the new draft]
-    w7[Narrow the topic or pick the grade that teaches it]
+    w6[Read the reason and the scene notes, revise the new draft]
+    w7[Narrow the topic or pick an outcome of the grade that teaches it]
   end
   subgraph S[STEMotion]
 
@@ -24,7 +24,7 @@ flowchart TB
   end
   subgraph R[Reviewer]
 
-    r1[Comment on scenes and score the STEM rubric]
+    r1[Read the changed scenes, comment with a file if needed BR-42,<br/>score the STEM rubric]
     r2{Script acceptable and reviewer is not<br/>the author? BR-30, BR-ST08, BR-ST10}
     r3[Request changes with a reason BR-07]
     r4[Approve the script]

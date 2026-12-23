@@ -7,7 +7,7 @@ sequenceDiagram
   participant DB as PostgreSQL
   participant NC as NotificationController
   W->>SS: POST /scripts/{id}/submit-review
-  SS->>SH: record(project, IN_REVIEW, writer)
+  SS->>SH: record(project, from, writer, note)
   SH->>DB: insert status history row
   SH->>NS: announce(SCRIPT_SUBMITTED, to REVIEWER)
   NS-->>SH: queued as an event, nothing written yet

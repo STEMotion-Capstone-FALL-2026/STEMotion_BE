@@ -1,4 +1,4 @@
-# STEMotion schema replayed from 37 Flyway migrations (V1__initial_schema.sql to 01_expand_roles_and_notifications.sql)
+# STEMotion schema replayed from 41 Flyway migrations (V1__initial_schema.sql to 01_expand_roles_and_notifications.sql)
 
 ## account_security_audit (since 01_expand_roles_and_notifications.sql)
 - columns: id, actor_id, user_id, action, old_role, new_role, old_status, new_status, created_at
@@ -29,14 +29,14 @@
 - check constraints: 0
 
 ## clip_projects (since V1)
-- columns: id, created_at, updated_at, title, subject, grade_level, fps, total_duration_seconds, script_status, video_status, video_url, archived, owner_id, workspace_id
+- columns: id, created_at, updated_at, title, subject, grade_level, fps, total_duration_seconds, script_status, video_status, video_url, archived, owner_id, workspace_id, curriculum_code
 - primary key: id
 - foreign keys: owner_id -> users; workspace_id -> workspaces
 - unique: -
 - check constraints: 5
 
 ## clips (since V10)
-- columns: id, render_job_id, video_url, duration_sec, qa_status, qa_report, created_at, updated_at
+- columns: id, render_job_id, video_url, duration_sec, qa_status, qa_report, created_at, updated_at, file_size_bytes, width, height, fps
 - primary key: id
 - foreign keys: render_job_id -> render_jobs
 - unique: render_job_id
@@ -64,7 +64,7 @@
 - check constraints: 1
 
 ## feedback_comments (since V1)
-- columns: id, created_at, updated_at, project_id, scene_id, author_id, timestamp_sec, content, tag, status, target_type, script_version_id, scene_key, timestamp_val, clip_id, parent_id, resolved_by, resolved_at
+- columns: id, created_at, updated_at, project_id, scene_id, author_id, timestamp_sec, content, tag, status, target_type, script_version_id, scene_key, timestamp_val, clip_id, parent_id, resolved_by, resolved_at, attachment_name, attachment_type, attachment_size, attachment_key
 - primary key: id
 - foreign keys: author_id -> users; parent_id -> feedback_comments; project_id -> clip_projects; resolved_by -> users; scene_id -> scenes
 - unique: -
@@ -120,7 +120,7 @@
 - check constraints: 2
 
 ## project_proposals (since V28)
-- columns: id, workspace_id, proposer_id, title, subject, grade_level, requested_roles, status, decision_reason, decided_by, decided_at, project_id, version, created_at, updated_at
+- columns: id, workspace_id, proposer_id, title, subject, grade_level, requested_roles, status, decision_reason, decided_by, decided_at, project_id, version, created_at, updated_at, curriculum_code
 - primary key: id
 - foreign keys: -
 - unique: -
@@ -155,7 +155,7 @@
 - check constraints: 4
 
 ## scenes (since V1)
-- columns: id, created_at, updated_at, order_no, scene_type, title, narration, duration_in_frames, props, version_id, order_index
+- columns: id, created_at, updated_at, order_no, scene_type, title, narration, duration_in_frames, props, version_id, order_index, lineage_id
 - primary key: id
 - foreign keys: version_id -> script_versions
 - unique: -
@@ -280,6 +280,13 @@
 - unique: workspace_id, invited_email; workspace_id, user_id
 - check constraints: 5
 
+## workspace_pending_members (since V39)
+- columns: id, workspace_id, full_name, email, role, leader, invited_by, created_at, updated_at
+- primary key: id
+- foreign keys: -
+- unique: workspace_id, email
+- check constraints: 1
+
 ## workspaces (since V1)
 - columns: id, created_at, updated_at, name, department, created_by, status, status_reason, status_changed_by, status_changed_at
 - primary key: id
@@ -344,6 +351,7 @@
 - idx_workspace_applications_status on workspace_applications(status, created_at DESC) 
 - idx_workspace_applications_contact on workspace_applications(contact_email) 
 - uk_workspace_applications_pending_contact on workspace_applications(contact_email) UNIQUE WHERE status = 'PENDING'
+- idx_workspace_pending_members_email on workspace_pending_members(email) 
 - uk_users_username on users(username) UNIQUE 
 - idx_google_challenges_expiry on google_auth_challenges(expires_at) 
 - idx_outbox_due on notification_outbox(status,next_attempt_at) 

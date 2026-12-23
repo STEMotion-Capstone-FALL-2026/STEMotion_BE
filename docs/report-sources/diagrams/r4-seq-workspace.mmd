@@ -1,0 +1,37 @@
+sequenceDiagram
+  actor L as Leader
+  actor N as New member
+  participant WC as WorkspaceController
+  participant WA as WorkspaceAccess
+  participant MS as WorkspaceMembershipService
+  participant GW as GoogleWhitelistService
+  participant WS as WorkspaceService
+  participant GA as GoogleAuthService
+  participant DB as PostgreSQL
+  L->>WC: POST /workspaces/{id}/members (Gmail or account name, role)
+  WC->>WA: leads(workspaceId, user)
+  alt the caller does not lead this workspace, Admin included
+    WC-->>L: 403
+  else the Leader
+    WC->>MS: add(workspaceId, request, leader)
+    alt an account name nobody has
+      MS-->>L: 404 ACCOUNT_NOT_FOUND
+    else the Admin revoked this Gmail
+      MS-->>L: 409 GMAIL_REVOKED
+    else the person has an account
+      MS->>WS: addMember(workspaceId, request)
+      MS-->>L: 201, member seated at once
+    else a Gmail without an account (BR-40)
+      MS->>DB: 409 when already waiting or 15 people wait
+      MS->>GW: add(email), the invitation mail is queued
+      MS->>DB: insert workspace_pending_members
+      MS-->>L: 201, waiting for the first sign-in
+    end
+  end
+  N->>GA: POST /auth/google (ID token, challenge)
+  GA->>GA: verify the token, the Gmail is on the whitelist
+  GA->>DB: create or find the account
+  GA->>MS: seatOnSignIn(user, email)
+  MS->>WS: seatWaiting(workspace, user, role, leader)
+  MS->>DB: delete the waiting row
+  GA-->>N: 200 with the JWT, the workspace is listed

@@ -3,8 +3,9 @@ sequenceDiagram
   actor A as Admin
   participant PC as PublicWorkspaceApplicationController
   participant AS as WorkspaceApplicationService
-  participant GW as GoogleWhitelistService
+  participant MS as WorkspaceMembershipService
   participant WS as WorkspaceService
+  participant GW as GoogleWhitelistService
   participant NS as InAppNotificationService
   participant DB as PostgreSQL
   G->>PC: POST /public/workspace-applications (school, team, 3 to 15 people)
@@ -15,15 +16,24 @@ sequenceDiagram
     AS-->>PC: accepted silently, nothing stored
   else a valid form
     AS->>DB: insert application PENDING and its members
-    AS->>NS: announce to every active Admin (after commit)
+    AS->>NS: announceToAdministrators (after commit)
   end
   PC-->>G: 202 (reply by email)
   A->>AS: POST /admin/workspace-applications/{id}/approve
   AS->>DB: lock the PENDING row (version check)
-  AS->>GW: add each email not yet on the whitelist (grant email queued)
-  AS->>DB: status APPROVED, reviewer, time (BR-37)
-  Note over G,DB: Each listed person signs in with Google once
-  A->>AS: POST /admin/workspace-applications/{id}/workspace (team as in the application)
-  AS->>WS: create the workspace with the Leader and members (BR-01)
-  AS->>DB: status WORKSPACE_CREATED, workspace id, same transaction
-  AS-->>A: 201 workspace
+  alt a listed Gmail is revoked, its account is locked, or it is an Admin account
+    AS-->>A: 409 with the names, nothing changes
+  else everyone can join (one transaction, BR-37)
+    AS->>WS: open(name, department, admin)
+    loop each listed person
+      AS->>MS: place(workspace, person, role, leader)
+      alt the person already has an account
+        MS->>WS: seatWaiting(workspace, user, role, leader)
+      else no account yet
+        MS->>GW: add(email), the invitation mail is queued
+        MS->>DB: insert workspace_pending_members (BR-40)
+      end
+    end
+    AS->>DB: status WORKSPACE_CREATED, workspace id, reviewer, time
+    AS-->>A: 200, the workspace is open
+  end
