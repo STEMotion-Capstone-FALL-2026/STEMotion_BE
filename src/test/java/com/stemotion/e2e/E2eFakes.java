@@ -137,6 +137,9 @@ final class E2eFakes {
         private final ObjectMapper mapper;
         private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
         private final java.util.Set<String> failedOnce = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        final Map<String, byte[]> attachments = new java.util.concurrent.ConcurrentHashMap<>();
+        /** Set by a test to act like a render machine that is switched off. */
+        volatile boolean off;
 
         FakeRenderWorker(IntegrationProperties properties, ObjectMapper mapper) {
             super(properties);
@@ -162,6 +165,23 @@ final class E2eFakes {
                 else callback(jobId, "COMPLETED", 100, videoBase() + jobId + ".mp4", null);
             }, 3000, TimeUnit.MILLISECONDS);
             return new EnqueueResult(jobId, 5);
+        }
+
+        @Override
+        public void storeAttachment(String key, byte[] bytes) {
+            if (off) throw new com.stemotion.core.exception.ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                "FILE_STORAGE_UNAVAILABLE", "E2E: máy lưu tệp đang tắt");
+            attachments.put(key, bytes);
+        }
+
+        @Override
+        public byte[] readAttachment(String key) {
+            return attachments.get(key);
+        }
+
+        @Override
+        public void removeAttachment(String key) {
+            attachments.remove(key);
         }
 
         @Override
@@ -224,7 +244,11 @@ final class E2eFakes {
                 body.put("status", status);
                 body.put("progress", progress);
                 body.put("stage", status.toLowerCase());
-                if (videoUrl != null) body.put("videoUrl", videoUrl);
+                if (videoUrl != null) {
+                    body.put("videoUrl", videoUrl);
+                    body.put("file", Map.of("name", jobId + ".mp4", "sizeBytes", 19_293_798, "width", 1920, "height", 1080,
+                        "fps", 30, "durationSec", 21.4));
+                }
                 if (error != null) body.put("errorMessage", error);
                 RestClient.create().post()
                     .uri(properties.getRender().getCallbackUrl())

@@ -130,8 +130,15 @@ public final class ProductionDtos {
         String errorMessage,
         /** Caption/audio sync summary from Whisper alignment, sent with COMPLETED. */
         com.fasterxml.jackson.databind.JsonNode captionSync,
-        com.fasterxml.jackson.databind.JsonNode artifactManifest
+        com.fasterxml.jackson.databind.JsonNode artifactManifest,
+        /** The finished MP4 as the worker read it, sent with COMPLETED; null from an older worker. */
+        RenderedFile file
     ) {
+        public RenderCallbackRequest(String jobId, RenderStatus status, Integer progress, String stage,
+                                     String videoUrl, String errorMessage, com.fasterxml.jackson.databind.JsonNode captionSync,
+                                     com.fasterxml.jackson.databind.JsonNode artifactManifest) {
+            this(jobId, status, progress, stage, videoUrl, errorMessage, captionSync, artifactManifest, null);
+        }
         public RenderCallbackRequest(String jobId, RenderStatus status, Integer progress, String stage,
                                      String videoUrl, String errorMessage, com.fasterxml.jackson.databind.JsonNode captionSync) {
             this(jobId,status,progress,stage,videoUrl,errorMessage,captionSync,null);
@@ -141,6 +148,12 @@ public final class ProductionDtos {
             this(jobId, status, progress, stage, videoUrl, errorMessage, null, null);
         }
     }
+
+    /** Figures the render worker measured on the file; any of them may be missing. */
+    public record RenderedFile(Long sizeBytes, Integer width, Integer height, Double fps, Double durationSec) {}
+
+    /** A clip's file as people see it before downloading, reviewing or publishing it. */
+    public record ClipFile(String name, Long sizeBytes, Integer durationSec, Integer width, Integer height, Integer fps) {}
 
     // ---------------------------------------------------------------- publish
 
@@ -172,7 +185,7 @@ public final class ProductionDtos {
     /**
      * What a clip is: the lesson, the render behind the video the project shows now, and where it
      * was published. Render fields are null before the first completed render; fileSizeBytes is
-     * null when the worker cannot be asked.
+     * null for an older clip whose size the worker has not told us yet.
      */
     public record VideoMetadataResponse(
         String projectId,
@@ -180,6 +193,7 @@ public final class ProductionDtos {
         String subject,
         String gradeLevel,
         String videoStatus,
+        String fileName,
         Integer durationSec,
         Integer width,
         Integer height,

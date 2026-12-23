@@ -50,6 +50,9 @@ public final class FeedbackDtos {
         LocalDateTime createdAt
     ) {}
 
+    /** What people see of an attached file before opening it. */
+    public record AttachmentInfo(String name, String type, Long size) {}
+
     /** Mirrors the front end's FeedbackComment interface. */
     public record FeedbackResponse(
         String id,
@@ -73,7 +76,9 @@ public final class FeedbackDtos {
          * script gets copies with new ids, so sceneId alone points at a scene nobody can open.
          * Null for a clip note, or when that scene was removed since.
          */
-        String currentSceneId
+        String currentSceneId,
+        /** The file sent with the note or reply; null without one. Read it at /qa-comments/{id}/attachment. */
+        AttachmentInfo attachment
     ) {
         public static FeedbackResponse from(FeedbackComment comment, String currentSceneId) {
             User author = comment.getAuthor();
@@ -92,7 +97,9 @@ public final class FeedbackDtos {
                 comment.getParent() == null ? null : comment.getParent().getId(),
                 comment.getResolvedBy() == null ? null : comment.getResolvedBy().getFullName(),
                 comment.getResolvedAt(),
-                currentSceneId
+                currentSceneId,
+                comment.getAttachmentKey() == null ? null
+                    : new AttachmentInfo(comment.getAttachmentName(), comment.getAttachmentType(), comment.getAttachmentSize())
             );
         }
 

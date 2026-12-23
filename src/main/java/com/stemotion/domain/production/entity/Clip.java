@@ -23,6 +23,19 @@ public class Clip extends BaseEntity {
     @Column(name = "duration_sec")
     private Integer durationSec;
 
+    /** Read from the MP4 by the render worker (V38); null for clips rendered before that. */
+    @Column(name = "file_size_bytes")
+    private Long fileSizeBytes;
+
+    @Column(name = "width")
+    private Integer width;
+
+    @Column(name = "height")
+    private Integer height;
+
+    @Column(name = "fps")
+    private Integer fps;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "qa_status", nullable = false, length = 16)
     @Builder.Default

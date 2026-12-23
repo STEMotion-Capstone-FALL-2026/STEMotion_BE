@@ -26,6 +26,12 @@ public class ClipArtifactService {
      */
     @Transactional
     public Clip recordCompleted(RenderJob job, com.fasterxml.jackson.databind.JsonNode captionSync) {
+        return recordCompleted(job, captionSync, null);
+    }
+
+    @Transactional
+    public Clip recordCompleted(RenderJob job, com.fasterxml.jackson.databind.JsonNode captionSync,
+                                com.stemotion.domain.production.dto.ProductionDtos.RenderedFile file) {
         if (job.getStatus() != RenderStatus.COMPLETED
                 || job.getVideoUrl() == null || job.getVideoUrl().isBlank()) {
             throw ApiException.badRequest("Only a completed render with a video URL creates a Clip");
@@ -37,10 +43,19 @@ public class ClipArtifactService {
             return existing;
         }).orElseGet(() -> clipRepository.save(Clip.builder()
             .renderJob(job).videoUrl(job.getVideoUrl())
+            .fileSizeBytes(file == null || file.sizeBytes() == null || file.sizeBytes() <= 0 ? null : file.sizeBytes())
+            .width(file == null ? null : file.width())
+            .height(file == null ? null : file.height())
+            .fps(rounded(file == null ? null : file.fps()))
+            .durationSec(rounded(file == null ? null : file.durationSec()))
             .qaReport(captionSync == null || captionSync.isNull() ? null
                 : com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode()
                     .set("captionSync", captionSync).toString())
             .build()));
+    }
+
+    private static Integer rounded(Double value) {
+        return value == null || !Double.isFinite(value) || value <= 0 ? null : Integer.valueOf((int) Math.max(1, Math.round(value)));
     }
 
     @Transactional(readOnly = true)

@@ -82,6 +82,8 @@ public class FeedbackService {
 
     @Autowired(required=false)
     private com.stemotion.domain.stem.StemService stem;
+    @Autowired(required=false)
+    private CommentAttachments attachments;
 
     /**
      * Notes of a project. A status filter applies to the notes themselves; their replies come
@@ -152,6 +154,11 @@ public class FeedbackService {
 
     @Transactional
     public FeedbackResponse create(String projectId, FeedbackRequest request, String authorId) {
+        return create(projectId, request, authorId, null);
+    }
+
+    @Transactional
+    public FeedbackResponse create(String projectId, FeedbackRequest request, String authorId, CommentAttachments.Attachment file) {
         ClipProject project = scriptService.getOrThrow(projectId);
         requireWritable(project);
 
@@ -175,7 +182,7 @@ public class FeedbackService {
         String clipId = scene != null ? null
             : currentClip(project, scriptService.currentVersion(project)).map(Clip::getId).orElse(null);
 
-        FeedbackComment comment = feedbackRepository.save(FeedbackComment.builder()
+        FeedbackComment comment = feedbackRepository.save(carrying(file)
             .project(project)
             .scene(scene)
             .author(authService.findUserOrThrow(authorId))
@@ -192,10 +199,30 @@ public class FeedbackService {
     /** A reply under a note (BE-P1-2); a reply to a reply joins the same thread. */
     @Transactional
     public FeedbackResponse reply(String commentId, String content, String authorId) {
+        return reply(commentId, content, authorId, null);
+    }
+
+    private static FeedbackComment.FeedbackCommentBuilder carrying(CommentAttachments.Attachment file) {
+        var comment = FeedbackComment.builder();
+        return file == null ? comment : comment.attachmentName(file.name()).attachmentType(file.type())
+            .attachmentSize(file.size()).attachmentKey(file.key());
+    }
+
+    /** The attached file of a comment, for a reader the caller has already checked. */
+    @Transactional(readOnly = true)
+    public CommentAttachments.Attachment attachmentOf(String commentId) {
+        FeedbackComment comment = getOrThrow(commentId);
+        if (comment.getAttachmentKey() == null) throw ApiException.notFound("Attachment", commentId);
+        return new CommentAttachments.Attachment(comment.getAttachmentName(), comment.getAttachmentType(),
+            comment.getAttachmentSize(), comment.getAttachmentKey());
+    }
+
+    @Transactional
+    public FeedbackResponse reply(String commentId, String content, String authorId, CommentAttachments.Attachment file) {
         FeedbackComment parent = getOrThrow(commentId);
         requireWritable(parent.getProject());
         FeedbackComment root = parent.getParent() == null ? parent : parent.getParent();
-        FeedbackComment reply = feedbackRepository.save(FeedbackComment.builder()
+        FeedbackComment reply = feedbackRepository.save(carrying(file)
             .project(root.getProject())
             .scene(root.getScene())
             .timestampSec(root.getTimestampSec())
@@ -244,7 +271,16 @@ public class FeedbackService {
         if (!author && actor.getSystemRole() != SystemRole.ADMIN) {
             throw ApiException.forbidden("Only the author of a note can delete it");
         }
+        List<String> files = attachments == null ? List.of() : feedbackRepository.findAttachmentKeys(commentId);
         feedbackRepository.delete(comment);
+        // The files go only once the note is really gone.
+        if (!files.isEmpty()) {
+            if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) files.forEach(attachments::remove);
+            else org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() { files.forEach(attachments::remove); }
+                });
+        }
     }
 
     /**

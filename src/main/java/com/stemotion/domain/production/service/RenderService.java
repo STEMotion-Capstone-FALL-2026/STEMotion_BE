@@ -286,7 +286,7 @@ public class RenderService {
         ClipProject project = job.getProject();
         if (job.getStatus() == RenderStatus.COMPLETED) {
             job.setProgress(100);
-            var artifact=clipArtifactService.recordCompleted(job, callback.captionSync());
+            var artifact=clipArtifactService.recordCompleted(job, callback.captionSync(), callback.file());
             if(stemArtifacts!=null)stemArtifacts.completed(job,artifact,callback);
             if(currentArtifact){
                 project.setVideoUrl(job.getVideoUrl());

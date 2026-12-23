@@ -1,6 +1,7 @@
 package com.stemotion.domain.production.service;
 
 import com.stemotion.core.enums.StemEnums.RenderStatus;
+import com.stemotion.domain.production.dto.ProductionDtos.ClipFile;
 import com.stemotion.domain.production.dto.ProductionDtos.VideoMetadataResponse;
 import com.stemotion.domain.production.entity.Clip;
 import com.stemotion.domain.production.entity.Publication;
@@ -32,7 +33,8 @@ public class VideoMetadataService {
     private final PublicationRepository publications;
     private final RenderedVideoSize sizes;
 
-    @Transactional(readOnly = true)
+    /** Not read-only: the size of an older clip is stored the first time the worker tells it. */
+    @Transactional
     public VideoMetadataResponse describe(String projectId) {
         ClipProject project = scriptService.getOrThrow(projectId);
         List<RenderJob> jobs = renderJobs.findByProjectIdOrderByCreatedAtDesc(projectId);
@@ -50,13 +52,14 @@ public class VideoMetadataService {
             }
         }
 
-        Integer duration = null;
-        Long size = null;
+        ClipFile file = null;
         if (job != null) {
-            duration = clips.findByRenderJobId(job.getId()).map(Clip::getDurationSec).orElse(null);
-            size = sizes.bytes(project.getVideoUrl());
+            Clip clip = clips.findByRenderJobId(job.getId())
+                .orElseGet(() -> Clip.builder().videoUrl(project.getVideoUrl()).build());
+            if (clip.getRenderJob() == null) clip.setRenderJob(job);
+            if (clip.getFileSizeBytes() == null) clip.setFileSizeBytes(sizes.bytes(project.getVideoUrl()));
+            file = ClipFiles.describe(project.getTitle(), clip, positive(project.getTotalDurationSeconds()));
         }
-        if (duration == null && job != null) duration = positive(project.getTotalDurationSeconds());
 
         Publication youtube = publications.findByProjectIdAndPlatform(projectId, Publication.Platform.YOUTUBE).orElse(null);
         Publication library = publications.findByProjectIdAndPlatform(projectId, Publication.Platform.INTERNAL_LIBRARY).orElse(null);
@@ -67,11 +70,12 @@ public class VideoMetadataService {
             project.getSubject() == null ? null : project.getSubject().name(),
             project.getGradeLevel(),
             project.getVideoStatus() == null ? null : project.getVideoStatus().name(),
-            duration,
-            job == null || job.getResolution() == null ? null : job.getResolution().getWidth(),
-            job == null || job.getResolution() == null ? null : job.getResolution().getHeight(),
-            job == null ? null : job.getFps(),
-            size,
+            file == null ? null : file.name(),
+            file == null ? null : file.durationSec(),
+            file == null ? null : file.width(),
+            file == null ? null : file.height(),
+            file == null ? null : file.fps(),
+            file == null ? null : file.sizeBytes(),
             job == null ? null : job.getUpdatedAt(),
             job == null || job.getCreatedAt() == null || job.getUpdatedAt() == null ? null
                 : (int) Duration.between(job.getCreatedAt(), job.getUpdatedAt()).toSeconds(),

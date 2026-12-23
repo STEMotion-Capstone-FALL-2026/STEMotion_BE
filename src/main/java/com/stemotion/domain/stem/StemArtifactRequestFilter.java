@@ -35,7 +35,7 @@ public class StemArtifactRequestFilter extends OncePerRequestFilter {
             JsonNode tree=input.readTree(bytes);
             if(tree==null||!tree.isObject())error="Expected JSON object";
             else {
-                Set<String> allowed=callback?Set.of("jobId","status","progress","stage","videoUrl","errorMessage","captionSync","artifactManifest"):PUBLISH_FIELDS;
+                Set<String> allowed=callback?Set.of("jobId","status","progress","stage","videoUrl","errorMessage","captionSync","artifactManifest","file"):PUBLISH_FIELDS;
                 for(var names=tree.fieldNames();names.hasNext();){String name=names.next();if(!allowed.contains(name)){error="Unknown/server-owned request field";field=name;break;}}
                 if(error==null&&tree.hasNonNull("artifactManifest")&&tree.get("artifactManifest").toString().getBytes(StandardCharsets.UTF_8).length>65536){error="Manifest exceeds64KiB";field="artifactManifest";}
                 if(error==null&&tree.hasNonNull("videoUrl")&&tree.path("videoUrl").asText().getBytes(StandardCharsets.UTF_8).length>4096){error="Output URL exceeds4096bytes";field="videoUrl";}

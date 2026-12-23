@@ -26,11 +26,17 @@ public final class LibraryDtos {
         LocalDateTime publishedAt,
         String verificationStatus,
         String snapshotId,
-        com.fasterxml.jackson.databind.JsonNode learningCard
+        com.fasterxml.jackson.databind.JsonNode learningCard,
+        /** Name, size, length and picture of the MP4, shown before it is downloaded. */
+        com.stemotion.domain.production.dto.ProductionDtos.ClipFile file
     ) {
-        public LibraryItem(String id,String title,StemSubject subject,String gradeLevel,Integer totalDurationSeconds,Integer sceneCount,String ownerName,String workspaceName,String videoUrl,String embedCode,String youtubeUrl,LocalDateTime publishedAt){
-            this(id,title,subject,gradeLevel,totalDurationSeconds,sceneCount,ownerName,workspaceName,videoUrl,embedCode,youtubeUrl,publishedAt,"LEGACY_UNMAPPED",null,null);
+        public LibraryItem withFile(com.stemotion.domain.production.dto.ProductionDtos.ClipFile clipFile) {
+            return new LibraryItem(id, title, subject, gradeLevel, totalDurationSeconds, sceneCount, ownerName, workspaceName,
+                videoUrl, embedCode, youtubeUrl, publishedAt, verificationStatus, snapshotId, learningCard, clipFile);
         }
-        public LibraryItem(String id,String title,StemSubject subject,String gradeLevel,Integer totalDurationSeconds,Integer sceneCount,String ownerName,String workspaceName,String videoUrl,String embedCode,String youtubeUrl,LocalDateTime publishedAt,String verificationStatus,String snapshotId){this(id,title,subject,gradeLevel,totalDurationSeconds,sceneCount,ownerName,workspaceName,videoUrl,embedCode,youtubeUrl,publishedAt,verificationStatus,snapshotId,null);}
+        public LibraryItem(String id,String title,StemSubject subject,String gradeLevel,Integer totalDurationSeconds,Integer sceneCount,String ownerName,String workspaceName,String videoUrl,String embedCode,String youtubeUrl,LocalDateTime publishedAt){
+            this(id,title,subject,gradeLevel,totalDurationSeconds,sceneCount,ownerName,workspaceName,videoUrl,embedCode,youtubeUrl,publishedAt,"LEGACY_UNMAPPED",null,null,null);
+        }
+        public LibraryItem(String id,String title,StemSubject subject,String gradeLevel,Integer totalDurationSeconds,Integer sceneCount,String ownerName,String workspaceName,String videoUrl,String embedCode,String youtubeUrl,LocalDateTime publishedAt,String verificationStatus,String snapshotId){this(id,title,subject,gradeLevel,totalDurationSeconds,sceneCount,ownerName,workspaceName,videoUrl,embedCode,youtubeUrl,publishedAt,verificationStatus,snapshotId,null,null);}
     }
 }

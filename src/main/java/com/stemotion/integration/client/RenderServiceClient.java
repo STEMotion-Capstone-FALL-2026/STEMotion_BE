@@ -116,6 +116,49 @@ public class RenderServiceClient {
             what + " failed on the render worker; try again");
     }
 
+    /** Keeps a comment's file at the worker, which puts it in MinIO when that is enabled. */
+    public void storeAttachment(String key, byte[] bytes) {
+        requireCompute();
+        try {
+            computeClient.put().uri("/attachments/{key}", key)
+                .header("X-Api-Key", properties.getRender().getApiKey())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(bytes).retrieve().toBodilessEntity();
+        } catch (Exception ex) {
+            throw fileFailure("Storing", key, ex, "Chưa gửi được tệp vì máy lưu tệp đang tắt hoặc mất mạng. Nhận xét chưa được gửi; "
+                + "bạn thử lại sau, hoặc bỏ tệp để gửi phần chữ trước.");
+        }
+    }
+
+    public byte[] readAttachment(String key) {
+        requireCompute();
+        try {
+            byte[] bytes = computeClient.get().uri("/attachments/{key}", key)
+                .header("X-Api-Key", properties.getRender().getApiKey()).retrieve().body(byte[].class);
+            return bytes == null ? new byte[0] : bytes;
+        } catch (Exception ex) {
+            throw fileFailure("Reading", key, ex, "Chưa mở được tệp vì máy lưu tệp đang tắt hoặc mất mạng. Bạn thử lại sau.");
+        }
+    }
+
+    public void removeAttachment(String key) {
+        try {
+            restClient.delete().uri("/attachments/{key}", key)
+                .header("X-Api-Key", properties.getRender().getApiKey()).retrieve().toBodilessEntity();
+        } catch (Exception ex) {
+            log.warn("Attachment {} could not be removed from the render worker: {}", key, ex.getMessage());
+        }
+    }
+
+    private ApiException fileFailure(String what, String key, Exception ex, String unavailable) {
+        log.warn("{} attachment {} failed: {}", what, key, ex.getMessage());
+        if (ex instanceof org.springframework.web.client.HttpClientErrorException.NotFound missing
+                && missing.getResponseBodyAsString().contains("Attachment not found")) {
+            return new ApiException(HttpStatus.NOT_FOUND, "ATTACHMENT_MISSING", "Tệp không còn trên máy lưu tệp.");
+        }
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "FILE_STORAGE_UNAVAILABLE", unavailable);
+    }
+
     /** Outcome of asking the worker to stop serving a clip's file (BR-NEW-E). */
     public enum QuarantineOutcome { BLOCKED, NOT_FOUND, NOT_CONFIGURED, FAILED }
 
