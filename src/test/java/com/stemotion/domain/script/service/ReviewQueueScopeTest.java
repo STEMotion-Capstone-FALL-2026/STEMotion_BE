@@ -35,10 +35,10 @@ class ReviewQueueScopeTest {
     private final ScriptVersionRepository versions = mock(ScriptVersionRepository.class);
     private final WorkspaceAccess access = mock(WorkspaceAccess.class);
     private final ScriptService service = new ScriptService(projects, versions, mock(SceneRepository.class), null,
-        mock(AuthService.class), mock(WorkspaceService.class), mock(StatusHistoryService.class), access);
+        mock(AuthService.class), mock(WorkspaceService.class), mock(StatusHistoryService.class), access, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
 
     private static com.stemotion.domain.project.repository.ProjectSummaryRow row(String id) {
-        return new com.stemotion.domain.project.repository.ProjectSummaryRow(id, id, null, "10", 60,
+        return new com.stemotion.domain.project.repository.ProjectSummaryRow(id, id, null, "10", null, 60,
             ScriptStatus.IN_REVIEW, null, "Writer", 4L, null);
     }
 

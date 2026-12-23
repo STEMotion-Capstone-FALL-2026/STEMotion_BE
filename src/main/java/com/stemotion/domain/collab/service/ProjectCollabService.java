@@ -18,6 +18,8 @@ import com.stemotion.domain.collab.entity.ProjectProposal;
 import com.stemotion.domain.collab.repository.ProjectJoinRequestRepository;
 import com.stemotion.domain.collab.repository.ProjectMemberRepository;
 import com.stemotion.domain.collab.repository.ProjectProposalRepository;
+import com.stemotion.domain.curriculum.CurriculumCatalog;
+import com.stemotion.domain.curriculum.CurriculumOutcome;
 import com.stemotion.domain.project.entity.ClipProject;
 import com.stemotion.domain.project.repository.ClipProjectRepository;
 import com.stemotion.domain.script.dto.ScriptDtos.CreateScriptRequest;
@@ -56,6 +58,7 @@ public class ProjectCollabService {
     private final ScriptService scripts;
     private final UserRepository users;
     private final ProjectTeamRules team;
+    private final CurriculumCatalog curriculum;
 
     // ------------------------------------------------------------------ proposals (UC-29)
 
@@ -63,10 +66,11 @@ public class ProjectCollabService {
     public ProposalResponse propose(String workspaceId, ProposeRequest request, String userId) {
         access.requireWorkspaceRole(workspaceId, userId, Set.of(WorkspaceRole.WRITER));
         scripts.requireWritableWorkspace(workspaceId);
+        CurriculumOutcome outcome = curriculum.require(request.curriculumCode());
         ProjectProposal saved = proposals.save(ProjectProposal.builder()
             .workspaceId(workspaceId).proposerId(userId).title(request.title().trim())
-            .subject(request.subject()).gradeLevel(blankToNull(request.gradeLevel())).build());
-        return ProposalResponse.of(saved, names(List.of(userId)).get(userId));
+            .curriculumCode(outcome.code()).subject(outcome.subject()).gradeLevel(outcome.gradeLevel()).build());
+        return response(saved, names(List.of(userId)));
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +78,7 @@ public class ProjectCollabService {
         access.requireWorkspace(workspaceId, userId, false);
         List<ProjectProposal> all = proposals.findByWorkspaceIdOrderByCreatedAtDesc(workspaceId);
         Map<String, String> names = names(all.stream().map(ProjectProposal::getProposerId).toList());
-        return all.stream().map(p -> ProposalResponse.of(p, names.get(p.getProposerId()))).toList();
+        return all.stream().map(p -> response(p, names)).toList();
     }
 
     @Transactional
@@ -84,7 +88,7 @@ public class ProjectCollabService {
         requirePending(proposal);
         // scripts.create locks the workspace and refuses a read-only one (BR-NEW-D).
         var created = scripts.create(proposal.getWorkspaceId(),
-            new CreateScriptRequest(proposal.getTitle(), proposal.getSubject(), proposal.getGradeLevel(), null, List.of()),
+            new CreateScriptRequest(proposal.getTitle(), proposal.getCurriculumCode(), null, List.of()),
             proposal.getProposerId());
         members.save(ProjectMember.builder().projectId(created.id()).userId(proposal.getProposerId())
             .role(WorkspaceRole.WRITER).build());
@@ -93,7 +97,7 @@ public class ProjectCollabService {
         proposal.setDecidedAt(LocalDateTime.now());
         proposal.setProjectId(created.id());
         auditOverride("proposal-approve", proposal.getWorkspaceId(), proposalId, userId);
-        return ProposalResponse.of(proposals.save(proposal), names(List.of(proposal.getProposerId())).get(proposal.getProposerId()));
+        return response(proposals.save(proposal), names(List.of(proposal.getProposerId())));
     }
 
     @Transactional
@@ -108,7 +112,7 @@ public class ProjectCollabService {
         proposal.setDecidedBy(userId);
         proposal.setDecidedAt(LocalDateTime.now());
         auditOverride("proposal-reject", proposal.getWorkspaceId(), proposalId, userId);
-        return ProposalResponse.of(proposals.save(proposal), names(List.of(proposal.getProposerId())).get(proposal.getProposerId()));
+        return response(proposals.save(proposal), names(List.of(proposal.getProposerId())));
     }
 
     // ------------------------------------------------------------------ team and join requests (UC-30)
@@ -254,6 +258,10 @@ public class ProjectCollabService {
 
     private ClipProject project(String projectId) {
         return projects.findById(projectId).orElseThrow(() -> ApiException.notFound("Script", projectId));
+    }
+
+    private ProposalResponse response(ProjectProposal p, Map<String, String> names) {
+        return ProposalResponse.of(p, names.get(p.getProposerId()), curriculum.find(p.getCurriculumCode()).orElse(null));
     }
 
     private static void requirePending(ProjectProposal p) {

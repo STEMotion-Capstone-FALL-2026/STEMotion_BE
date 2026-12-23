@@ -61,6 +61,13 @@ public class AiController {
         return ResponseEntity.ok(aiScriptService.suggestApproaches(request));
     }
 
+    @PostMapping("/curriculum/knowledge")
+    @Operation(summary = "Name the curriculum knowledge behind a product, for the writer to look up")
+    public ResponseEntity<java.util.List<com.stemotion.domain.ai.dto.AiDtos.KnowledgeSuggestion>> knowledge(
+        @Valid @RequestBody com.stemotion.domain.ai.dto.AiDtos.KnowledgeRequest request) {
+        return ResponseEntity.ok(aiScriptService.suggestKnowledge(request.phrase()));
+    }
+
     @PostMapping("/script/action")
     @Operation(summary = "Run resegment, grade, extract or terms over a script")
     public ResponseEntity<AiActionResponse> action(@Valid @RequestBody ScriptActionRequest request) {

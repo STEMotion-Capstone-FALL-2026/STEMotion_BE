@@ -65,11 +65,13 @@ class WorkspaceServiceTest {
 
         when(workspaces.findById("ws-1")).thenReturn(Optional.of(workspace));
         when(workspaces.lockById("ws-1")).thenReturn(Optional.of(workspace));
-        when(workspaces.save(any(Workspace.class))).thenAnswer(inv -> {
+        org.mockito.stubbing.Answer<Workspace> saved = inv -> {
             Workspace w = inv.getArgument(0);
             if (w.getId() == null) w.setId("ws-1");
             return w;
-        });
+        };
+        when(workspaces.save(any(Workspace.class))).thenAnswer(saved);
+        when(workspaces.saveAndFlush(any(Workspace.class))).thenAnswer(saved);
 
         when(users.findById("admin-id")).thenReturn(Optional.of(admin));
         when(users.findById("leader-id")).thenReturn(Optional.of(leader));

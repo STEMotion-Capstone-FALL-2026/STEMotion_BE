@@ -9,6 +9,7 @@ import com.stemotion.domain.ai.dto.AiDtos.AiActionResponse;
 import com.stemotion.domain.ai.dto.AiDtos.ApproachRequest;
 import com.stemotion.domain.ai.entity.AiRequest;
 import com.stemotion.domain.ai.dto.AiDtos.GenerateScriptRequest;
+import com.stemotion.domain.ai.dto.AiDtos.KnowledgeSuggestion;
 import com.stemotion.domain.ai.dto.AiDtos.ScriptActionRequest;
 import com.stemotion.integration.client.AiGateway;
 import com.stemotion.integration.config.IntegrationProperties;
@@ -51,6 +52,7 @@ public class AiScriptService {
 
     private final AiGateway geminiClient;
     private final IntegrationProperties properties;
+    private final com.stemotion.domain.curriculum.CurriculumCatalog curriculum;
 
     /** Drafts a complete script the writer can then edit scene by scene. */
     public AiActionResponse generateScript(GenerateScriptRequest request) {
@@ -225,6 +227,30 @@ public class AiScriptService {
             throw com.stemotion.core.exception.ApiException.badRequest(fallback);
         }
         return response;
+    }
+
+    /**
+     * Names the knowledge behind a product ("bình giữ nhiệt" → dẫn nhiệt, bức xạ nhiệt) so the writer can
+     * look it up in the curriculum. The AI never names a grade or a requirement: those come from the
+     * document, and a term the document does not have is dropped here.
+     */
+    public java.util.List<KnowledgeSuggestion> suggestKnowledge(String phrase) {
+        String prompt = """
+            Giáo viên muốn làm video STEM về: [%s]. Đây thường là tên một sản phẩm, thiết bị hoặc hiện tượng.
+            Liệt kê tối đa 8 khái niệm khoa học mà học sinh cần để giải thích nó hoạt động ra sao, khái niệm cốt lõi trước.
+            Mỗi khái niệm là một cụm 1-4 từ, viết đúng cách gọi trong Chương trình giáo dục phổ thông 2018 của Việt Nam
+            (ví dụ: "dẫn nhiệt", "đòn bẩy", "khúc xạ ánh sáng"). Không nêu lớp, môn, công thức hay yêu cầu cần đạt.
+            Nếu nội dung không liên quan đến giáo dục STEM, trả về mảng rỗng.
+            """.formatted(phrase.strip());
+        JsonNode terms = callAs(null, AiRequest.RequestType.ANALYSIS, prompt, AiSchemas.knowledge(), false).result().path("terms");
+        java.util.Map<String, KnowledgeSuggestion> found = new java.util.LinkedHashMap<>();
+        for (JsonNode node : terms) {
+            String term = node.asText("").strip();
+            if (term.length() < 2 || term.length() > 60) continue;
+            int total = curriculum.search(term).total();
+            if (total > 0) found.putIfAbsent(term.toLowerCase(java.util.Locale.ROOT), new KnowledgeSuggestion(term, total));
+        }
+        return found.values().stream().limit(6).toList();
     }
 
     /** Runs one of the four on-demand analyses over an existing script. */

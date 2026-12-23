@@ -68,6 +68,16 @@ public final class AiDtos {
         String gradeLevel
     ) {}
 
+    /** What a writer typed when the curriculum has no such words, usually the name of a product. */
+    public record KnowledgeRequest(
+        @NotBlank(message = "phrase is required")
+        @Size(max = 120, message = "phrase must be at most 120 characters")
+        String phrase
+    ) {}
+
+    /** Knowledge the AI relates to the phrase, kept only when the curriculum has requirements about it. */
+    public record KnowledgeSuggestion(String term, int outcomes) {}
+
     public record ScriptActionRequest(
         @NotNull(message = "action is required")
         AiAction action,

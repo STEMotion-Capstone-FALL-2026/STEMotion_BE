@@ -120,7 +120,7 @@ class PostgresConcurrencyTest {
         workspaceService = new WorkspaceService(workspaces, members, projects, users);
         scriptService = new ScriptService(projects, versions, scenes,
             new SceneMapper(new com.fasterxml.jackson.databind.ObjectMapper(), new ScenePropsValidator()),
-            mock(AuthService.class), workspaceService, mock(StatusHistoryService.class), mock(WorkspaceAccess.class));
+            mock(AuthService.class), workspaceService, mock(StatusHistoryService.class), mock(WorkspaceAccess.class), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
     }
 
     @Test

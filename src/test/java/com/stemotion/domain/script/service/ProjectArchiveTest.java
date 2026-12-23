@@ -15,7 +15,7 @@ class ProjectArchiveTest {
     private final ClipProjectRepository projects=mock(ClipProjectRepository.class);
     private final AuthService auth=mock(AuthService.class);
     private final StatusHistoryService history=mock(StatusHistoryService.class);
-    private final ScriptService service=new ScriptService(projects,null,null,null,auth,null,history,null);
+    private final ScriptService service=new ScriptService(projects,null,null,null,auth,null,history,null, com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
     private ClipProject project(VideoStatus status) {
         var project=ClipProject.builder().scriptStatus(ScriptStatus.DRAFT).videoStatus(status).build();
         project.setId("project");when(projects.findById("project")).thenReturn(Optional.of(project));when(projects.lockById("project")).thenReturn(Optional.of(project));return project;

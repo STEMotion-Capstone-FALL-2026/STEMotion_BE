@@ -32,7 +32,7 @@ class DraftRevisionTest {
     final ScriptVersionRepository versions = mock(ScriptVersionRepository.class);
     final ScriptService service = new ScriptService(projects, versions, scenes,
         new SceneMapper(new ObjectMapper(), new ScenePropsValidator()), mock(AuthService.class),
-        mock(WorkspaceService.class), mock(StatusHistoryService.class), mock(WorkspaceAccess.class));
+        mock(WorkspaceService.class), mock(StatusHistoryService.class), mock(WorkspaceAccess.class), com.stemotion.domain.curriculum.CurriculumFixtures.CATALOG);
 
     ClipProject project;
     ScriptVersion version;
@@ -54,6 +54,25 @@ class DraftRevisionTest {
 
     UpdateScriptRequest titled(String title, Integer baseRevision) {
         return new UpdateScriptRequest(title, null, null, null, null, null, baseRevision);
+    }
+
+    @Test
+    @DisplayName("a project that teaches a requirement keeps that requirement's subject and grade")
+    void subjectAndGradeAreLockedToTheRequirement() {
+        project.setCurriculumCode(com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8);
+        project.setSubject(StemSubject.Physics);project.setGradeLevel("Lớp 8");
+        for (var moved : List.of(new UpdateScriptRequest("Mới", StemSubject.Math, null, null, null, null, 4),
+                new UpdateScriptRequest("Mới", null, "Lớp 1", null, null, null, 4))) {
+            assertThatThrownBy(() -> service.updateDraft("project", moved))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("CURRICULUM_LOCKED"));
+        }
+        assertThat(project.getTitle()).isEqualTo("Original");
+        assertThat(version.getDraftRevision()).isEqualTo(4);
+
+        // The web app sends the unchanged values with every save.
+        var saved = service.updateDraft("project", new UpdateScriptRequest("Mới", StemSubject.Physics, "Lớp 8", null, null, null, 4));
+        assertThat(saved.title()).isEqualTo("Mới");
+        assertThat(saved.curriculum().code()).isEqualTo(com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8);
     }
 
     @Test

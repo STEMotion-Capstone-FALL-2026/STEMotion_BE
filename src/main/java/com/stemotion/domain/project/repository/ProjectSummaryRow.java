@@ -12,6 +12,7 @@ public record ProjectSummaryRow(
     String title,
     StemSubject subject,
     String gradeLevel,
+    String curriculumCode,
     Integer totalDurationSeconds,
     ScriptStatus scriptStatus,
     VideoStatus videoStatus,

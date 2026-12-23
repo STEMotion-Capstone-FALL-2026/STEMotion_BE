@@ -92,7 +92,7 @@ class LocalStudioE2eTest {
     }
     JsonNode createProject() throws Exception {
         return call("POST","/api/v1/workspaces/"+workspace+"/scripts","WRITER",
-            Map.of("title","Local E2E","subject","Physics","gradeLevel","10","fps",30,"scenes",List.of(scene())),201);
+            Map.of("title","Local E2E","curriculumCode",com.stemotion.domain.curriculum.CurriculumFixtures.HEAT_8,"fps",30,"scenes",List.of(scene())),201);
     }
     @Test void authAndRoleGates() throws Exception {
         call("GET","/api/v1/users",null,null,401);

@@ -42,6 +42,10 @@ public class ProjectProposal extends BaseEntity {
     @Column(name = "grade_level", length = 32)
     private String gradeLevel;
 
+    /** The curriculum requirement the project would teach (V37); null for proposals made before. */
+    @Column(name = "curriculum_code", length = 32)
+    private String curriculumCode;
+
     @Column(name = "requested_roles", length = 128, nullable = false)
     @Builder.Default
     private String requestedRoles = "WRITER,REVIEWER,PRODUCER";

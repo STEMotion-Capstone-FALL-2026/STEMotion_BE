@@ -7,6 +7,7 @@ import com.stemotion.domain.collab.entity.EditLease;
 import com.stemotion.domain.collab.entity.ProjectJoinRequest;
 import com.stemotion.domain.collab.entity.ProjectMember;
 import com.stemotion.domain.collab.entity.ProjectProposal;
+import com.stemotion.domain.curriculum.CurriculumOutcome;
 import com.stemotion.domain.workspace.entity.WorkspaceRole;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -23,18 +24,18 @@ public final class CollabDtos {
 
     public record ProposeRequest(
         @NotBlank @Size(max = 255) String title,
-        @NotNull StemSubject subject,
-        @Size(max = 32) String gradeLevel) {}
+        String curriculumCode) {}
 
     public record DecisionRequest(@Size(max = 2000) String reason) {}
 
     public record ProposalResponse(String id, String workspaceId, String proposerId, String proposerName, String title,
                                    StemSubject subject, String gradeLevel, String status, String decisionReason,
-                                   String decidedBy, LocalDateTime decidedAt, String projectId, LocalDateTime createdAt) {
-        public static ProposalResponse of(ProjectProposal p, String proposerName) {
+                                   String decidedBy, LocalDateTime decidedAt, String projectId, LocalDateTime createdAt,
+                                   CurriculumOutcome curriculum) {
+        public static ProposalResponse of(ProjectProposal p, String proposerName, CurriculumOutcome curriculum) {
             return new ProposalResponse(p.getId(), p.getWorkspaceId(), p.getProposerId(), proposerName, p.getTitle(),
                 p.getSubject(), p.getGradeLevel(), p.getStatus().name(), p.getDecisionReason(), p.getDecidedBy(),
-                p.getDecidedAt(), p.getProjectId(), p.getCreatedAt());
+                p.getDecidedAt(), p.getProjectId(), p.getCreatedAt(), curriculum);
         }
     }
 
