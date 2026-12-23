@@ -7,6 +7,7 @@ import com.stemotion.core.security.WorkspaceAccess;
 import com.stemotion.domain.project.entity.ClipProject;
 import com.stemotion.domain.production.entity.*;
 import com.stemotion.domain.production.dto.ProductionDtos.*;
+import com.stemotion.domain.script.service.ScriptService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,7 +87,7 @@ public class StemArtifactService {
         if(brief!=null)payload.put("briefId",text(brief,"id"));
         return new Capture(project.getId(),vid,project.getWorkspace().getId(),composition==null?null:text(composition,"id"),composition==null?null:db.number(composition,"revision"),payload,scenes,hashes);
     }
-    private int totalSeconds(JsonNode scenes,Integer fps){long frames=0;for(JsonNode n:scenes)frames+=n.path("durationInFrames").asInt();return (int)Math.ceil(frames/(double)(fps==null||fps<=0?30:fps));}
+    private int totalSeconds(JsonNode scenes,Integer fps){long frames=0;for(JsonNode n:scenes)frames+=n.path("durationInFrames").asInt();return ScriptService.durationSeconds((int)frames,fps);}
     private String insert(String stage,Capture c,String actor,String parent,String approval,String job,String clip,String publication,String decision,String assessment,JsonNode frozen,String inputHash,String assurance,JsonNode extras){
         if(em!=null)em.flush();
         ObjectNode payload=c.payload().deepCopy();if(extras!=null)payload.set("lineage",extras);
