@@ -36,7 +36,7 @@ class RolesAndNotificationsPostgresTest {
         volatile Failure failure;
         public String send(String event, String recipient, String html) {
             if (failure!=null) throw failure;
-            assertThat(html).contains("liên kết Google", "không tự cấp quyền workspace");
+            assertThat(html).contains("liên kết Google", "chưa đưa bạn vào tổ nào");
             accepted.add(event);
             return "fixture:"+event;
         }

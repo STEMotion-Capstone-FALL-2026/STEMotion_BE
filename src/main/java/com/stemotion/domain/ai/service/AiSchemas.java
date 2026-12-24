@@ -282,17 +282,24 @@ final class AiSchemas {
         return object(Map.of("terms", arrayOf(str())), List.of("terms"));
     }
 
-    /** grade: a readability verdict against the target grade. */
+    /** grade: the sentences the target grade would find hard, each with the reason and a simpler wording. */
     static Map<String, Object> grade() {
+        Map<String, Object> sentence = object(
+            Map.of(
+                "sentence", str(),
+                "reason", str(),
+                "rewrite", str()
+            ),
+            List.of("sentence", "reason", "rewrite")
+        );
         return object(
             Map.of(
-                "readabilityScore", num(),
+                "hardSentences", arrayOf(sentence),
                 "estimatedGrade", str(),
                 "matchesTargetGrade", Map.of("type", "BOOLEAN"),
-                "verdict", str(),
-                "suggestions", arrayOf(str())
+                "verdict", str()
             ),
-            List.of("readabilityScore", "estimatedGrade", "verdict")
+            List.of("hardSentences", "estimatedGrade", "verdict")
         );
     }
 

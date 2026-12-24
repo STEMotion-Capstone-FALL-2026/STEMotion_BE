@@ -142,6 +142,13 @@ class StemArtifactP5Test {
         var req=HttpRequest.newBuilder(URI.create(base+"/render/callback")).header("Content-Type","application/json").header("X-Render-Api-Key","e2e-worker-key").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();var done=HTTP.send(req,HttpResponse.BodyHandlers.ofString());assertThat(done.statusCode()).as(done.body()).isEqualTo(200);
         var meta=node(call("GET",path("video-metadata"),null,producer));assertThat(meta.path("fileName").asText()).isEqualTo("TEST_ONLY P5 unverified.mp4");assertThat(meta.path("fileSizeBytes").asLong()).isEqualTo(19293798L);assertThat(meta.path("width").asInt()).isEqualTo(1280);assertThat(meta.path("fps").asInt()).isEqualTo(30);assertThat(meta.path("durationSec").asInt()).isEqualTo(21);
         var published=call("POST",path("publish"),publishBody(false),producer);assertThat(published.statusCode()).as(published.body()).isEqualTo(201);
+        // The library shows which requirement the clip teaches, with its page, and who approved the video.
+        db.update("update clip_projects set curriculum_code='KHTN8.49.8' where id=?",project);var shown=node(call("GET","/library/clips/"+project,null,writer));
+        assertThat(shown.path("curriculum").path("page").asInt()).isEqualTo(49);assertThat(shown.path("curriculum").path("text").asText()).isNotBlank();
+        assertThat(shown.path("approval").path("reviewerName").asText()).isEqualTo(db.queryForObject("select u.full_name from users u join status_histories h on h.changed_by=u.id where h.project_id=? and h.decision='APPROVED' and h.target_type='COMPOSITION'",String.class,project));
+        assertThat(shown.path("approval").path("approvedAt").asText()).isNotBlank();assertThat(shown.path("approval").path("criteria")).isEmpty();
+        assertThat(node(call("GET","/library/clips?curriculumCode=KHTN8.49.8",null,writer))).anyMatch(clip->project.equals(clip.path("id").asText()));assertThat(node(call("GET","/library/clips?curriculumCode=KHTN8.49.9",null,writer))).isEmpty();
+        var facets=node(call("GET","/library/filters",null,writer));assertThat(facets.path("curriculumCodes").get(0).asText()).isEqualTo("KHTN8.49.8");assertThat(facets.path("curriculumTexts").get(0).asText()).contains(shown.path("curriculum").path("text").asText());
         var file=node(call("GET","/library/clips/"+project,null,writer)).path("file");assertThat(file.path("name").asText()).isEqualTo("TEST_ONLY P5 unverified.mp4");assertThat(file.path("sizeBytes").asLong()).isEqualTo(19293798L);assertThat(file.path("height").asInt()).isEqualTo(720);assertThat(file.path("durationSec").asInt()).isEqualTo(21);
     }
     byte[] workbook()throws Exception{var r=HTTP.send(HttpRequest.newBuilder(URI.create(base+path("workbook"))).header("Authorization","Bearer "+writer).GET().build(),HttpResponse.BodyHandlers.ofByteArray());assertThat(r.statusCode()).isEqualTo(200);return r.body();}
@@ -278,6 +285,16 @@ class StemArtifactP5Test {
         assertThat(first.get()).isEqualTo(204);assertThat(second.get()).isEqualTo(204);assertThat(count("APPROVAL")).isEqualTo(1);assertThat(count("RENDER_INPUT")).isEqualTo(1);
         assertThat(db.queryForObject("select count(*) from stem_assessments where version_id=?",Integer.class,version)).isEqualTo(1);
         assertThat(call("POST",path("approve-video"),Map.of("note","TEST_ONLY changed","stemAssessment",a),reviewer).statusCode()).isEqualTo(409);
+    }
+    /** The library names the criteria the reviewer approved by: the rubric's wording, or the key when the rubric has none. */
+    @Test void L03LibraryNamesTheCriteriaTheVideoWasApprovedBy()throws Exception{
+        submitVideo();var approve=call("POST",path("approve-video"),Map.of("note","TEST_ONLY","stemAssessment",assessment()),reviewer);assertThat(approve.statusCode()).as(approve.body()).isEqualTo(204);
+        String job=db.queryForObject("select id from render_jobs where project_id=?",String.class,project);assertThat(callback(job,manifest(job),"https://example.invalid/"+project+".mp4").statusCode()).isEqualTo(200);
+        var published=call("POST",path("publish"),publishBody(false),producer);assertThat(published.statusCode()).as(published.body()).isEqualTo(201);
+        assertThat(node(call("GET","/library/clips/"+project,null,writer)).path("approval").path("criteria")).extracting(JsonNode::asText).containsExactly("TEST_ONLY");
+        String rubric=UUID.randomUUID().toString();db.update("insert into stem_catalog(id,kind,logical_key,version_no,data) values(?,'RUBRIC',?,1,?::jsonb)",rubric,"TEST_ONLY-"+rubric,"{\"criteria\":[{\"key\":\"TEST_ONLY\",\"label\":\"Đúng yêu cầu cần đạt\"}]}");
+        db.update("update stem_assessments set payload=jsonb_set(payload,'{rubricVersionId}',to_jsonb(?::text)) where version_id=?",rubric,version);
+        assertThat(node(call("GET","/library/clips/"+project,null,writer)).path("approval").path("criteria")).extracting(JsonNode::asText).containsExactly("Đúng yêu cầu cần đạt");
     }
     @Test void G06ModeChangeBetweenLoadAndVideoApprovalRollsBackAllWrites()throws Exception{
         submitVideo();JsonNode a=assessment();

@@ -253,12 +253,24 @@ public class AiScriptService {
         return found.values().stream().limit(6).toList();
     }
 
+    /** Also sent with the STEM brief by {@link StemGroundedAiService}; services/ai has the same text in prompts/grade.txt. */
+    static final String GRADE_TASK = """
+        List the sentences of the following %s script that students at %s would find hard to follow:
+        too long, too many new terms at once, or above their grade.
+        For each one give the sentence copied word for word from the script, the reason in one short
+        Vietnamese sentence, and a simpler wording that keeps the science correct.
+        At most 8, hardest first; return an empty list when nothing needs changing.
+        Also give the grade level the text actually reads at and a one-sentence verdict. Do not give a score.
+        """;
+
     /** Runs one of the four on-demand analyses over an existing script. */
     public AiActionResponse runAction(ScriptActionRequest request) {
         if (geminiClient.isRemote() && request.action() != AiAction.metaphor) {
             long started = System.nanoTime();
             var generation = geminiClient.runAction(request);
-            return new AiActionResponse(request.action(), generation.result(), generation.model(),
+            JsonNode result = request.action() == AiAction.grade
+                ? hardSentences(generation.result(), request.scriptText()) : generation.result();
+            return new AiActionResponse(request.action(), result, generation.model(),
                 (System.nanoTime() - started) / 1_000_000, generation.requestId());
         }
         String subject = request.subject() == null ? "STEM" : request.subject().name();
@@ -276,14 +288,7 @@ public class AiScriptService {
                 %s
                 """.formatted(subject, grade, request.scriptText());
 
-            case grade -> """
-                Assess whether the following %s script is readable for students at %s.
-                Give a readability score from 0 to 100, the grade level the text
-                actually reads at, and concrete suggestions to close any gap.
-
-                Script:
-                %s
-                """.formatted(subject, grade, request.scriptText());
+            case grade -> GRADE_TASK.formatted(subject, grade) + "\nScript:\n" + request.scriptText();
 
             case extract -> """
                 List the %s concepts taught in the following script for %s.
@@ -337,7 +342,30 @@ public class AiScriptService {
             case metaphor -> AiSchemas.metaphor();
         };
 
-        return call(request.action(), prompt, schema);
+        AiActionResponse response = call(request.action(), prompt, schema);
+        return request.action() != AiAction.grade ? response : new AiActionResponse(response.action(),
+            hardSentences(response.result(), request.scriptText()), response.model(), response.elapsedMs(), response.requestId());
+    }
+
+    /**
+     * Keeps only the sentences the script really has: the writer is sent to that sentence, so one the model
+     * made up is dropped. An AI service that still answers with a score gives an empty list and no score.
+     */
+    static JsonNode hardSentences(JsonNode result, String script) {
+        if (!(result instanceof ObjectNode graded)) return result;
+        graded.remove("readabilityScore");
+        String text = oneLine(script);
+        ArrayNode kept = graded.arrayNode();
+        for (JsonNode item : graded.path("hardSentences")) {
+            String sentence = oneLine(item.path("sentence").asText(""));
+            if (!sentence.isEmpty() && text.contains(sentence)) kept.add(item);
+        }
+        graded.set("hardSentences", kept);
+        return graded;
+    }
+
+    private static String oneLine(String text) {
+        return text == null ? "" : text.replaceAll("\\s+", " ").strip().toLowerCase(java.util.Locale.ROOT);
     }
 
     public boolean isConfigured() {
