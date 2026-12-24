@@ -246,7 +246,8 @@ def activity_page(mmd, name, widths, place, routes):
     V, E, SG = db['vertices'], db['edges'], db['subgraphs']
     assert set(place) == set(V), (name, set(place) ^ set(V))
     d = Doc(name)
-    CW, BW, DW, GAP, TOP = 300, 230, 262, 52, 60
+    CW, BW, DW, GAP = 256, 200, 210, 48
+    TOP = 62 if max(len(sg['title']) * 11 / (n * CW) for sg, n in zip(SG, widths)) < 1 else 84  # a long lane title takes two lines
     first = [sum(widths[:i]) for i in range(len(widths) + 1)]
     for i, sg in enumerate(SG):
         for v in sg['nodes']:
@@ -255,7 +256,7 @@ def activity_page(mmd, name, widths, place, routes):
     size = {}
     for v, vv in V.items():
         n = len(vv['text'])
-        size[v] = (30, 30) if v == start else (DW, 58 + 24 * math.ceil(n / 25)) if vv['type'] == 'diamond' else (BW, max(48, 16 + 19 * math.ceil(n / 29)))
+        size[v] = (30, 30) if v == start else (DW, 70 + 30 * math.ceil(n / 15)) if vv['type'] == 'diamond' else (BW, max(52, 36 + 23 * math.ceil(n / 15) if vv['type'] == 'stadium' else 20 + 23 * math.ceil(n / 17)))
     rows = max(r for _, r in place.values()) + 1
     high = [max((size[v][1] for v in V if place[v][1] == r), default=40) for r in range(rows)]
     top = [TOP + sum(high[:r]) + GAP * r for r in range(rows + 1)]
@@ -276,7 +277,7 @@ def activity_page(mmd, name, widths, place, routes):
             spec = 'B T' if ca == cb else 'R L' if ca < cb else 'L R'
         out, into, *via = spec.split()
         pts = []
-        gx = [int(g[1:]) * CW + (14 if g != 'x0' else 16) * (-1 if int(g[1:]) == first[-1] or out == 'R' else 1) for g in via if g[0] == 'x']
+        gx = [int(g[1:]) * CW + (9 if g != 'x0' else 11) * (-1 if int(g[1:]) == first[-1] or out == 'R' else 1) for g in via if g[0] == 'x']
         gy = [top[int(g[1:])] - GAP / 2 for g in via if g[0] == 'y']
         if gy and gx:
             pts = [(cx[a], gy[0]), (gx[0], gy[0]), (gx[0], cy[b])]
@@ -290,23 +291,25 @@ def activity_page(mmd, name, widths, place, routes):
             pts = [(cx[b], cy[a])]
         tune[(a, b)] = {'style': ex(SIDE[out], SIDE[into]), 'pts': pts}
     H = top[rows] - GAP + 30
-    lane = 'swimlane;startSize=34;html=1;whiteSpace=wrap;fillColor=#eef3f9;swimlaneFillColor=#fbfcfe;strokeColor=#6c8ebf;fontStyle=1;' + FONT + 'fontSize=16;'
+    lane = f'swimlane;startSize={TOP - 26};'\
+        'html=1;whiteSpace=wrap;fillColor=#eef3f9;swimlaneFillColor=#fbfcfe;strokeColor=#6c8ebf;fontStyle=1;' + FONT + 'fontSize=19;'
     conts = [(sg['title'], first[i] * CW, 0, widths[i] * CW, H, lane, sg['nodes']) for i, sg in enumerate(SG)]
 
     def style(vid, v):
         if vid == start:
             return 'ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;'
+        big = f'fontFamily=Helvetica;fontSize={16 if v["type"] == "diamond" else min(18, int((BW - 16) / 0.7 / max(map(len, v["text"].split()))))};'
         if v['type'] == 'stadium':
             refused = re.match(r'4\d\d|Refused|Failed', v['text'])
-            return 'rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeWidth=3;spacing=8;' + ('fillColor=#fdecea;strokeColor=#b3261e;' if refused else 'fillColor=#e6f4ea;strokeColor=#1e7b34;')
+            return 'rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeWidth=3;spacing=8;' + ('fillColor=#fdecea;strokeColor=#b3261e;' if refused else 'fillColor=#e6f4ea;strokeColor=#1e7b34;') + big
         if v['type'] == 'diamond':
-            return 'rhombus;whiteSpace=wrap;html=1;spacingLeft=34;spacingRight=34;fillColor=#fff8e1;strokeColor=#b38600;'
-        return 'rounded=1;arcSize=20;whiteSpace=wrap;html=1;spacing=6;fillColor=#ffffff;strokeColor=#1f4e79;'
+            return 'rhombus;whiteSpace=wrap;html=1;spacingLeft=26;spacingRight=26;fillColor=#fff8e1;strokeColor=#b38600;' + big
+        return 'rounded=1;arcSize=20;whiteSpace=wrap;html=1;spacing=4;fillColor=#ffffff;strokeColor=#1f4e79;' + big
 
     for v in V.values():  # a rule number never breaks at its hyphen
         v['text'] = re.sub(r'\b(BR|UC|WF)-', '\\1\u2011', v['text'])
     V[start]['text'] = ''
-    manual(d, db, pos, style, conts, tune, wrap_at=22)
+    manual(d, db, pos, style, conts, tune, wrap_at=16, edge_font=16)
     return d
 
 
@@ -616,63 +619,96 @@ def erd_page(files, title):
 
 
 # ------------------------------------------------------------------ 10 class diagram
-REL = {0: ('diamond', 0), 1: ('block', 0), 2: ('diamond', 1), 3: ('open', 0), 4: ('oval', 0)}
+# Two pages from one source: the entities with their relations, then the services with what each of them guards.
+# {class: (column, row)} and {relation: route}; a route is "out in" with an optional height on the side (R0.3) and the gutter of a column.
+ENTITY_AT = {'User': (0, 0), 'WorkspaceMember': (1, 0), 'Scene': (3, 0), 'Workspace': (0, 1), 'WorkspacePendingMember': (1, 1), 'ScriptVersion': (2, 0),
+             'Composition': (3, 1), 'ClipProject': (1, 2), 'RenderJob': (2, 2), 'Clip': (3, 2), 'FeedbackComment': (1, 3), 'Publication': (3, 3)}
+ENTITY_ROUTE = {'User WorkspaceMember': 'R0.5 L0.5', 'Workspace WorkspaceMember': 'R0.2 L0.85 x1', 'Workspace WorkspacePendingMember': 'R0.6 L0.6', 'Workspace ClipProject': 'B0.5 L0.4',
+                'ClipProject ScriptVersion': 'R0.2 L0.7 x2', 'ScriptVersion Scene': 'R0.4 L0.4', 'ScriptVersion Composition': 'R0.8 L0.4 x3', 'ClipProject RenderJob': 'R0.55 L0.55',
+                'RenderJob Clip': 'R0.5 L0.5', 'Clip Publication': 'B0.5 T0.5', 'ClipProject FeedbackComment': 'B0.5 T0.5'}
+SERVICE_AT = {'WorkspaceMember': (0, 0), 'WorkspaceAccess': (1, 0), 'WorkspaceMembershipService': (0, 1), 'WorkspacePendingMember': (1, 1), 'RenderJob': (2, 0), 'RenderService': (2, 1),
+              'ScriptService': (0, 2), 'ClipProject': (1, 2), 'FeedbackService': (2, 2), 'WorkspaceGuard': (0, 3), 'ReviewIndependenceGuard': (1, 3), 'ClipQaService': (2, 3),
+              'PublicationWithdrawalService': (0, 4), 'Publication': (1, 4), 'PublishService': (2, 4), 'PublicationWithdrawalEffects': (1, 5)}
+SERVICE_ROUTE = {'WorkspaceAccess WorkspaceMember': 'L0.5 R0.5', 'WorkspaceMembershipService WorkspaceMember': 'T0.5 B0.5', 'WorkspaceMembershipService WorkspacePendingMember': 'R0.5 L0.5',
+                 'RenderService RenderJob': 'T0.5 B0.5', 'ScriptService ClipProject': 'R0.5 L0.5', 'FeedbackService ClipProject': 'L0.5 R0.5', 'ScriptService WorkspaceGuard': 'B0.5 T0.5',
+                 'ScriptService ReviewIndependenceGuard': 'R0.88 L0.5 x1', 'FeedbackService ReviewIndependenceGuard': 'L0.88 R0.5 x2', 'FeedbackService ClipQaService': 'B0.5 T0.5',
+                 'PublishService ClipQaService': 'T0.5 B0.5', 'PublishService Publication': 'L0.5 R0.5', 'PublicationWithdrawalService Publication': 'R0.5 L0.5',
+                 'PublicationWithdrawalEffects Publication': 'T0.5 B0.5'}
+SIDES = {'T': lambda f: (f, 0), 'B': lambda f: (f, 1), 'L': lambda f: (0, f), 'R': lambda f: (1, f)}
 
 
-BEND = {('FeedbackService', 'ClipProject'): [(590, 1190), (650, 930)]}  # keeps clear of RenderService
+def is_service(cid):
+    return cid.endswith(('Service', 'Access', 'Guard', 'Effects'))
+
+
+def class_page(title, C, R, place, route, CW, W, gap, bodies):
+    d, F, LINE = Doc(title), 16, 21
+    box = {}
+    for cid in place:
+        c = C[cid]
+        attrs = [m['id'] if isinstance(m, dict) else m for m in c['members']] if bodies(cid) else []
+        meths = [wrapt(f"{m.get('visibility', '')}{m['id']}({m.get('parameters', '')})" + (f": {m['returnType']}" if m.get('returnType') else ''), int(W / (0.5 * F)) - 2)
+                 for m in c['methods']] if bodies(cid) else []
+        head = 50 if is_service(cid) else 32
+        body = attrs or meths
+        n = sum(1 + t.count('<br>') for t in body)
+        box[cid] = (head, body, n, head + (LINE * n + 14 if body else 0))
+    rows = max(r for _, r in place.values()) + 1
+    high = [max((box[c][3] for c in place if place[c][1] == r), default=0) for r in range(rows)]
+    top = [sum(high[:r]) + gap * r for r in range(rows)]
+    cell, at = {}, {}
+    for cid, (col, row) in place.items():
+        head, body, n, h = box[cid]
+        x, y = col * CW + (CW - W) / 2, top[row] + (high[row] - h) / 2
+        at[cid] = (x, y, h)
+        t = d.v(('<i>«service»</i><br>' if is_service(cid) else '') + f'<b>{cid}</b>',
+                f'swimlane;fontStyle=0;align=center;verticalAlign=middle;startSize={head};horizontal=1;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;' +
+                ('fillColor=#fff2cc;strokeColor=#b38600;' if is_service(cid) else 'fillColor=#dae8fc;strokeColor=#6c8ebf;') +
+                'swimlaneFillColor=#ffffff;' + FONT + f'fontSize={F};', x, y, W, h)
+        if body:
+            d.v('<br>'.join('<br>&nbsp;&nbsp;'.join(html.escape(q) for q in m.split('<br>')) for m in body),
+                'text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingTop=2;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;' + FONT +
+                f'fontSize={F};', 0, head, W, h - head, parent=t)
+        cell[cid] = t
+    left = dict(route)
+    for r in R:
+        a, b = r['id1'], r['id2']
+        if a not in place or b not in place or (bodies(a) is False):  # the relations between entities are on their own page
+            continue
+        out, into, *via = left.pop(f'{a} {b}').split()
+        (ax, ay), (bx, by) = SIDES[out[0]](float(out[1:])), SIDES[into[0]](float(into[1:]))
+        py, qy = at[a][1] + ay * at[a][2], at[b][1] + by * at[b][2]
+        pts = []
+        if via:
+            gx = int(via[0][1:]) * CW
+            pts = [(gx, py), (gx, qy)]
+        elif out[0] == 'B' and into[0] == 'L':
+            pts = [(at[a][0] + ax * W, qy)]
+        st = f'edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=open;endFill=0;endSize=12;{ex((ax, ay), (bx, by))}' + FONT + 'fontSize=15;' + \
+             ('dashed=1;' if r['relation']['lineType'] == 1 else '')
+        e = d.e(wrapt(r.get('title', ''), 14 if out[0] in 'LR' else 30), st, cell[a], cell[b], pts=pts)
+        for key, end, side in (('relationTitle1', -1, out[0]), ('relationTitle2', 1, into[0])):
+            if r.get(key) and r[key] != 'none':
+                away = {'R': (18, -13), 'L': (-24, -13), 'B': (14, 14), 'T': (14, -16)}[side]
+                d.end_label(e, r[key], end, dx=away[0], dy=away[1])
+    assert not left, f'no such relation: {left}'
+    return d
 
 
 def classes():
-    lay = layout('class', read('r4-class-core.mmd'))
-    d = Doc('Class diagram')
-    C, R = lay['db']['classes'], lay['db']['relations']
-    cell = {}
-    for cid, c in C.items():
-        b = next(n for n in lay['nodes'] if re.match('^classId-' + re.escape(cid) + r'-\d+$', n['id']))
-        attrs = [m['id'] if isinstance(m, dict) else m for m in c['members']]
-        meths = [f"{m.get('visibility', '')}{m['id']}({m.get('parameters', '')})" + (f": {m['returnType']}" if m.get('returnType') else '') for m in c['methods']]
-        service = cid.endswith(('Service', 'Access', 'Guard', 'Effects'))
-        w = b['w'] + 30
-        ra, rm = 20 * max(1, len(attrs)) + 8, 20 * max(1, len(meths)) + 8
-        t = d.v(('<i>«service»</i><br>' if service else '') + f'<b>{cid}</b>',
-                'swimlane;fontStyle=0;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=' +
-                ('44' if service else '28') + ';horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;'
-                'marginBottom=0;whiteSpace=wrap;html=1;' + ('fillColor=#fff2cc;strokeColor=#b38600;' if service else 'fillColor=#dae8fc;strokeColor=#6c8ebf;') +
-                'swimlaneFillColor=#ffffff;' + FONT, b['x'], b['y'], w, (44 if service else 28) + ra + 8 + rm)
-        rowst = 'text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;' \
-                'points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;' + FONT + 'fontSize=13;'
-        top = 44 if service else 28
-        d.v('<br>'.join(html.escape(a) for a in attrs), rowst, 0, top, w, ra, parent=t)
-        d.v('', 'line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;'
-               'labelPosition=right;points=[];portConstraint=eastwest;', 0, top + ra, w, 8, parent=t)
-        d.v('<br>'.join(html.escape(m) for m in meths), rowst, 0, top + ra + 8, w, rm, parent=t)
-        cell[cid] = t
-    paths = [p for p in lay['paths'] if 'relation' in (p['cls'] or '').split()]
-    print('class paths', len(paths), 'relations', len(R))
-    for k, r in enumerate(R):
-        t1, t2, lt = r['relation']['type1'], r['relation']['type2'], r['relation']['lineType']
-        pts = BEND.get((r['id1'], r['id2'])) or ([tuple(q) for q in paths[k]['samp'][2:-2:2]] if len(paths) == len(R) else [])
-        st = ('curved=1;' if pts else 'edgeStyle=orthogonalEdgeStyle;rounded=1;') + 'html=1;labelBackgroundColor=#ffffff;' + FONT + 'fontSize=13;'
-        if t2 in REL:
-            st += f'endArrow={REL[t2][0]};endFill={REL[t2][1]};endSize=12;'
-        else:
-            st += 'endArrow=none;'
-        if t1 in REL:
-            st += f'startArrow={REL[t1][0]};startFill={REL[t1][1]};startSize=12;'
-        if lt == 1:
-            st += 'dashed=1;'
-        e = d.e(r.get('title', ''), st, cell[r['id1']], cell[r['id2']], pts=pts)
-        if r.get('relationTitle1') and r['relationTitle1'] != 'none':
-            d.end_label(e, r['relationTitle1'], -1, dx=14, dy=-12)
-        if r.get('relationTitle2') and r['relationTitle2'] != 'none':
-            d.end_label(e, r['relationTitle2'], 1, dx=-14, dy=-12)
-    d.save('10 Class diagram.drawio')
+    db = layout('class', read('r4-class-core.mmd'))['db']
+    C, R = db['classes'], db['relations']
+    assert set(ENTITY_AT) | set(SERVICE_AT) == set(C), set(C) ^ (set(ENTITY_AT) | set(SERVICE_AT))
+    save_pages('10 Class diagram.drawio', [
+        class_page('Domain entities', C, R, ENTITY_AT, ENTITY_ROUTE, 404, 250, 74, lambda c: True),
+        class_page('Services and the rules they enforce', C, R, SERVICE_AT, SERVICE_ROUTE, 500, 372, 50, is_service)])
 
 
 # ------------------------------------------------------------------ 11 sequence diagrams, one page each
 SEQ = [('r4-seq-application.mmd', 'Apply for a workspace'), ('r4-seq-workspace.mmd', 'Add a member'), ('r4-seq-ai.mmd', 'Request AI assistance'),
        ('r4-seq-review.mmd', 'Submit and review a script'), ('r4-seq-render.mmd', 'Render and callback'),
-       ('r4-seq-publish.mmd', 'Approve the video and publish it'), ('r4-seq-notify.mmd', 'Deliver a notification')]
+       ('r4-seq-approve.mmd', 'Approve the video'),
+       ('r4-seq-publish.mmd', 'Publish the clip'), ('r4-seq-notify.mmd', 'Deliver a notification')]
 MSG = re.compile(r'^\s*([\w ]+?)\s*(-->>|->>|-->|->|--x|-x|--\)|-\))\s*([+-]?)\s*([\w ]+?)\s*:\s*(.*)$')
 
 
@@ -710,61 +746,59 @@ def seq_doc(phases, name):
     humans = [a for a in actors if kinds[a] == 'actor']
     order = humans + [a for a in actors if kinds[a] != 'actor']
     idx = {a: i for i, a in enumerate(order)}
-    # column positions: wide enough for every label between two lifelines
-    tw = lambda s: 7.2 * len(s) + 30
-    gap = [190.0] * (len(order) - 1)
-    for _ in range(30):
-        changed = False
-        for _, ev in parts:
-            for e in ev:
-                if e[0] != 'msg' or e[1] == e[2]:
-                    continue
-                i, j = sorted((idx[e[1]], idx[e[2]]))
-                need, have = tw(e[4]), sum(gap[i:j])
-                if have < need:
-                    for k in range(i, j):
-                        gap[k] += (need - have) / (j - i)
-                    changed = True
-        if not changed:
-            break
-    X = [100.0]
-    for g in gap:
-        X.append(X[-1] + g)
+    # the lifelines stand close together and long messages wrap between them, so that the page can be read on A4
+    F, STEP, LH = 19, 205, 22
+    X = [100.0 + STEP * i for i in range(len(order))]
+    tw = lambda s: 0.56 * F * len(s) + 24
+
+    def lines(e):
+        i, j = sorted((idx[e[1]], idx[e[2]]))
+        room = 1.35 * STEP if i == j else (j - i) * STEP - 26
+        n = int(room / (0.52 * F))
+        text = ' '.join(re.sub(r'(?<=\w|\})/', ' \x01/', w) if len(w) > n else w for w in e[4].split(' '))  # a long path breaks at a slash
+        return wrapt(text, n).replace(' \x01', '').replace('\x01', '').split('<br>')
     d = Doc(name)
     TOP, HEAD = 40, 60
     y = TOP + HEAD + 40
     msgs, frames, notes, phases = [], [], [], []
     for title, ev in parts:
         py0 = y
-        y += 58
+        y += 82
         stack = []
         for e in ev:
             k = e[0]
             if k == 'msg':
+                n = len(lines(e))
                 if e[1] == e[2]:
                     msgs.append((e, y))
-                    y += 60
+                    y += max(34, LH * n + 4) + 34
                 else:
+                    y += LH * (n - 1)  # the text stands on the arrow
                     msgs.append((e, y))
-                    y += 42
+                    y += 46
                 for fr in stack:
                     fr['cols'].update({idx[e[1]], idx[e[2]]})
+                    if e[1] == e[2]:  # the text of a call to itself stands to the right of the lifeline
+                        fr['right'] = max(fr.get('right', 0), X[idx[e[1]]] + 44 + max(tw(t) for t in lines(e)))
             elif k in ('alt', 'opt', 'loop', 'par', 'critical', 'break', 'rect'):
                 stack.append({'kind': k, 'text': e[1], 'y0': y, 'cols': set(), 'seps': [], 'depth': len(stack)})
-                y += 46
+                y += 66
             elif k in ('else', 'and'):
                 stack[-1]['seps'].append((y, e[1]))
-                y += 46
+                y += 66
             elif k == 'end':
                 fr = stack.pop()
                 fr['y1'] = y
                 frames.append(fr)
                 for up in stack:
                     up['cols'] |= fr['cols']
-                y += 22
+                    up['right'] = max(up.get('right', 0), fr.get('right', 0))
+                y += 44
             elif k == 'note':
-                notes.append((e, y))
-                y += 68
+                xs = [idx[w] for w in e[2]]
+                wide = max(200, (max(xs) - min(xs)) * STEP + 120) if e[1] == 'over' else 200
+                notes.append((e, y - 14))
+                y += 44 + 19 * math.ceil(len(e[3]) * 8 / (wide - 20))
         phases.append((title, py0, y))
         y += 30
     bottom = y + 20
@@ -773,36 +807,42 @@ def seq_doc(phases, name):
         x = X[idx[a]]
         st = ('shape=umlLifeline;participant=umlActor;' if kinds[a] == 'actor' else 'shape=umlLifeline;') + \
              'perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;' \
-             'portConstraint=eastwest;size=' + str(HEAD) + ';' + ('verticalAlign=top;spacingTop=58;' if kinds[a] == 'actor' else
-                                                                  'fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;') + FONT + 'fontSize=13;'
-        w = 40 if kinds[a] == 'actor' else max(120, tw(a) - 10)
-        life[a] = (d.v(a, st, x - w / 2, TOP, w, bottom - TOP), x)
-    left, right = X[0] - 90, X[-1] + 250
+             'portConstraint=eastwest;size=' + str(HEAD) + ';' + ('verticalAlign=top;spacingTop=60;' if kinds[a] == 'actor' else
+                                                                  'fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;') + FONT + f'fontSize={15 if len(a) < 40 else 13};'
+        w = 40 if kinds[a] == 'actor' else STEP - 22
+        words = re.findall(r'[A-Z][a-z]+|[^A-Z]+|[A-Z]+(?![a-z])', a) if len(a) > 19 else [a]
+        cut = min(range(1, len(words) + 1), key=lambda k: abs(len(''.join(words[:k])) - len(a) / 2)) if len(words) > 1 else 1
+        life[a] = (d.v(''.join(words[:cut]) + ('<br>' + ''.join(words[cut:]) if words[cut:] else ''), st, x - w / 2, TOP, w, bottom - TOP), x)
+    left, right = X[0] - 90, max([X[-1] + 100] + [max(fr.get('right', 0), X[min(fr['cols'], default=0)] + 6 + tw(fr['text'])) + 20 for fr in frames])
     for title, y0, y1 in phases:  # one frame per phase, behind everything else
-        d.v(f'<b>{title}</b>', 'shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=330;height=28;fillColor=#f3f6fa;'
-            'swimlaneFillColor=none;strokeColor=#8fa6c1;align=left;spacingLeft=8;' + FONT, left - 20, y0 + 6, right - left + 40, y1 - y0 + 10)
+        d.v(f'<b>{title}</b>', 'shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=360;height=30;fillColor=#f3f6fa;'
+            'swimlaneFillColor=none;strokeColor=#8fa6c1;align=left;spacingLeft=8;' + FONT + 'fontSize=16;', left - 20, y0 + 6, right - left + 40, y1 - y0 + 10)
     for fr in frames:
         cols = sorted(fr['cols']) or [0]
-        x0, x1 = X[cols[0]] - 70 + fr['depth'] * 8, X[cols[-1]] + 70 - fr['depth'] * 8
-        f = d.v(fr['kind'], 'shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=50;height=22;fillColor=none;' + FONT + 'fontSize=13;fontStyle=1;',
+        x0, x1 = X[cols[0]] - 70 + fr['depth'] * 8, max(X[cols[-1]] + 70, fr.get('right', 0)) - fr['depth'] * 8
+        x1 = max(x1, x0 + 76 + tw(fr['text']))
+        f = d.v(fr['kind'], 'shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;width=54;height=26;fillColor=none;' + FONT + 'fontSize=16;fontStyle=1;',
                 x0, fr['y0'], x1 - x0, fr['y1'] - fr['y0'])
-        d.v(f'[{fr["text"]}]', 'text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;' + FONT + 'fontSize=12;fontStyle=2;',
-            x0 + 56, fr['y0'] + 1, max(200, tw(fr['text'])), 22)
+        d.v(f'[{fr["text"]}]', 'text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;labelBackgroundColor=#ffffff;' + FONT + f'fontSize={F};fontStyle=2;',
+            x0 + 62, fr['y0'] + 2, max(200, tw(fr['text'])), 24)
         for sy, st in fr['seps']:
             d.e('', 'endArrow=none;dashed=1;html=1;strokeColor=#666666;', sp=(x0, sy + 4), tp=(x1, sy + 4))
-            d.v(f'[{st}]', 'text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;' + FONT + 'fontSize=12;fontStyle=2;',
-                x0 + 8, sy + 8, max(200, tw(st)), 22)
+            d.v(f'[{st}]', 'text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;labelBackgroundColor=#ffffff;' + FONT + f'fontSize={F};fontStyle=2;',
+                x0 + 8, sy + 8, max(200, tw(st)), 24)
     for e, my in msgs:
         _, a, b, arrow, t = e
         (ca, xa), (cb, xb) = life[a], life[b]
         ret = arrow.startswith('--')
         st = ('endArrow=open;endSize=10;dashed=1;' if ret else 'endArrow=block;endFill=1;endSize=8;') + \
-             'html=1;verticalAlign=bottom;labelBackgroundColor=none;' + FONT + 'fontSize=13;'
+             'html=1;verticalAlign=bottom;labelBackgroundColor=none;' + FONT + f'fontSize={F};'
+        n = len(lines(e))
+        t = '<br>'.join(lines(e))
         fy = (my - TOP) / (bottom - TOP)
         if a == b:
-            fy2 = (my + 30 - TOP) / (bottom - TOP)
-            d.e(t, st + f'align=left;spacingLeft=4;exitX=0.5;exitY={fy:.4f};exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY={fy2:.4f};entryDx=0;entryDy=0;entryPerimeter=0;rounded=0;',
-                ca, cb, pts=[(xa + 50, my), (xa + 50, my + 30)])
+            fall = max(34, LH * n + 4)
+            fy2 = (my + fall - TOP) / (bottom - TOP)
+            d.e(t, st + f'align=left;verticalAlign=middle;spacingLeft=4;exitX=0.5;exitY={fy:.4f};exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY={fy2:.4f};entryDx=0;entryDy=0;entryPerimeter=0;rounded=0;',
+                ca, cb, pts=[(xa + 30, my), (xa + 30, my + fall)])
         else:
             d.e(t, st + f'exitX=0.5;exitY={fy:.4f};exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY={fy:.4f};entryDx=0;entryDy=0;entryPerimeter=0;',
                 ca, cb)
@@ -811,7 +851,7 @@ def seq_doc(phases, name):
         xs = [X[idx[w]] for w in who]
         x0 = min(xs) - 60 if where == 'over' else (max(xs) + 20 if where == 'right of' else min(xs) - 220)
         w = max(200, (max(xs) - min(xs)) + 120) if where == 'over' else 200
-        d.v(t, 'shape=note;whiteSpace=wrap;html=1;size=12;fillColor=#fff9c4;strokeColor=#b38600;' + FONT + 'fontSize=12;', x0, ny, w, 40)
+        d.v(t, 'shape=note;whiteSpace=wrap;html=1;size=12;fillColor=#fff9c4;strokeColor=#b38600;' + FONT + 'fontSize=15;', x0, ny, w, 24 + 19 * math.ceil(len(t) * 8 / (w - 20)))
     return d
 
 

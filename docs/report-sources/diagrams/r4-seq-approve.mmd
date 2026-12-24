@@ -1,0 +1,23 @@
+sequenceDiagram
+  actor R as Reviewer
+  participant FS as FeedbackService
+  participant SS as ScriptService
+  participant RG as ReviewIndependenceGuard
+  participant RS as RenderService
+  participant QA as ClipQaService
+  R->>FS: approveVideo(projectId, reviewer, note, assessment)
+  FS->>SS: lockOrThrow(projectId): SELECT … FOR UPDATE (5 s, else 409 PROJECT_BUSY)
+  FS->>RG: requireIndependentVideoReviewer(project, reviewer, requester)
+  alt the reviewer produced or sent this clip, any role (BR-30)
+    RG-->>R: 403 SELF_REVIEW_FORBIDDEN
+  else open notes on the current clip (BR-13)
+    FS-->>R: 400 resolve the open review notes
+  else the QA report has a FAIL finding (BR-08)
+    FS->>QA: run(projectId), or runOnComposition(projectId) before the MP4 exists
+    FS-->>R: 400 QA_FAILED with the findings, the clip stays IN_QA
+  else no open notes and QA passes
+    FS->>FS: video APPROVED, decision recorded
+    opt approved without an MP4
+      FS->>RS: renderApproved(projectId, reviewer) draws the approved composition
+    end
+  end
