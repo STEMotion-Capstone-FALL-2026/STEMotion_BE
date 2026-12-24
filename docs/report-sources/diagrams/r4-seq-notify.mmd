@@ -7,13 +7,13 @@ sequenceDiagram
   participant DB as PostgreSQL
   participant NC as NotificationController
   W->>SS: POST /scripts/{id}/submit-review
-  SS->>SH: record(project, IN_REVIEW, writer)
+  SS->>SH: record(project, from, writer, note)
   SH->>DB: insert status history row
   SH->>NS: announce(SCRIPT_SUBMITTED, to REVIEWER)
   NS-->>SH: queued as an event, nothing written yet
   SS-->>W: 200 ScriptResponse
   Note over SS,DB: The transaction commits
-  NS->>DB: AFTER_COMMIT, own transaction: active project members<br/>with role REVIEWER, the writer excluded (BR-34)
+  NS->>DB: AFTER_COMMIT, find the Reviewers of the project (BR-34)
   NS->>DB: insert one app_notifications row per recipient
   alt the notification table is missing or the insert fails
     NS->>NS: log a warning only, the submission stays committed (BR-35)

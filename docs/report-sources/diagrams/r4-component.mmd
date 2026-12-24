@@ -1,19 +1,19 @@
 flowchart LR
   user([Users in a browser])
-  subgraph Web[Web application - React, Vite, Remotion Player]
-    ui[Role studios, Admin portal, Media library]
+  subgraph Web[Web application - React, Vite]
+    ui[Role studios with the Remotion Player, Media library, Admin portal]
   end
   subgraph API[Core API - Spring Boot 3.2, Java 17]
-    api[REST controllers, services, WorkspaceAccess]
+    api[REST controllers, services, WorkspaceAccess, curriculum catalogue, Excel workbook]
   end
   subgraph RW[Render worker - Node.js, Remotion renderer]
-    rw[Render queue, TTS adapters, MP4 output]
+    rw[Render queue, TTS adapters, file store]
   end
   subgraph AIS[AI service - FastAPI, LangChain, faster-whisper]
     ai[Script drafting and analysis, caption alignment]
   end
   db[(PostgreSQL 17)]
-  st[(MP4 files, output folder of the render worker)]
+  st[(MinIO object storage<br/>MP4 files and note attachments)]
   llm[[LLM provider]]
   tts[[TTS provider]]
   yt[[YouTube Data API]]
@@ -22,12 +22,13 @@ flowchart LR
   ui -- "REST JSON over HTTPS with JWT, sync" --> api
   api -- "JDBC, sync" --> db
   api -- "POST /render, async job" --> rw
-  rw -- "POST /render/callback, async" --> api
+  rw -- "POST /render/callback, progress and file facts, async" --> api
+  api -- "PUT /attachments/{key}, GET and DELETE, service key" --> rw
+  api -- "POST /videos/{file}/quarantine on withdrawal" --> rw
+  rw -- "S3 API" --> st
+  ui -- "streams the MP4, GET /videos/{file}" --> rw
   api -- "POST /script/generate and /script/action, sync, service key" --> ai
   rw -- "POST /transcribe/align, sync" --> ai
-  rw -- "writes the MP4" --> st
-  ui -- "streams the MP4, GET /videos" --> rw
-  api -- "quarantine on withdrawal" --> rw
   ai -- HTTPS --> llm
   rw -- HTTPS --> tts
   api -- "OAuth 2.0, resumable upload, privacy of a withdrawn video" --> yt

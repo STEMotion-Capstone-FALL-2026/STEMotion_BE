@@ -1,34 +1,35 @@
 flowchart TB
   subgraph P[Producer]
-
     p0([Start]) --> p1[Open the composition of the approved script]
     p1 --> p2[Edit scenes, theme and blocks with an edit lease BR-31]
-    p3[Generate narration and sync scene durations]
-    p4[Start the render]
-    p5[Submit the clip for video review]
+    p3[Generate the narration and sync the scene durations]
+    p4{Render first, or let the Reviewer watch the composition?}
+    p5[Start the render, 1080p at 30 fps]
+    p6[Submit the composition for video review]
   end
   subgraph S[STEMotion]
-
-    s1{Save based on the current<br/>revision? BR-10}
-    s2{Revision unchanged since the<br/>audio was measured? BR-11}
-    s3{No render running and content matches<br/>the approved STEM decision? BR-09, BR-ST12}
-    s3 -->|no| sx[409, nothing queued]
+    s1{Save based on the current revision? BR-10}
+    s1 -->|no| x1([409 STALE_REVISION: reload the composition])
+    s2{Revision unchanged since the audio was measured? BR-11}
+    s2 -->|no| x2([409, durations not written: sync again])
+    s3{No render running and content matches the STEM decision? BR-09, BR-ST12}
+    s3 -->|no| x3([409, nothing queued])
     s3 -->|yes| s4[Freeze the composition revision and queue the job; video RENDERING]
     s6{Job completed?}
-    s6 -->|yes| s7[Record the clip; video IN_QA]
-    s6 -->|failed after retries| s8[Video NOT_RENDERED; show the error]
-    s9([Clip waiting for video review])
+    s6 -->|no| x6([Failed after 3 attempts: video NOT_RENDERED with the error])
+    s6 -->|yes| s7[Record the clip with its size, resolution, fps and duration]
+    s5{Narration of every scene synced to its captions? BR-38}
+    s5 -->|no| x5([400 with the scenes to sync])
+    s9([Video IN_QA; the Reviewers are notified BR-34])
   end
   subgraph RW[Render worker]
-
-    rw1[Synthesise narration, render the MP4, report progress by callback]
+    rw1[Synthesise the narration, render the MP4, read the facts of the file, report by callback]
   end
   p2 --> s1
-  s1 -->|no| p1
   s1 -->|yes| p3 --> s2
-  s2 -->|no| p2
-  s2 -->|yes| p4 --> s3
-  sx --> p2
+  s2 -->|yes| p4
+  p4 -->|render| p5 --> s3
+  p4 -->|composition| p6 --> s5
   s4 --> rw1 --> s6
-  s8 --> p4
-  s7 --> p5 --> s9
+  s5 -->|yes| s9
+  s7 --> s9

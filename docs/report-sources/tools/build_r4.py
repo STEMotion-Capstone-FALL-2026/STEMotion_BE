@@ -225,8 +225,8 @@ algo = [
 ]
 last = D.paras_after(h, algo)
 code = ['1  for each scene s in scenes:', '2      if s.narration is empty: continue', '3      key ← hash(text, voice settings)', '4      if audio file tts_key.mp3 is not cached:',
-        '5          call the TTS provider; if no audio is produced: stop with an error', '6      speech ← measured length of the audio in seconds', '7      target ← max(2.5, speech + 0.6)',
-        '8      s.durationInFrames ← round(target × fps)', '9  return scenes; the core API applies them only if the revision is unchanged (else 409)']
+        '5          call the TTS provider; if no audio is produced: stop with an error', '6      speech ← measured length of the audio in seconds', '7      needed ← ceil(max(2.5, speech + 0.6) × fps)',
+        '8      if this is a render: needed ← max(s.durationInFrames, needed)', '9      s.durationInFrames ← needed', '10 return scenes; the core API applies them only if the revision is unchanged (else 409)']
 for line in code:
     last = D.para_after(last, line, style='Normal')
     last.runs[0].font.name = 'Consolas'

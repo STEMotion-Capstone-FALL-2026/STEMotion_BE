@@ -1,0 +1,25 @@
+sequenceDiagram
+  actor A as Admin
+  participant AS as WorkspaceApplicationService
+  participant WS as WorkspaceService
+  participant MS as WorkspaceMembershipService
+  participant GW as GoogleWhitelistService
+  participant DB as PostgreSQL
+  A->>AS: POST /admin/workspace-applications/{id}/approve
+  AS->>DB: lock the PENDING row (version check)
+  alt a listed Gmail is revoked, its account is locked, or it is an Admin account
+    AS-->>A: 409 with the names, nothing changes
+  else everyone can join (one transaction, BR-37)
+    AS->>WS: open(name, department, admin)
+    loop each listed person
+      AS->>MS: place(workspace, person, role, leader)
+      alt the person already has an account
+        MS->>WS: seatWaiting(workspace, user, role, leader)
+      else no account yet
+        MS->>GW: add(email), the invitation mail is queued
+        MS->>DB: insert workspace_pending_members (BR-40)
+      end
+    end
+    AS->>DB: status WORKSPACE_CREATED, workspace id, reviewer, time
+    AS-->>A: 200, the workspace is open
+  end

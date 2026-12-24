@@ -35,6 +35,10 @@
   "V33__in_app_notifications.sql",
   "V34__workspace_applications.sql",
   "V35__workspace_application_pending_contact.sql",
+  "V36__scene_lineage.sql",
+  "V37__curriculum_requirement.sql",
+  "V38__clip_file_and_comment_attachment.sql",
+  "V39__workspace_pending_members.sql",
   "01_expand.sql",
   "01_expand_roles_and_notifications.sql"
  ],
@@ -203,7 +207,8 @@
     "video_url",
     "archived",
     "owner_id",
-    "workspace_id"
+    "workspace_id",
+    "curriculum_code"
    ],
    "types": {
     "id": "VARCHAR(36)",
@@ -219,7 +224,8 @@
     "video_url": "VARCHAR(500)",
     "archived": "BOOLEAN",
     "owner_id": "VARCHAR(36)",
-    "workspace_id": "VARCHAR(36)"
+    "workspace_id": "VARCHAR(36)",
+    "curriculum_code": "VARCHAR(32)"
    },
    "notnull": [
     "id",
@@ -312,7 +318,8 @@
     "duration_in_frames",
     "props",
     "version_id",
-    "order_index"
+    "order_index",
+    "lineage_id"
    ],
    "types": {
     "id": "VARCHAR(36)",
@@ -325,7 +332,8 @@
     "duration_in_frames": "INTEGER",
     "props": "JSONB",
     "version_id": "VARCHAR(36)",
-    "order_index": "INTEGER"
+    "order_index": "INTEGER",
+    "lineage_id": "VARCHAR(36)"
    },
    "notnull": [
     "id",
@@ -367,7 +375,11 @@
     "clip_id",
     "parent_id",
     "resolved_by",
-    "resolved_at"
+    "resolved_at",
+    "attachment_name",
+    "attachment_type",
+    "attachment_size",
+    "attachment_key"
    ],
    "types": {
     "id": "VARCHAR(36)",
@@ -385,9 +397,13 @@
     "scene_key": "VARCHAR(255)",
     "timestamp_val": "DOUBLE PRECISION",
     "clip_id": "VARCHAR(36)",
-    "parent_id": "UUID",
-    "resolved_by": "UUID",
-    "resolved_at": "TIMESTAMP WITH TIME ZONE"
+    "parent_id": "VARCHAR(36)",
+    "resolved_by": "VARCHAR(36)",
+    "resolved_at": "TIMESTAMP WITH TIME ZONE",
+    "attachment_name": "VARCHAR(255)",
+    "attachment_type": "VARCHAR(100)",
+    "attachment_size": "BIGINT",
+    "attachment_key": "VARCHAR(64)"
    },
    "notnull": [
     "id",
@@ -638,17 +654,25 @@
     "qa_status",
     "qa_report",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "file_size_bytes",
+    "width",
+    "height",
+    "fps"
    ],
    "types": {
     "id": "UUID",
-    "render_job_id": "UUID",
+    "render_job_id": "VARCHAR(36)",
     "video_url": "TEXT",
     "duration_sec": "INTEGER",
     "qa_status": "VARCHAR(16)",
     "qa_report": "JSONB",
     "created_at": "TIMESTAMP(6)",
-    "updated_at": "TIMESTAMP(6)"
+    "updated_at": "TIMESTAMP(6)",
+    "file_size_bytes": "BIGINT",
+    "width": "INTEGER",
+    "height": "INTEGER",
+    "fps": "INTEGER"
    },
    "notnull": [
     "id",
@@ -698,10 +722,10 @@
    ],
    "types": {
     "id": "UUID",
-    "requester_id": "UUID",
+    "requester_id": "VARCHAR(36)",
     "request_type": "VARCHAR(32)",
-    "script_version_id": "UUID",
-    "scene_id": "UUID",
+    "script_version_id": "VARCHAR(36)",
+    "scene_id": "VARCHAR(36)",
     "clip_id": "UUID",
     "model": "VARCHAR(255)",
     "response_data": "JSONB",
@@ -764,11 +788,11 @@
    "types": {
     "id": "UUID",
     "clip_id": "UUID",
-    "publisher_id": "UUID",
+    "publisher_id": "VARCHAR(36)",
     "platform": "VARCHAR(32)",
     "metadata": "JSONB",
     "published_at": "TIMESTAMPTZ",
-    "project_id": "UUID",
+    "project_id": "VARCHAR(36)",
     "created_at": "TIMESTAMP(6)",
     "updated_at": "TIMESTAMP(6)",
     "external_id": "VARCHAR(128)",
@@ -818,13 +842,13 @@
    ],
    "types": {
     "id": "UUID",
-    "script_version_id": "UUID",
-    "producer_id": "UUID",
+    "script_version_id": "VARCHAR(36)",
+    "producer_id": "VARCHAR(36)",
     "resolution": "VARCHAR(50)",
     "fps": "INTEGER",
     "created_at": "TIMESTAMP(6)",
     "updated_at": "TIMESTAMP(6)",
-    "project_id": "UUID",
+    "project_id": "VARCHAR(36)",
     "revision": "INTEGER",
     "scenes": "JSONB",
     "visual_theme": "VARCHAR(32)"
@@ -912,7 +936,7 @@
    ],
    "types": {
     "id": "VARCHAR(36)",
-    "version_id": "UUID",
+    "version_id": "VARCHAR(36)",
     "revision": "INTEGER",
     "status": "VARCHAR(20)",
     "readiness": "VARCHAR(30)",
@@ -961,7 +985,7 @@
    "types": {
     "id": "VARCHAR(36)",
     "brief_id": "VARCHAR(36)",
-    "scene_id": "UUID",
+    "scene_id": "VARCHAR(36)",
     "original_scene_id": "VARCHAR(128)",
     "task_key": "VARCHAR(128)",
     "objective_key": "VARCHAR(128)",
@@ -999,7 +1023,7 @@
     "legacy_modes"
    ],
    "types": {
-    "workspace_id": "UUID",
+    "workspace_id": "VARCHAR(36)",
     "revision": "INTEGER",
     "mode": "VARCHAR(12)",
     "policy_ids": "JSONB",
@@ -1042,10 +1066,10 @@
    ],
    "types": {
     "id": "VARCHAR(36)",
-    "version_id": "UUID",
+    "version_id": "VARCHAR(36)",
     "brief_id": "VARCHAR(36)",
-    "decision_id": "UUID",
-    "actor_id": "UUID",
+    "decision_id": "VARCHAR(36)",
+    "actor_id": "VARCHAR(36)",
     "phase": "VARCHAR(10)",
     "brief_revision": "INTEGER",
     "script_revision": "INTEGER",
@@ -1133,8 +1157,8 @@
     "requests"
    ],
    "types": {
-    "actor_id": "UUID",
-    "version_id": "UUID",
+    "actor_id": "VARCHAR(36)",
+    "version_id": "VARCHAR(36)",
     "bucket": "BIGINT",
     "requests": "INTEGER"
    },
@@ -1165,7 +1189,7 @@
     "expires_at"
    ],
    "types": {
-    "actor_id": "UUID",
+    "actor_id": "VARCHAR(36)",
     "operation": "VARCHAR(30)",
     "target": "VARCHAR(128)",
     "request_key": "VARCHAR(128)",
@@ -1202,7 +1226,7 @@
    ],
    "types": {
     "id": "VARCHAR(36)",
-    "actor_id": "UUID",
+    "actor_id": "VARCHAR(36)",
     "target": "VARCHAR(128)",
     "event": "VARCHAR(50)",
     "payload": "JSONB",
@@ -1255,16 +1279,16 @@
    "types": {
     "id": "VARCHAR(36)",
     "stage": "VARCHAR(20)",
-    "project_id": "UUID",
-    "version_id": "UUID",
-    "workspace_id": "UUID",
-    "actor_id": "UUID",
+    "project_id": "VARCHAR(36)",
+    "version_id": "VARCHAR(36)",
+    "workspace_id": "VARCHAR(36)",
+    "actor_id": "VARCHAR(36)",
     "composition_id": "UUID",
     "composition_revision": "INTEGER",
-    "job_id": "UUID",
+    "job_id": "VARCHAR(36)",
     "clip_id": "UUID",
     "publication_id": "UUID",
-    "decision_id": "UUID",
+    "decision_id": "VARCHAR(36)",
     "assessment_id": "VARCHAR(36)",
     "parent_id": "VARCHAR(36)",
     "approval_id": "VARCHAR(36)",
@@ -1423,7 +1447,8 @@
     "project_id",
     "version",
     "created_at",
-    "updated_at"
+    "updated_at",
+    "curriculum_code"
    ],
    "types": {
     "id": "VARCHAR(36)",
@@ -1440,7 +1465,8 @@
     "project_id": "VARCHAR(36)",
     "version": "BIGINT",
     "created_at": "TIMESTAMP(6)",
-    "updated_at": "TIMESTAMP(6)"
+    "updated_at": "TIMESTAMP(6)",
+    "curriculum_code": "VARCHAR(32)"
    },
    "notnull": [
     "id",
@@ -1820,6 +1846,49 @@
    "checks": 1,
    "since": "V34"
   },
+  "workspace_pending_members": {
+   "columns": [
+    "id",
+    "workspace_id",
+    "full_name",
+    "email",
+    "role",
+    "leader",
+    "invited_by",
+    "created_at",
+    "updated_at"
+   ],
+   "types": {
+    "id": "UUID",
+    "workspace_id": "VARCHAR(36)",
+    "full_name": "VARCHAR(120)",
+    "email": "VARCHAR(254)",
+    "role": "VARCHAR(16)",
+    "leader": "BOOLEAN",
+    "invited_by": "VARCHAR(36)",
+    "created_at": "TIMESTAMP",
+    "updated_at": "TIMESTAMP"
+   },
+   "notnull": [
+    "id",
+    "workspace_id",
+    "email",
+    "role",
+    "leader",
+    "invited_by",
+    "created_at",
+    "updated_at"
+   ],
+   "pk": [
+    "id"
+   ],
+   "fk": [],
+   "unique": [
+    "workspace_id, email"
+   ],
+   "checks": 1,
+   "since": "V39"
+  },
   "google_identities": {
    "columns": [
     "id",
@@ -1834,7 +1903,7 @@
    ],
    "types": {
     "id": "UUID",
-    "user_id": "UUID",
+    "user_id": "VARCHAR(36)",
     "whitelist_id": "UUID",
     "google_subject": "VARCHAR(255)",
     "email": "VARCHAR(254)",
@@ -2488,6 +2557,14 @@
    "columns": "contact_email",
    "where": "WHERE status = 'PENDING'",
    "since": "V35"
+  },
+  {
+   "name": "idx_workspace_pending_members_email",
+   "table": "workspace_pending_members",
+   "unique": false,
+   "columns": "email",
+   "where": "",
+   "since": "V39"
   },
   {
    "name": "uk_users_username",

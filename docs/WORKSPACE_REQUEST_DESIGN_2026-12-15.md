@@ -2,6 +2,10 @@
 
 Status: approved 15/12/2026, with the adjustments in the last section.
 
+> Changed on 23/12/2026: approving a request opens the workspace in the same transaction and keeps a seat for every Gmail in it.
+> The separate "create the workspace from the request" step is gone. From then on the Leader manages the members, not the administrator.
+> See rules BR-02, BR-37 and BR-40 in `DOI_CHIEU_SO_DO_2026-12-24.md`.
+
 ## Why
 
 STEMotion is a platform shared by many schools, not one school's system. Today the platform administrator creates workspaces with no record of who asked for them, so nothing answers "on what basis did the administrator create this workspace for that school?". After this change every workspace an organisation asked for has a request that says who asked, who approved it, and when.

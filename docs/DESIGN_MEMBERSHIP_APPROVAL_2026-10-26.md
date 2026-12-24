@@ -115,7 +115,7 @@ Trạng thái: **Đề xuất** = chưa ai xác nhận; **Đã làm theo đề x
 | D08 | Role cố định ở đâu | Workspace có role **mặc định**; project giữ role **được duyệt khi tham gia**, bất biến trong vòng đời project. Đổi role workspace không đổi role project cũ | M14; tránh đổi role tổ rồi thành reviewer phần mình viết. Ảnh hưởng mọi kiểm tra quyền ghi | Đề xuất (LeTran nghiêng về phương án này) |
 | D09 | Khác role giữa các project cùng tổ | Cho phép; mặc định role workspace, khác thì Leader duyệt khi duyệt tham gia | Tổ nhỏ thiếu người | Đề xuất |
 | D10 | Mất role sau khi tổ hoạt động | Chặn thay đổi | Đơn giản, không cần trạng thái "thiếu nhân sự" | **Đã làm theo đề xuất** (A3). Còn mở phần account bị khóa |
-| D11 | Quyền Leader | Đổi role; Admin-only thêm/xóa/status/bổ nhiệm Leader | M15 | **Đã làm theo đề xuất** (A2) |
+| D11 | Quyền Leader | Đổi role; Admin-only thêm/xóa/status/bổ nhiệm Leader | M15 | **Đã thay ngày 23/12/2026**: Leader tự thêm, tạm ngưng, gỡ thành viên và chuyển quyền; Admin chỉ chỉ định Leader khi tổ không còn Leader làm việc được. Role cố định từ 03/12 |
 | D12 | Tự duyệt, nhiều Leader | Writer-Leader tự thông qua **đề xuất khởi tạo** (audit `source=SELF_APPROVED_LEADER`). Yêu cầu tham gia của một Leader do **Leader khác hoặc Admin** duyệt. Nhiều Leader: **bất kỳ một Leader** khác người gửi đều duyệt được, ai duyệt trước thắng (khóa dòng) | Biên bản M12 | Đề xuất |
 | D13 | Non-participant đọc gì | W-member đọc project, version, comment, review history, clip của tổ; **không** ghi. Không đọc draft composition chưa gửi duyệt | Dashboard/thư viện giữ như cũ | Đề xuất |
 | D14 | Khi nào cần đủ role | Gửi review kịch bản cần ≥ 1 P-REVIEWER ACTIVE; dựng (sửa composition) cần ≥ 1 P-PRODUCER. Mất người giữa chừng: chặn **chuyển stage tiếp theo**, không khóa dữ liệu đã có | Không chặn bắt đầu viết | Đề xuất |
@@ -182,7 +182,7 @@ edit_leases
 **Tham gia.** PENDING → APPROVED (tạo dòng, hoặc kích hoạt lại dòng REVOKED **cùng role**) / REJECTED / CANCELLED.
 - Duyệt idempotent.
 - Role khác với dòng REVOKED cũ → 409 `ROLE_IMMUTABLE`.
-- Người duyệt không được là chính người xin (D12).
+- Người duyệt không được là chính người xin (D12). Từ 23/12/2026, Leader vào dự án của tổ mình thì không cần ai duyệt; việc tự duyệt nội dung mình làm vẫn bị chặn.
 
 **Edit lease (M17), chống ghi muộn.**
 

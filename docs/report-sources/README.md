@@ -6,23 +6,29 @@ folder, not in this repository.
 
 | Folder | Content |
 |---|---|
-| `diagrams/` | Mermaid sources (`*.mmd`) of the activity, state, screen-flow, component, deployment, class, sequence, algorithm and logical ERD diagrams; `context_svg.py` and `context.svg` (context diagram, Report 1); `gantt.svg` (Report 2) |
-| `diagrams/drawio/` | draw.io versions of the context, use case and activity diagrams |
+| `diagrams/` | Mermaid sources (`*.mmd`) of the activity, state, screen-flow, component, deployment, class, sequence and algorithm diagrams; `context_svg.py` and `context.svg` (context diagram, Report 1); `gantt.svg` (Report 2) |
+| `diagrams/use-cases.md` | Generated: the 77 use cases with actors, description and the controller method or web file behind each |
+| `diagrams/drawio/` | Generated draw.io files 01 to 12, one per diagram type. The figures of the reports and slides are exported from these |
 | `tools/` | Scripts that generate the diagrams, tables and documents (see below) |
 | `schema/` | Generated data: `schema.json` and `schema.md` (schema replayed from the migrations), `api_endpoints.md` (endpoints with their authorization rule), `be_tests.json` (JUnit test methods, from `tools/tests_from_code.py`) |
 
 Main scripts:
 
 - `tools/schema_from_migrations.py`: replays the Flyway migrations (`src/main/resources/db/migration` and `db/bridge-prod`, plus the two auth scripts applied by hand) into `schema/schema.json` and `schema/schema.md`. Report 4 Table 10 comes from this file.
-- `tools/erd_logical.py`: writes the four logical ERDs (`diagrams/r4-erd-logical-*.mmd`, Report 4 Figures 4a to 4d) from `schema/schema.json`.
+- `tools/gen_drawio.py ... erd`: draws the seven logical ERDs from `schema/schema.json`; it stops when a table is missing or is drawn twice.
+- `tools/conceptual_erd.py`: writes draw.io file 08; every entity must name a table of `schema/schema.json`.
+- `tools/use_cases.py`: writes `diagrams/use-cases.md` and draw.io file 02; every use case must name a controller method or web file that exists.
+- `tools/gen_drawio.py`: writes the other draw.io files from the Mermaid sources. The positions of the activity, state, screen-flow, component and deployment diagrams are set in this file.
+- `tools/check_diagrams.py`: fails when a class, method, attribute, status, endpoint or error code named in a diagram does not exist in the code.
 - `tools/endpoints_from_code.py`: lists the controller endpoints into `schema/api_endpoints.md`.
 - `tools/gantt_svg.py`: draws `diagrams/gantt.svg` from the schedule.
 - `tools/mmd2png.py`: renders a Mermaid file to SVG and PNG with headless Edge. PNG renders are not kept here.
 - `tools/build_r*.py`, `tools/build_slides.py`, `tools/build_r7.ps1`: rebuild the reports and slides from the SEP490 templates. They need the templates and screenshots of the team document folder.
 
-The scripts were run from the team document folder, with `tools/`, `diagrams/` and `schema/` side by side as here and the
+To see which code each diagram is compared with, read `../DOI_CHIEU_SO_DO_2026-12-24.md` (in Vietnamese).
+
+The `build_*` scripts were run from the team document folder, with `tools/`, `diagrams/` and `schema/` side by side as here and the
 three repositories next to that folder. `tools/nfr_hosted.sql` is a read-only query run by hand in the Supabase SQL editor
 for NFR-01 and NFR-02. No secret is stored in these files.
 
-Copied from the document folder on 07/12/2026. The logical ERDs were checked on 07/12/2026: running `erd_logical.py` on
-`schema/schema.json` (migrations V1 to V31) gives the same four `.mmd` files.
+Everything was generated again on 24/12/2026 from migrations V1 to V39 and the code of defence round 2.

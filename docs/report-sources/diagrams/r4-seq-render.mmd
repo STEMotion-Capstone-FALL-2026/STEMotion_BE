@@ -4,26 +4,32 @@ sequenceDiagram
   participant RS as RenderService
   participant ST as StemService
   participant W as Render worker
+  participant S3 as MinIO
   participant CA as ClipArtifactService
-  P->>RC: POST /render/projects/{id}/start (resolution)
-  RC->>RS: start(id, user, request)
-  RS->>ST: checkRenderFingerprint(project)
+  P->>RC: POST /render/projects/{id}/start (voice)
+  RC->>RS: start(id, request, user)
   alt a job of the project is QUEUED or PROCESSING (BR-09)
     RS-->>P: 409 CONFLICT
-  else content changed since the STEM decision (BR-ST12)
-    ST-->>P: 409 STEM_STALE_TARGET
+  else STRICT mode and the script changed since its STEM decision (BR-ST12)
+    RS->>ST: checkRenderFingerprint(project, version, user)
+    ST-->>P: 409 STEM_FINGERPRINT_STALE
   else allowed
-    RS->>RS: freeze the composition revision, video RENDERING
-    RS->>W: POST /render (inputProps, callback URL, service key)
+    RS->>RS: freeze the composition revision, job QUEUED at 1080p 30 fps, video RENDERING
     RS-->>P: 202 RenderJobResponse QUEUED
-    W->>W: TTS per scene, duration sync, render the MP4
-    W->>RS: POST /render/callback (PROCESSING, progress)
-    alt render completed
-      W->>RS: POST /render/callback (COMPLETED, videoUrl)
-      RS->>CA: recordCompleted(job, videoUrl)
-      RS->>RS: video IN_QA
-    else render failed
-      W->>RS: POST /render/callback (FAILED, error)
-      RS->>RS: retry up to 3 times, then video NOT_RENDERED
+    RS->>W: POST /render after the commit (input props, callback URL, service key)
+    alt the worker cannot be reached
+      RS->>RS: job FAILED, video NOT_RENDERED
+    else accepted
+      W->>W: narration audio per scene, caption alignment, render the MP4
+      W->>RS: POST /render/callback (PROCESSING, progress)
+      alt render completed
+        W->>S3: store the MP4
+        W->>RS: POST /render/callback (COMPLETED, video URL, size, resolution, fps, duration)
+        RS->>CA: recordCompleted(job, captionSync, file)
+        RS->>RS: video IN_QA, the Reviewer is notified
+      else render failed
+        W->>RS: POST /render/callback (FAILED, error)
+        RS->>RS: try again up to 3 attempts, then video NOT_RENDERED
+      end
     end
   end

@@ -41,6 +41,10 @@
 "dn": "overlapping saves of the same script are a 409 conflict, not a 500"
 },
 {
+"m": "lockTimeoutAndDeadlockAre409ProjectBusy",
+"dn": "BR-NEW-C: a lock wait that times out or loses a deadlock is 409 PROJECT_BUSY, not a 500"
+},
+{
 "m": "accessDeniedIs403",
 "dn": "a denied role is 403, not 500"
 },
@@ -150,6 +154,36 @@
 }
 ]
 },
+"PublicBodyLimitFilterTest": {
+"path": "src/test/java/com/stemotion/core/security/PublicBodyLimitFilterTest.java",
+"tests": [
+{
+"m": "aChunkedBodyOverTheCapIs413",
+"dn": ""
+},
+{
+"m": "aBodyAtTheCapReachesTheEndpointWhole",
+"dn": ""
+},
+{
+"m": "signedInEndpointsAreLeftAlone",
+"dn": ""
+}
+]
+},
+"PublicFormRateLimiterTest": {
+"path": "src/test/java/com/stemotion/core/security/PublicFormRateLimiterTest.java",
+"tests": [
+{
+"m": "refusesBeyondTheHourlyCapPerKey",
+"dn": ""
+},
+{
+"m": "onlyRecordedApplicationsCount",
+"dn": ""
+}
+]
+},
 "ResourceAccessInterceptorTest": {
 "path": "src/test/java/com/stemotion/core/security/ResourceAccessInterceptorTest.java",
 "tests": [
@@ -163,6 +197,14 @@
 },
 {
 "m": "guardsNestedVideoActionsAsProjectAccess",
+"dn": ""
+},
+{
+"m": "videoMetadataIsReadByProjectMembersOnly",
+"dn": ""
+},
+{
+"m": "ownNotificationsNeedNoProjectOrWorkspaceCheck",
 "dn": ""
 },
 {
@@ -239,6 +281,10 @@
 "dn": ""
 },
 {
+"m": "aiNeedsTheRoleInAWorkspaceThatAcceptsWork",
+"dn": ""
+},
+{
 "m": "roleAnywhereIgnoresTheAccountRoleAndInactiveSeats",
 "dn": ""
 },
@@ -263,6 +309,10 @@
 {
 "m": "onlyAdminReadsAiUsage",
 "dn": ""
+},
+{
+"m": "onlyAdminReadsAiUsageSummary",
+"dn": ""
 }
 ]
 },
@@ -274,7 +324,45 @@
 "dn": ""
 },
 {
+"m": "cardShowsThisMonthAgainstTheConfiguredBudgetAndTheModelsReallyUsed",
+"dn": ""
+},
+{
+"m": "modelLabelGroupsProvidersAndUnpricedModelsHaveNoShare",
+"dn": ""
+},
+{
 "m": "historicalJobsDoNotBecomeTodaysCompletions",
+"dn": ""
+}
+]
+},
+"AiModelNamesTest": {
+"path": "src/test/java/com/stemotion/domain/admin/service/AiModelNamesTest.java",
+"tests": [
+{
+"m": "providersComeFromTheRecordedModelId",
+"dn": ""
+},
+{
+"m": "snapshotDatesAreDroppedForDisplay",
+"dn": ""
+}
+]
+},
+"AiUsageServiceTest": {
+"path": "src/test/java/com/stemotion/domain/admin/service/AiUsageServiceTest.java",
+"tests": [
+{
+"m": "failuresSayWhetherTheProviderWasReached",
+"dn": ""
+},
+{
+"m": "summaryReportsSuccessRateFailuresAndModels",
+"dn": ""
+},
+{
+"m": "emptyRangeHasNoRateAndBadRangesAreRefused",
 "dn": ""
 }
 ]
@@ -295,6 +383,10 @@
 "AiApproachTest": {
 "path": "src/test/java/com/stemotion/domain/ai/service/AiApproachTest.java",
 "tests": [
+{
+"m": "knowledgeIsCheckedAgainstTheCurriculum",
+"dn": "knowledge behind a product is offered only when the curriculum teaches it"
+},
 {
 "m": "suggestsThreeApproaches",
 "dn": "approach suggestions ask for three really different ways in"
@@ -376,6 +468,18 @@
 "dn": ""
 },
 {
+"m": "guardrailRefusesATopicThatNeedsAHigherGradeBeforeTheNarrative",
+"dn": ""
+},
+{
+"m": "localAndRemotePromptsCarryTheSameGradeGuardrail",
+"dn": ""
+},
+{
+"m": "approachSuggestionsApplyTheSameGradeGuardrail",
+"dn": ""
+},
+{
 "m": "rejectsOverlongBriefAtHttpValidationBeforeCallingGemini",
 "dn": ""
 },
@@ -405,6 +509,14 @@
 },
 {
 "m": "preservesInvalidTopicGuardrail",
+"dn": ""
+},
+{
+"m": "hardSentencesKeepsOnlySentencesOfTheScript",
+"dn": ""
+},
+{
+"m": "anOldAnswerWithAScoreShowsNoScore",
 "dn": ""
 },
 {
@@ -446,6 +558,10 @@
 "dn": ""
 },
 {
+"m": "anOldServiceAnswerStillPassesOnceItsScoreIsDropped",
+"dn": ""
+},
+{
 "m": "emptyTerminologyFindingsRemainAdviceOnly",
 "dn": ""
 }
@@ -477,6 +593,10 @@
 },
 {
 "m": "returnsSuggestionBoundToSourceAndFlagsNewerEditsWithoutSaving",
+"dn": ""
+},
+{
+"m": "readOnlyWorkspaceIsRefusedBeforeProvider",
 "dn": ""
 },
 {
@@ -672,12 +792,20 @@
 "dn": "UC-29: a Writer proposes, a Leader approves exactly once and the project starts with the proposer as Writer"
 },
 {
+"m": "proposalNeedsARequirement",
+"dn": "a proposal names a curriculum requirement; one made before that cannot become a project"
+},
+{
 "m": "selfApprovalAndRejectionReason",
 "dn": "D12: a Writer who is a Leader approves their own proposal; a rejection needs a reason"
 },
 {
+"m": "aLeaderJoinsAProjectWithoutAnAdministrator",
+"dn": "D12: the Leader joins a project of the workspace at once, with the workspace role only; nobody waits for an Admin"
+},
+{
 "m": "projectRolesJoinAndRevoke",
-"dn": "D08/D09, D13, D15: project roles, read access for members only, join, revoke and join again"
+"dn": "D08/D09, D13, D15, BR-NEW-A: project roles, read access for members only, join with the workspace role, revoke and join again"
 },
 {
 "m": "legacyProjectKeepsWorkspaceRoles",
@@ -709,6 +837,35 @@
 }
 ]
 },
+"CurriculumCatalogTest": {
+"path": "src/test/java/com/stemotion/domain/curriculum/CurriculumCatalogTest.java",
+"tests": [
+{
+"m": "heatTopicMatchesThePrintedPage",
+"dn": "the heat topic of KHTN 8 is word for word what page 49 prints"
+},
+{
+"m": "showsEveryGrade",
+"dn": "knowledge taught in several grades shows every one of them"
+},
+{
+"m": "refusesWhatTheProgrammeDoesNotTeachThere",
+"dn": "what used to be accepted has no requirement to choose: integrals for grade 1, photosynthesis in Maths"
+},
+{
+"m": "oldNames",
+"dn": "an old name finds what the programme prints under the new one, and every new name is really printed"
+},
+{
+"m": "findsItself",
+"dn": "the whole text of a requirement finds that requirement first"
+},
+{
+"m": "aProjectNeedsAKnownRequirement",
+"dn": ""
+}
+]
+},
 "ConfiguredNotificationSenderTest": {
 "path": "src/test/java/com/stemotion/domain/notification/ConfiguredNotificationSenderTest.java",
 "tests": [
@@ -734,6 +891,125 @@
 }
 ]
 },
+"InAppNotificationsPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/notification/InAppNotificationsPostgresTest.java",
+"tests": [
+{
+"m": "aNoticeReachesActiveMembersWithTheTargetRoleButNotTheActor",
+"dn": ""
+},
+{
+"m": "anEmptyRoleSetReachesEveryActiveMember",
+"dn": ""
+},
+{
+"m": "aProjectWithProjectRolesReachesOnlyItsActiveProjectMembers",
+"dn": ""
+},
+{
+"m": "aUserMarksOnlyTheirOwnNoticesRead",
+"dn": ""
+},
+{
+"m": "aNoticeIsWrittenOnlyAfterTheChangeCommits",
+"dn": ""
+},
+{
+"m": "aMissingTableNeverBreaksTheChangeThatAnnouncedIt",
+"dn": ""
+},
+{
+"m": "administratorsHearAboutApplications",
+"dn": ""
+}
+]
+},
+"NotificationMessagesTest": {
+"path": "src/test/java/com/stemotion/domain/notification/NotificationMessagesTest.java",
+"tests": [
+{
+"m": "aSubmittedScriptGoesToReviewers",
+"dn": ""
+},
+{
+"m": "aSubmittedClipGoesToReviewers",
+"dn": ""
+},
+{
+"m": "movesNobodyActsOnAnnounceNothing",
+"dn": ""
+},
+{
+"m": "aScriptDecisionGoesToTheWriterWithTheReason",
+"dn": ""
+},
+{
+"m": "aClipDecisionGoesToTheProducer",
+"dn": ""
+},
+{
+"m": "renderOutcomesGoToProducersAndNameNoActor",
+"dn": ""
+},
+{
+"m": "publishingAndWithdrawalReachEveryone",
+"dn": ""
+}
+]
+},
+"PublicationWithdrawalPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/production/PublicationWithdrawalPostgresTest.java",
+"tests": [
+{
+"m": "aPublishedClipIsWithdrawnWithItsReasonAndHistory",
+"dn": "BR-NEW-E: a published clip is withdrawn with its reason; rows stay, history and contribution are written, the library drops it"
+},
+{
+"m": "aReasonIsRequired",
+"dn": "BR-NEW-E: a reason is required, and nothing changes without one"
+},
+{
+"m": "onlyAPublishedClipIsWithdrawnAndOnlyOnce",
+"dn": "BR-NEW-E: only a published clip is withdrawn, once; WITHDRAWN only leads to archiving"
+},
+{
+"m": "theHistoryOfAWithdrawnClipCarriesTheWithdrawal",
+"dn": "BR-NEW-E: the publication history of a withdrawn clip says who withdrew it, when and why, and has no embed code"
+},
+{
+"m": "anArchivedProjectsClipIsWithdrawn",
+"dn": "BR-NEW-E: a published clip of an archived project is withdrawn without reopening the project"
+},
+{
+"m": "whoMayWithdraw",
+"dn": "BR-NEW-E: a Reviewer of the project, the Leader and an Admin withdraw; the Writer, the Producer and outsiders do not"
+},
+{
+"m": "anUploadInFlightIsSettledAsWithdrawn",
+"dn": "BR-NEW-E: an upload in flight is settled by the worker as withdrawn: on the channel \u2192 by hand; never started \u2192 nothing to do"
+},
+{
+"m": "theEffectsBlockTheClipsWorkerFiles",
+"dn": "BR-NEW-E: after the withdrawal the worker stops serving every file of the clip; a file another live clip uses is kept"
+},
+{
+"m": "theEffectsHideTheYoutubeVideo",
+"dn": "BR-NEW-E: after the withdrawal a YouTube video waiting for removal is hidden; a channel without the scope asks for a reconnect"
+},
+{
+"m": "effectsNeedAWithdrawnClip",
+"dn": "BR-NEW-E: withdrawal effects apply to a withdrawn clip only"
+},
+{
+"m": "theDatabaseAcceptsTheNewValuesOnly",
+"dn": "BR-NEW-E: V31 lets the database hold WITHDRAWN and PUBLICATION_WITHDRAWN, and nothing else new"
+},
+{
+"m": "theProductionScriptsAreSafeToRunAgain",
+"dn": "The hand-applied production scripts V30 and V31 run cleanly, twice, on a database that already has them"
+}
+]
+},
 "CompositionAccessTest": {
 "path": "src/test/java/com/stemotion/domain/production/controller/CompositionAccessTest.java",
 "tests": [
@@ -752,6 +1028,23 @@
 {
 "m": "membersMayOpenTheDraft",
 "dn": ""
+}
+]
+},
+"PublicationWithdrawalAccessTest": {
+"path": "src/test/java/com/stemotion/domain/production/controller/PublicationWithdrawalAccessTest.java",
+"tests": [
+{
+"m": "aRefusedCallerGets403",
+"dn": "BR-NEW-E: someone who may not withdraw (Writer, Producer) gets 403 and the service is not reached"
+},
+{
+"m": "allowedWithdrawalReachesTheService",
+"dn": "BR-NEW-E: an allowed withdrawal reaches the service with the reason and the caller; no body reaches it as null"
+},
+{
+"m": "effectsFollowTheWithdrawalUnderTheSameGuard",
+"dn": "BR-NEW-E: the withdrawal's effects follow it, and retrying them has the same guard"
 }
 ]
 },
@@ -792,6 +1085,10 @@
 "dn": "a script that is not approved has no production draft"
 },
 {
+"m": "keepsSyncedCaptionsThroughEdits",
+"dn": "captions synced from the voice survive the producer's later edits of the scene"
+},
+{
 "m": "savesEditsAsNextRevision",
 "dn": "the producer's per-scene edits become composition revision 1; the script is untouched"
 },
@@ -828,6 +1125,10 @@
 "dn": "the producer's visual theme is saved with the composition and an unknown one is refused"
 },
 {
+"m": "compositionSaveUpdatesProjectDuration",
+"dn": "a composition save updates the project's total duration shown on cards and headers"
+},
+{
 "m": "appliesMeasuredDurations",
 "dn": "measured durations and caption words become the next revision, nothing else changes"
 },
@@ -859,6 +1160,31 @@
 {
 "m": "publishedIsFinal",
 "dn": "a published clip is not rendered again"
+}
+]
+},
+"NarrationSyncTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/NarrationSyncTest.java",
+"tests": [
+{
+"m": "scenesWhoseCaptionsSpellTheNarrationAreSynced",
+"dn": ""
+},
+{
+"m": "scenesWithoutNarrationNeedNoCaptions",
+"dn": ""
+},
+{
+"m": "missingEmptyOrMalformedCaptionsAreNotSynced",
+"dn": ""
+},
+{
+"m": "captionsOfAnEarlierNarrationAreOutOfDate",
+"dn": ""
+},
+{
+"m": "theRefusalNamesTheScenesInVietnamese",
+"dn": ""
 }
 ]
 },
@@ -899,6 +1225,10 @@
 "dn": ""
 },
 {
+"m": "publishingTellsTheProjectAndFailedQaTellsNobody",
+"dn": ""
+},
+{
 "m": "lmsUsesActualArtifactUrl",
 "dn": ""
 },
@@ -932,6 +1262,10 @@
 "RenderRetryTest": {
 "path": "src/test/java/com/stemotion/domain/production/service/RenderRetryTest.java",
 "tests": [
+{
+"m": "aWithdrawnClipIsNotRenderedAgain",
+"dn": "BR-NEW-E: a withdrawn clip is never rendered again"
+},
 {
 "m": "completionReplayCannotUndoVideoApproval",
 "dn": ""
@@ -983,6 +1317,23 @@
 {
 "m": "retrySendsTheSameCompositionVersion",
 "dn": "a retry renders the same composition version the job was sent (proposal: idempotent per version)"
+},
+{
+"m": "renderOutcomesAreAnnounced",
+"dn": "a finished render tells the producers; a retried failure tells nobody yet, the last one does"
+}
+]
+},
+"StemOverlayRenderTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/StemOverlayRenderTest.java",
+"tests": [
+{
+"m": "sendsOverlay",
+"dn": "the worker receives the STEM overlay of the rendered version"
+},
+{
+"m": "rendersWithoutOverlay",
+"dn": "without a brief, or when reading it fails, the clip renders as before"
 }
 ]
 },
@@ -999,6 +1350,44 @@
 },
 {
 "m": "recommendedSubjectsAndDefaultThemeAreValidatedAndKept",
+"dn": ""
+}
+]
+},
+"VideoMetadataServiceTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/VideoMetadataServiceTest.java",
+"tests": [
+{
+"m": "describes_the_clip_the_project_currently_shows",
+"dn": ""
+},
+{
+"m": "what_the_worker_measured_wins_over_what_was_asked_for",
+"dn": ""
+},
+{
+"m": "the_download_name_is_the_title_with_the_extension_of_the_file",
+"dn": ""
+},
+{
+"m": "a_project_never_rendered_has_lesson_facts_only",
+"dn": ""
+},
+{
+"m": "an_unreachable_worker_leaves_the_size_empty",
+"dn": ""
+}
+]
+},
+"VisualThemesTest": {
+"path": "src/test/java/com/stemotion/domain/production/service/VisualThemesTest.java",
+"tests": [
+{
+"m": "acceptsEveryPickerThemeIncludingTheNotebook",
+"dn": ""
+},
+{
+"m": "rejectsAnUnknownTheme",
 "dn": ""
 }
 ]
@@ -1035,6 +1424,10 @@
 "dn": "a published clip reads as PUBLISHED"
 },
 {
+"m": "withdrawn",
+"dn": "BR-NEW-E: a withdrawn clip reads as WITHDRAWN"
+},
+{
 "m": "archivedWins",
 "dn": "archiving overrides every other state"
 }
@@ -1049,6 +1442,31 @@
 }
 ]
 },
+"StatusHistoryNoticesTest": {
+"path": "src/test/java/com/stemotion/domain/project/service/StatusHistoryNoticesTest.java",
+"tests": [
+{
+"m": "submittingAScriptTellsReviewers",
+"dn": ""
+},
+{
+"m": "aReviewDecisionTellsTheAuthorWithTheReason",
+"dn": ""
+},
+{
+"m": "aWithdrawalTellsEveryone",
+"dn": ""
+},
+{
+"m": "aMoveNobodyActsOnStaysQuiet",
+"dn": ""
+},
+{
+"m": "historyStillRecordsWithoutTheNotificationService",
+"dn": ""
+}
+]
+},
 "StatusHistoryServiceTest": {
 "path": "src/test/java/com/stemotion/domain/project/service/StatusHistoryServiceTest.java",
 "tests": [
@@ -1057,8 +1475,73 @@
 "dn": "a draft cannot be approved without a review"
 },
 {
+"m": "withdrawnIsFinal",
+"dn": "BR-NEW-E: only a published clip is withdrawn, and a withdrawn clip only gets archived"
+},
+{
 "m": "archivingIsAlwaysAllowed",
 "dn": "anything can be archived"
+}
+]
+},
+"ReviewIntegrityPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/review/ReviewIntegrityPostgresTest.java",
+"tests": [
+{
+"m": "writerCannotReviewOwnScriptThroughAChangedRole",
+"dn": "BR-NEW-B: the writer who submitted a script cannot decide on it, even after a role edited in the database"
+},
+{
+"m": "reviewerWhoReturnedAScriptReviewsTheNextVersion",
+"dn": "BR-NEW-B: the reviewer who returned a script still reviews the next version (it is created in their name)"
+},
+{
+"m": "adminReviewerWhoSubmittedIsRefused",
+"dn": "BR-NEW-B: an Admin who is a Reviewer of the project but submitted the script is refused; no admin exemption"
+},
+{
+"m": "addingBackAfterActivityKeepsTheRole",
+"dn": "BR-NEW-A: someone who acted comes back only with that role; someone who never acted may be re-seated"
+},
+{
+"m": "producerCannotReviewOwnClip",
+"dn": "BR-NEW-B: the producer who sent a clip for review cannot approve it or send it back, even as a Reviewer"
+},
+{
+"m": "sceneNoteFollowsTheSceneAndDoesNotBlockTheClip",
+"dn": "a scene note follows its scene into the version opened by the return, and never blocks the clip"
+},
+{
+"m": "migrationLinksExistingScenes",
+"dn": "V36 links the scenes of versions saved before it, only where the content still matches"
+},
+{
+"m": "historyShowsOnlyTheEditedScene",
+"dn": "editing one scene of a returned script shows that scene only, with what the reviewer asked for"
+},
+{
+"m": "historyShowsAddedRemovedAndMovedScenes",
+"dn": "adding, removing and moving a scene shows those scenes, not the ones that only shifted"
+},
+{
+"m": "concurrentScriptDecisionsLeaveOneDecision",
+"dn": "BR-NEW-C: approve and request-changes at the same moment: exactly one wins, one decision in the history"
+},
+{
+"m": "secondDecisionWaitsForTheLockAndSeesTheNewState",
+"dn": "BR-NEW-C: a second decision waits for the first and then reads the state it left"
+},
+{
+"m": "concurrentVideoApprovalsRenderOnce",
+"dn": "BR-NEW-C: two clip approvals at once trigger one render, not two"
+},
+{
+"m": "approveVideoAndSendBackAtOnce",
+"dn": "BR-NEW-C: approve-video and send-back at once run one after the other; each reads the state the other left"
+},
+{
+"m": "lockTimeoutEndsTheWait",
+"dn": "BR-NEW-C: a request that cannot get the project row within the lock timeout fails instead of hanging"
 }
 ]
 },
@@ -1080,6 +1563,14 @@
 {
 "m": "catchesTooShortClip",
 "dn": "a clip under the minimum length fails"
+},
+{
+"m": "warnsOnTooLongClip",
+"dn": "a clip over 180 seconds gets a warning only (BR-08: recommended maximum), so QA still passes"
+},
+{
+"m": "acceptsTheMaximumLength",
+"dn": "a clip of exactly 180 seconds passes the length check"
 },
 {
 "m": "catchesTooShortScene",
@@ -1128,6 +1619,47 @@
 {
 "m": "renderedAlignmentReplacesTheEstimate",
 "dn": "a scene the rendered clip aligned is paced by CAPTION_SYNC alone"
+},
+{
+"m": "unalignedSceneUsesTheMeasuredAudio",
+"dn": "a scene Whisper could not align is paced by its TTS audio length, not the word-rate estimate"
+},
+{
+"m": "unalignedAudioPastTheSceneFails",
+"dn": "TTS audio longer than its rendered scene fails, even when Whisper could not align it"
+},
+{
+"m": "unalignedSceneWithoutAudioKeepsTheEstimate",
+"dn": "without an audio length, an unaligned scene still falls back to the word-rate estimate"
+},
+{
+"m": "compositionQaIgnoresTheRender",
+"dn": "QA of the composition reads nothing of a render: no freshness, no caption sync from an older MP4"
+},
+{
+"m": "compositionQaWarnsOnTheClipLength",
+"dn": "QA of the composition warns on a clip longer than 180 seconds without failing it"
+}
+]
+},
+"CommentAttachmentsTest": {
+"path": "src/test/java/com/stemotion/domain/review/service/CommentAttachmentsTest.java",
+"tests": [
+{
+"m": "acceptsTheFourKindsAndTakesTheTypeFromTheFileNotFromTheBrowser",
+"dn": ""
+},
+{
+"m": "refusesOtherKindsAndFilesThatOnlyCarryTheRightName",
+"dn": ""
+},
+{
+"m": "aRefusedCommentTakesItsFileWithItAndAFailedUploadWritesNoComment",
+"dn": ""
+},
+{
+"m": "keepsOnlyTheNameOfTheFile",
+"dn": ""
 }
 ]
 },
@@ -1148,6 +1680,10 @@
 "dn": "the producer sends the composition for review without an MP4; it is frozen as IN_QA"
 },
 {
+"m": "submitRefusesUnsyncedNarration",
+"dn": "a composition whose narrated scenes have no synced captions is not sent for review"
+},
+{
 "m": "approveTheCompositionThenRender",
 "dn": "approving in the web player approves the composition revision and renders its MP4"
 },
@@ -1166,6 +1702,34 @@
 {
 "m": "sendBackTheComposition",
 "dn": "sending back in the web player records the reason against the composition revision"
+},
+{
+"m": "approvalRefusedWhenTheCompositionFailsQa",
+"dn": "a composition failing QA (12 s < 20 s) is not approved: 400 QA_FAILED with the findings, nothing changes"
+},
+{
+"m": "webFirstApprovalIgnoresTheMissingRender",
+"dn": "approving in the web player checks the composition; a missing MP4 does not block"
+},
+{
+"m": "renderedClipFailingQaIsNotApproved",
+"dn": "a rendered clip is checked as rendered: a caption FAIL blocks its approval"
+},
+{
+"m": "sendBackFromApproved",
+"dn": "an approved clip that cannot be published is sent back to production with the reason"
+},
+{
+"m": "sendBackWaitsForTheApprovedRender",
+"dn": "an approved clip is not sent back while its MP4 renders: the render would put it back in QA"
+},
+{
+"m": "sendBackRefusedOnceAPublicationExists",
+"dn": "an approved clip that already has a publication is not sent back"
+},
+{
+"m": "sendBackOnlyFromQaOrApproved",
+"dn": "published, withdrawn or not yet submitted clips are still not sent back"
 },
 {
 "m": "repliesAndResolveAudit",
@@ -1350,6 +1914,10 @@
 "path": "src/test/java/com/stemotion/domain/script/service/DraftRevisionTest.java",
 "tests": [
 {
+"m": "subjectAndGradeAreLockedToTheRequirement",
+"dn": "a project that teaches a requirement keeps that requirement's subject and grade"
+},
+{
 "m": "requiredRevisionFlagRefusesLegacySaveBeforeMutation",
 "dn": ""
 },
@@ -1455,6 +2023,71 @@
 }
 ]
 },
+"WorkbookSheetsTest": {
+"path": "src/test/java/com/stemotion/domain/script/workbook/WorkbookSheetsTest.java",
+"tests": [
+{
+"m": "anUntouchedFileChangesNothing",
+"dn": ""
+},
+{
+"m": "theNumbersOfNewRowsCanBeUsedByTheStemSheet",
+"dn": ""
+},
+{
+"m": "editsAddsMovesAndRemovesScenes",
+"dn": ""
+},
+{
+"m": "theVoiceIsDroppedOnlyWhenItsWordsChange",
+"dn": ""
+},
+{
+"m": "aCopiedRowIsANewScene",
+"dn": ""
+},
+{
+"m": "newScenesOfEveryKindPassTheSceneCheck",
+"dn": ""
+},
+{
+"m": "everyMistakeIsNamedWithItsRow",
+"dn": ""
+},
+{
+"m": "changedColumnsAreRefusedInsteadOfGuessed",
+"dn": ""
+},
+{
+"m": "aBriefIsWrittenFromNothing",
+"dn": ""
+},
+{
+"m": "briefMistakesAreNamedAndEvidenceIsProtected",
+"dn": ""
+},
+{
+"m": "aFileSavedByExcelIsRead",
+"dn": ""
+},
+{
+"m": "onlyAPlainWorkbookIsOpened",
+"dn": ""
+},
+{
+"m": "mistakesAreListedFromTopToBottomAndAFormulaOnlyOnce",
+"dn": ""
+},
+{
+"m": "hugeNumbersAreMistakes",
+"dn": ""
+},
+{
+"m": "entitiesInsideTheFileAreNotResolved",
+"dn": ""
+}
+]
+},
 "StemArtifactRequestFilterTest": {
 "path": "src/test/java/com/stemotion/domain/stem/StemArtifactRequestFilterTest.java",
 "tests": [
@@ -1489,6 +2122,18 @@
 },
 {
 "m": "testImportNonAdminThrows403",
+"dn": ""
+},
+{
+"m": "briefTakesPolicyGradeSubjectAndOutcomeFromTheProjectsRequirement",
+"dn": ""
+},
+{
+"m": "aProjectWithoutARequirementStillGetsThePolicyOfItsGrade",
+"dn": ""
+},
+{
+"m": "theLeaderChangesTheModeAndOtherMembersCannot",
 "dn": ""
 },
 {
@@ -1586,11 +2231,19 @@
 "dn": ""
 },
 {
+"m": "requestChangesKeepsTheScenesOfEachLessonStep",
+"dn": ""
+},
+{
 "m": "staleApproveWritesNeitherDecisionNorAssessment",
 "dn": ""
 },
 {
 "m": "clientsHaveNoRlsReadOrWritePolicy",
+"dn": ""
+},
+{
+"m": "validationIsRefusedInAReadOnlyWorkspace",
 "dn": ""
 },
 {
@@ -1603,6 +2256,10 @@
 },
 {
 "m": "concurrentSavesHaveOneWinner",
+"dn": ""
+},
+{
+"m": "twoProjectsOfOneWorkspaceAreSubmittedAtTheSameTime",
 "dn": ""
 },
 {
@@ -1683,7 +2340,19 @@
 "dn": ""
 },
 {
+"m": "RF11_RUBRIC_CRITERIA",
+"dn": ""
+},
+{
 "m": "RF11_RUBRIC_VIDEO",
+"dn": ""
+},
+{
+"m": "RF11_STRICT_RENDERED_CLIP_APPROVES",
+"dn": ""
+},
+{
+"m": "RF11_STRICT_CLIP_WITHOUT_COMPOSITION_APPROVES",
 "dn": ""
 },
 {
@@ -1692,6 +2361,10 @@
 },
 {
 "m": "RF11_FINGERPRINT_RENDER_REVIEW_PUBLISH",
+"dn": ""
+},
+{
+"m": "STRICT_resubmission_after_send_back_records_the_changed_composition",
 "dn": ""
 },
 {
@@ -1790,15 +2463,285 @@
 }
 ]
 },
+"StemVideoOverlayTest": {
+"path": "src/test/java/com/stemotion/domain/stem/StemVideoOverlayTest.java",
+"tests": [
+{
+"m": "keepsLearnerTextInStemOrderAndGroupsEvidenceByScene",
+"dn": ""
+},
+{
+"m": "returnsNullWithoutAnythingToShow",
+"dn": ""
+},
+{
+"m": "clipsLongTextToOneLineWithinTheLimit",
+"dn": ""
+}
+]
+},
+"WorkspaceApplicationPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/workspace/WorkspaceApplicationPostgresTest.java",
+"tests": [
+{
+"m": "submitStoresNormalisedApplicationAsPending",
+"dn": ""
+},
+{
+"m": "submitRefusesTeamWithoutProducer",
+"dn": ""
+},
+{
+"m": "submitRefusesDuplicateEmailIgnoringCase",
+"dn": ""
+},
+{
+"m": "submitRefusesNonGmail",
+"dn": ""
+},
+{
+"m": "submitRefusesSecondPendingForSameContact",
+"dn": ""
+},
+{
+"m": "submitWithHoneypotStoresNothing",
+"dn": ""
+},
+{
+"m": "submitKeepsVietnameseNamesAtMaxLength",
+"dn": ""
+},
+{
+"m": "submitAnnouncesToAdministrators",
+"dn": ""
+},
+{
+"m": "listFiltersByStatusNewestFirst",
+"dn": ""
+},
+{
+"m": "approveOpensTheWorkspaceAndKeepsASeatForEveryGmail",
+"dn": ""
+},
+{
+"m": "everyoneIsSeatedByTheirFirstSignInAndTheContactLeads",
+"dn": ""
+},
+{
+"m": "aLateContactDoesNotTakeTheDesignationBack",
+"dn": ""
+},
+{
+"m": "approveOpensAnApplicationAcceptedBeforeThisRule",
+"dn": ""
+},
+{
+"m": "approveKeepsAlreadyActiveEmailAndSeatsItsUserAtOnce",
+"dn": ""
+},
+{
+"m": "approveRefusesWhenAnEmailIsRevoked",
+"dn": ""
+},
+{
+"m": "approveRefusesALockedAccountAndAnAdministratorBeforeOpeningAnything",
+"dn": ""
+},
+{
+"m": "aLongOrganisationNameStillFitsTheWorkspaceName",
+"dn": ""
+},
+{
+"m": "approveWithStaleVersionIsRefused",
+"dn": ""
+},
+{
+"m": "approveOrRejectOnlyFromPending",
+"dn": ""
+},
+{
+"m": "rejectStoresReason",
+"dn": ""
+},
+{
+"m": "detailOfUnknownApplicationIs404",
+"dn": ""
+}
+]
+},
+"WorkspaceLifecyclePostgresTest": {
+"path": "src/test/java/com/stemotion/domain/workspace/WorkspaceLifecyclePostgresTest.java",
+"tests": [
+{
+"m": "newWorkspacesStartActive",
+"dn": "BR-NEW-D: V30 makes every existing and new workspace ACTIVE"
+},
+{
+"m": "transitionsAndReasons",
+"dn": "BR-NEW-D: allowed transitions, reasons, and the audit columns of the last change"
+},
+{
+"m": "aRunningRenderBlocksPauseAndArchive",
+"dn": "BR-NEW-D: a workspace with a render running cannot be paused or archived"
+},
+{
+"m": "aReadOnlyWorkspaceRefusesWritesButKeepsReads",
+"dn": "BR-NEW-D: INACTIVE and ARCHIVED refuse every write with 409 WORKSPACE_READ_ONLY; reading stays open"
+},
+{
+"m": "theCheckWorksOnADetachedProject",
+"dn": "BR-NEW-D: the check also works on a project loaded outside the caller's transaction (voice sync)"
+},
+{
+"m": "seatsAreFrozenOnlyWhenArchived",
+"dn": "BR-NEW-D: seats can still be prepared while INACTIVE but are frozen once ARCHIVED, like the name"
+},
+{
+"m": "theDatabaseRefusesToDeleteAWorkspaceWithProjects",
+"dn": "BR-NEW-D (V30): the database refuses to delete a workspace that has projects; nothing cascades"
+},
+{
+"m": "aStatusChangeWaitsForAWriteInFlight",
+"dn": "BR-NEW-D: a status change waits for a render being started on one of its projects, then refuses"
+},
+{
+"m": "aStatusChangeIsNotHeldUpByProjectsThatAreNotBeingWritten",
+"dn": "BR-NEW-D: a status change locks only the workspace row; a project held without a write does not stop it, nor do writes stop each other"
+},
+{
+"m": "aWriteDuringAStatusChangeSeesTheNewStatus",
+"dn": "BR-NEW-D: a write that arrives during a status change waits for it and then sees the new status"
+},
+{
+"m": "aPreCheckInAReadOnlyTransactionTakesNoLock",
+"dn": "BR-NEW-D: a pre-check in a read-only transaction reads the status without a lock (no FOR SHARE error)"
+}
+]
+},
+"WorkspaceMembershipPostgresTest": {
+"path": "src/test/java/com/stemotion/domain/workspace/WorkspaceMembershipPostgresTest.java",
+"tests": [
+{
+"m": "aGmailWithoutAnAccountMaySignInAndIsSeatedByItsFirstSignIn",
+"dn": ""
+},
+{
+"m": "someoneWithAnAccountIsSeatedAtOnceByGmailOrByAccountName",
+"dn": ""
+},
+{
+"m": "whoCannotJoinIsRefusedWithTheReason",
+"dn": ""
+},
+{
+"m": "aGmailWaitsOnceAndTheListIsBounded",
+"dn": ""
+},
+{
+"m": "theLeaderCancelsAWaitingSeatOfTheirOwnWorkspaceOnly",
+"dn": ""
+},
+{
+"m": "anArchivedWorkspaceKeepsTheSeatWaitingAndNeverBlocksTheSignIn",
+"dn": ""
+},
+{
+"m": "aRevokedGmailIsShownAsSuchInTheWaitingList",
+"dn": ""
+}
+]
+},
+"WorkspaceApplicationAccessTest": {
+"path": "src/test/java/com/stemotion/domain/workspace/controller/WorkspaceApplicationAccessTest.java",
+"tests": [
+{
+"m": "anyoneSendsAnApplicationAndTheLimitIsCheckedFirst",
+"dn": ""
+},
+{
+"m": "onlyAStoredApplicationUsesTheHourlyCap",
+"dn": ""
+},
+{
+"m": "aNameOneCharacterTooLongIs400InVietnamese",
+"dn": ""
+},
+{
+"m": "aNullMemberIs400NotAServerError",
+"dn": ""
+},
+{
+"m": "anOversizedFormIs413BeforeParsing",
+"dn": ""
+},
+{
+"m": "aFullSizeFormStillPasses",
+"dn": ""
+},
+{
+"m": "anIncompleteFormIs400",
+"dn": ""
+},
+{
+"m": "reviewingNeedsSignIn",
+"dn": ""
+},
+{
+"m": "reviewingNeedsAnAdministrator",
+"dn": ""
+},
+{
+"m": "anAdministratorListsApplications",
+"dn": ""
+},
+{
+"m": "onlyAnAdministratorApprovesOrRefuses",
+"dn": ""
+},
+{
+"m": "anAdministratorApprovesAndRefusesAsThemselves",
+"dn": ""
+},
+{
+"m": "refusingWithoutAReasonIs400",
+"dn": ""
+}
+]
+},
+"WorkspaceLifecycleAccessTest": {
+"path": "src/test/java/com/stemotion/domain/workspace/controller/WorkspaceLifecycleAccessTest.java",
+"tests": [
+{
+"m": "deletingAWorkspaceIs405",
+"dn": "BR-NEW-D: DELETE /workspaces/{id} no longer exists, even for an administrator (405)"
+},
+{
+"m": "anAdministratorChangesTheStatus",
+"dn": "BR-NEW-D: an administrator's change reaches the service with their identity; a missing status is 400"
+}
+]
+},
 "WorkspaceMemberAccessTest": {
 "path": "src/test/java/com/stemotion/domain/workspace/controller/WorkspaceMemberAccessTest.java",
 "tests": [
 {
-"m": "anAdministratorAddsAndRemoves",
+"m": "whoeverDoesNotLeadTheWorkspaceCannotManageItsMembers",
 "dn": ""
 },
 {
-"m": "aLeaderReachesTheRoleChangeWithTheirIdentity",
+"m": "theLeaderAddsRemovesAndCancels",
+"dn": ""
+},
+{
+"m": "addingNeedsALoginAndAProductionRole",
+"dn": ""
+},
+{
+"m": "anAdministratorSeesWhoIsStillWaiting",
+"dn": ""
+},
+{
+"m": "aMemberChangeReachesTheServiceWithTheCallersIdentity",
 "dn": ""
 }
 ]
@@ -1819,7 +2762,7 @@
 "dn": ""
 },
 {
-"m": "aLeaderAssignsRolesButCannotChangeStatusOrLeadership",
+"m": "nobodyChangesARoleAndOnlyTheLeaderChangesStatusOrLeadership",
 "dn": ""
 },
 {
@@ -1828,6 +2771,34 @@
 },
 {
 "m": "aSecondMemberOfARoleCanLeaveAndAnIncompleteLegacyWorkspaceCanStillBeChanged",
+"dn": ""
+},
+{
+"m": "theLeaderHandsOverAndTheNewLeaderManagesWithTheRoleSentBack",
+"dn": ""
+},
+{
+"m": "appointingALeaderTransfersTheDesignationAndNeverLeavesTwo",
+"dn": ""
+},
+{
+"m": "anAdministratorAppointsALeaderOnlyWhenNoneCanAct",
+"dn": ""
+},
+{
+"m": "anInactiveMemberCannotBeAppointedLeader",
+"dn": ""
+},
+{
+"m": "addingAMemberAsLeaderTransfersTheDesignation",
+"dn": ""
+},
+{
+"m": "aNewWorkspaceHasOnlyTheLeaderGivenByLeaderUserId",
+"dn": ""
+},
+{
+"m": "addingBackSomeoneWhoActedNeedsTheRoleTheyActedWith",
 "dn": ""
 },
 {
@@ -1844,10 +2815,6 @@
 },
 {
 "m": "demoteLastActiveLeaderThrowsBadRequest",
-"dn": ""
-},
-{
-"m": "findCandidatesReturnsOnlyActiveUsersNotInWorkspace",
 "dn": ""
 },
 {
@@ -1876,7 +2843,35 @@
 "dn": ""
 },
 {
+"m": "BR_NEW_E_UPLOAD_FINISHED_AFTER_WITHDRAWAL_IS_SET_PRIVATE",
+"dn": ""
+},
+{
+"m": "BR_NEW_E_WITHOUT_THE_HIDE_SCOPE_THE_VIDEO_WAITS_FOR_A_RECONNECT",
+"dn": ""
+},
+{
+"m": "BR_NEW_E_THE_CONSENT_ASKS_FOR_THE_HIDE_SCOPE",
+"dn": ""
+},
+{
 "m": "RF08_UPLOAD_HAPPY_PATH",
+"dn": ""
+},
+{
+"m": "UPLOAD_PROGRESS_IS_REPORTED_AND_KEEPS_THE_UPLOAD_ALIVE",
+"dn": ""
+},
+{
+"m": "AN_UPLOAD_WITHOUT_A_HEARTBEAT_FOR_TWO_MINUTES_IS_FAILED",
+"dn": ""
+},
+{
+"m": "RF08_UNREADABLE_VIDEO_FAILS_WITHOUT_UPLOADING",
+"dn": ""
+},
+{
+"m": "PUBLISH_REFUSED_WHILE_THE_RENDER_WORKER_IS_DOWN",
 "dn": ""
 },
 {
@@ -1897,6 +2892,10 @@
 },
 {
 "m": "RF08_REPUBLISH_AFTER_FAILED_REUSES_ROW",
+"dn": ""
+},
+{
+"m": "LIBRARY_PUBLISHED_CLIP_CAN_BE_SENT_TO_YOUTUBE_LATER_ONCE",
 "dn": ""
 },
 {
@@ -1921,6 +2920,31 @@
 }
 ]
 },
+"YoutubeUploadProgressTest": {
+"path": "src/test/java/com/stemotion/domain/youtube/service/YoutubeUploadProgressTest.java",
+"tests": [
+{
+"m": "countsTheBytesReadThroughTheTrackerAgainstTheTotal",
+"dn": ""
+},
+{
+"m": "anUnknownSizeReportsBytesWithoutAPercentage",
+"dn": ""
+},
+{
+"m": "sendingTheLastByteMovesToProcessingAndAPhaseRestartsTheCount",
+"dn": ""
+},
+{
+"m": "finishingForgetsOnlyTheTrackerItStarted",
+"dn": ""
+},
+{
+"m": "anUploadThatStopsMovingIsNoLongerAlive",
+"dn": ""
+}
+]
+},
 "E2eServerArgumentsTest": {
 "path": "src/test/java/com/stemotion/e2e/E2eServerArgumentsTest.java",
 "tests": [
@@ -1934,6 +2958,14 @@
 },
 {
 "m": "optInStemIncludesStemFlagsAndFlywayLocations",
+"dn": ""
+},
+{
+"m": "youtubeIsOffUnlessTheFakeIsOptedIn",
+"dn": ""
+},
+{
+"m": "theYoutubeFakeTurnsItOnWithoutCommaJoining",
 "dn": ""
 }
 ]
@@ -2030,6 +3062,22 @@
 "dn": ""
 },
 {
+"m": "F01CommentAttachmentIsForProjectMembersOnly",
+"dn": ""
+},
+{
+"m": "F02ClipFileDetailsComeFromTheRenderedFile",
+"dn": ""
+},
+{
+"m": "W01WorkbookPreviewWritesNothingAndApplyWritesBothSheets",
+"dn": ""
+},
+{
+"m": "W02WorkbookWithMistakesWritesNothing",
+"dn": ""
+},
+{
 "m": "B01RenderedClipReviewDoesNotEnqueueReplacement",
 "dn": ""
 },
@@ -2058,6 +3106,14 @@
 "dn": ""
 },
 {
+"m": "G05bFailingCompositionIsNeverApproved",
+"dn": ""
+},
+{
+"m": "NarrationIsSyncedBeforeVideoReview",
+"dn": ""
+},
+{
 "m": "B04SendBackDoesNotRequireStemPass",
 "dn": ""
 },
@@ -2071,6 +3127,10 @@
 },
 {
 "m": "ConcurrentKeyedApproveCreatesOneDecisionAssessmentSnapshotAndJob",
+"dn": ""
+},
+{
+"m": "L03LibraryNamesTheCriteriaTheVideoWasApprovedBy",
 "dn": ""
 },
 {
@@ -2239,7 +3299,15 @@
 "dn": ""
 },
 {
+"m": "readTimeoutOutlastsTheAiServiceRequestBudget",
+"dn": ""
+},
+{
 "m": "remoteErrorsKeepTheirMeaningInsteadOfAllBecomingUnavailable",
+"dn": ""
+},
+{
+"m": "aiServiceProviderCodeIsKeptButItsMessageIsNot",
 "dn": ""
 }
 ]
@@ -2287,6 +3355,10 @@
 },
 {
 "m": "undeployedWorkerReturnsServiceUnavailableWithoutSubmittingAJob",
+"dn": ""
+},
+{
+"m": "quarantineTellsAMissingFileFromAWorkerWithoutTheRoute",
 "dn": ""
 }
 ]
@@ -2339,11 +3411,11 @@
 },
 {
 "m": "concurrentRemovalsKeepTheLastReviewer",
-"dn": "two admins removing the only two reviewers at once: one succeeds, a reviewer always remains"
+"dn": "removing the only two reviewers at once: one succeeds, a reviewer always remains"
 },
 {
-"m": "concurrentDeactivateAndRoleChangeKeepCoverage",
-"dn": "deactivating one reviewer while re-roling the other at once never leaves zero reviewers"
+"m": "concurrentDeactivationsKeepCoverage",
+"dn": "deactivating both reviewers at once never leaves zero reviewers (roles are fixed, BR-NEW-A)"
 },
 {
 "m": "concurrentDraftSavesFromOneRevision",
@@ -2359,6 +3431,10 @@
 },
 {
 "m": "measurementOfOldApprovedVersionCannotWriteReplacementComposition",
+"dn": ""
+},
+{
+"m": "v32RecomputesTotalDurationFromTheCurrentComposition",
 "dn": ""
 }
 ]

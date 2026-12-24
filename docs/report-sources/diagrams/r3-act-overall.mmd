@@ -1,35 +1,34 @@
 flowchart TB
   subgraph A[Admin]
-
-    a1([Start]) --> a2[Provision accounts and create the workspace team]
+    a1([Start]) --> a2[Approve the application of a school; its workspace opens at once]
+  end
+  subgraph L[Leader]
+    l1[Add or remove members; the team works without the Admin, WF-01]
   end
   subgraph W[Writer]
-
-    w1[Write the script and STEM brief] --> w2[Submit the script]
+    w1[Pick one curriculum outcome, write the script and the STEM brief] --> w2[Submit the script]
   end
   subgraph R[Reviewer]
-
-    r1{Script acceptable?<br/>BR-ST01..ST10} 
-    r2{Clip acceptable?<br/>BR-13, BR-ST13}
+    r1{Script acceptable? BR-ST08, BR-ST10}
+    r2{Clip acceptable? BR-13, BR-ST13}
   end
   subgraph P[Producer]
-
-    p1[Build composition and narration] --> p2[Render the clip]
+    p1[Build the composition and the narration] --> p2[Render the clip, or submit the composition]
     p3[Publish the clip]
   end
   subgraph S[STEMotion]
-
-    s1[Freeze version, IN_REVIEW] 
-    s2[Render MP4, run QA, IN_QA]
-    s3{QA passed and STEM decision<br/>for this clip? BR-ST14}
-    s4([Clip PUBLISHED with learning card])
+    s1[Freeze the version, script IN_REVIEW]
+    s2[Run the automatic checks, video IN_QA]
+    s3{MP4 ready, QA passed, STEM decision for this clip? BR-ST14}
+    s4([Clip PUBLISHED with its learning card])
   end
-  a2 -->|WF-01| w1
+  a2 --> l1
+  l1 --> w1
   w2 --> s1 --> r1
-  r1 -->|no, reason BR-07| w1
+  r1 -->|no, BR-07| w1
   r1 -->|yes, WF-02| p1
   p2 --> s2 --> r2
-  r2 -->|no, reason BR-07| p1
+  r2 -->|no, BR-07| p1
   r2 -->|yes, WF-03| p3
   p3 --> s3
   s3 -->|no| p3

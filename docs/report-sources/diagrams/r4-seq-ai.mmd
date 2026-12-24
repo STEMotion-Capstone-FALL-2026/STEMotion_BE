@@ -2,29 +2,33 @@ sequenceDiagram
   actor W as Writer
   participant AC as AiController
   participant AS as AiScriptService
+  participant GT as AiGateway
+  participant LOG as AiRequestLogService
   participant SET as AiSettingsService
   participant AI as AI service
   participant LLM as LLM provider
-  participant LOG as AiRequestLogService
-  W->>AC: POST AI action on a script (type)
-  AC->>AS: runAction(id, user, request)
-  AS->>SET: checkBudget(user, project)
+  W->>AC: POST /ai/script/action (action, script text, subject, grade)
+  AC->>AS: runAction(request)
+  AS->>GT: runAction(request)
+  GT->>LOG: start(type, model, request)
+  LOG->>SET: checkBudget(projectId)
   alt monthly or per-clip budget used up
-    SET-->>W: 429, provider not called
+    SET-->>W: 429 AI_BUDGET_EXCEEDED or AI_CLIP_BUDGET_EXCEEDED, provider not called
   else within budget
-    AS->>AI: POST /script/action (scenes, grade, brief)
+    GT->>AI: POST /script/action (service key)
     AI->>LLM: prompt with a structured output schema
-    alt timeout or provider error
-      AI-->>AS: error
-      AS->>LOG: log FAILED with model and latency
-      AS-->>W: 502 message, script unchanged
-    else output does not match the schema, or the topic is not STEM
-      AI-->>AS: refused or malformed
-      AS->>LOG: log REFUSED
-      AS-->>W: 400 with explanation, script unchanged
+    alt timeout, provider error or output outside the schema
+      AI-->>GT: error
+      GT->>LOG: complete(FAILED, latency, error code)
+      GT-->>W: 504 AI_TIMEOUT, 502 AI_PROVIDER_FAILED or AI_INVALID_OUTPUT, script unchanged
     else valid suggestion
-      AI-->>AS: suggestion JSON
-      AS->>LOG: log model, tokens, cost
-      AS-->>W: suggestion, nothing written until accepted (BR-12)
+      AI-->>GT: suggestion JSON, model, tokens
+      GT->>LOG: complete(SUCCEEDED, tokens, cost)
+      GT-->>AS: result
+      AS->>AS: keep only sentences that the script really has
+      AS-->>W: suggestion with the reason, script unchanged
+      W->>AC: PUT /ai/requests/{requestId}/decision (ACCEPTED or IGNORED)
+      AC->>LOG: decide(id, decision, user)
+      Note over W,LOG: The Writer applies the text, the AI never writes to the script (BR-12)
     end
   end

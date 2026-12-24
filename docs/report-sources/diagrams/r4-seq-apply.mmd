@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor G as Guest
+  participant PC as PublicWorkspaceApplicationController
+  participant AS as WorkspaceApplicationService
+  participant NS as InAppNotificationService
+  participant DB as PostgreSQL
+  G->>PC: POST /public/workspace-applications (school, team, 3 to 15 people)
+  PC->>PC: body cap (413), hourly cap of stored applications (429)
+  PC->>AS: submit(form)
+  AS->>AS: Gmail only, unique emails, Writer, Reviewer and Producer present (BR-36)
+  alt the honeypot field is filled
+    AS-->>PC: accepted silently, nothing stored
+  else a valid form
+    AS->>DB: insert application PENDING and its members
+    AS->>NS: announceToAdministrators (after commit)
+  end
+  PC-->>G: 202 (reply by email)

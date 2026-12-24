@@ -156,6 +156,14 @@ for t in tables.values():
     t['notnull'] = [c for c in dict.fromkeys(t['notnull']) if c in t['columns']]
     t['fk'] = sorted(set(t['fk']))
     t['unique'] = sorted(set(t['unique']))
+# The migrations read the type of the existing key before they add a column that points to it (varchar(36) in a new database,
+# uuid in the production database, which is older than V1), so a foreign key always has the type of the key it points to.
+for _ in range(2):  # twice: a key may itself be a foreign key
+    for t in tables.values():
+        for f in t['fk']:
+            col, ref = f.split(' -> ')
+            if ref in tables and tables[ref]['pk'] and col in t['types']:
+                t['types'][col] = tables[ref]['types'][tables[ref]['pk'][0]]
 json.dump({'migrations': files, 'tables': tables, 'indexes': indexes}, open(out_json, 'w', encoding='utf-8'), indent=1)
 with open(out_md, 'w', encoding='utf-8') as o:
     o.write(f'# STEMotion schema replayed from {len(files)} Flyway migrations ({files[0]} to {files[-1]})\n\n')
