@@ -126,6 +126,9 @@ class ClipQaServiceTest {
         assertThat(report.passed()).isFalse();
         assertThat(report.findings())
             .anyMatch(f -> f.check() == QaCheck.NARRATION_PACING && f.severity() == QaSeverity.FAIL);
+        // The people who read this think in seconds, not in video frames.
+        assertThat(report.findings()).noneMatch(f -> (f.message() + f.suggestion()).contains("frame"));
+        assertThat(report.findings()).anyMatch(f -> f.suggestion().endsWith("ít nhất 28 giây."));
     }
 
     @Test

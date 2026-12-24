@@ -14,8 +14,6 @@ import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.ApplicationSu
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.MemberState;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.RejectApplication;
 import com.stemotion.domain.workspace.dto.WorkspaceApplicationDtos.SubmitApplication;
-import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceRequest;
-import com.stemotion.domain.workspace.dto.WorkspaceDtos.WorkspaceResponse;
 import com.stemotion.domain.workspace.entity.WorkspaceApplication;
 import com.stemotion.domain.workspace.entity.WorkspaceRole;
 import com.stemotion.domain.workspace.repository.WorkspaceApplicationRepository;
@@ -37,7 +35,7 @@ import java.util.stream.Collectors;
 
 /**
  * Workspace applications: an organisation applies from the public form, an administrator approves
- * or refuses, then creates the workspace from it. See docs/WORKSPACE_REQUEST_DESIGN_2026-12-15.md.
+ * or refuses. Approving opens the workspace at once, led by the contact. See docs/WORKSPACE_REQUEST_DESIGN_2026-12-15.md.
  */
 @Slf4j
 @Service
@@ -54,6 +52,7 @@ public class WorkspaceApplicationService {
     private final GoogleWhitelistRepository whitelist;
     private final GoogleWhitelistService whitelistService;
     private final WorkspaceService workspaces;
+    private final WorkspaceMembershipService membership;
 
     /**
      * Stores the application as PENDING and returns true; a filled honeypot is accepted silently,
@@ -128,24 +127,50 @@ public class WorkspaceApplicationService {
     }
 
     /**
-     * Puts every email of the application on the Google login whitelist; emails already there and
-     * active are left as they are. A revoked email stops the approval before anything is added,
-     * so the administrator decides about it in the whitelist screen first.
+     * Opens the workspace of the application: people who have an account are seated now, the others when
+     * they first sign in with their Gmail (which this allows), and the contact leads. From here on the
+     * Leader manages the workspace. A Gmail that cannot join stops the approval before anything is
+     * written, so the administrator decides about it first.
      */
     @Transactional
     public ApplicationDetail approve(String id, long version, String adminId) {
-        WorkspaceApplication application = lockPending(id, version);
-        List<String> emails = application.getMembers().stream().map(m -> m.getEmail()).toList();
-        Map<String, GoogleWhitelist> existing = byEmail(emails);
-        List<String> revoked = emails.stream().filter(e -> existing.containsKey(e) && !existing.get(e).isActive()).toList();
-        if (!revoked.isEmpty())
-            throw ApiException.conflict("Gmail đã bị thu hồi quyền đăng nhập: " + String.join(", ", revoked)
-                + ". Khôi phục trong danh sách Google whitelist trước khi duyệt.");
-        for (String email : emails)
-            if (!existing.containsKey(email)) whitelistService.add(email, adminId);
-        review(application, WorkspaceApplication.Status.APPROVED, adminId);
-        log.info("workspace_application action=APPROVE applicationId={} adminId={}", id, adminId);
+        WorkspaceApplication application = lock(id, version);
+        // APPROVED: accepted before approving opened the workspace; approving again opens it.
+        if (application.getStatus() != WorkspaceApplication.Status.PENDING
+                && application.getStatus() != WorkspaceApplication.Status.APPROVED)
+            throw ApiException.conflict("Đơn này đã được xử lý.");
+        requireEveryoneCanJoin(application);
+
+        String workspaceId = workspaces.open(workspaceName(application), application.getTeamName(), adminId).getId();
+        for (var person : application.getMembers())
+            membership.place(workspaceId, person.getFullName(), person.getEmail(), person.getRole(), person.isContact(), adminId);
+        application.setWorkspaceId(workspaceId);
+        review(application, WorkspaceApplication.Status.WORKSPACE_CREATED, adminId);
+        log.info("workspace_application action=APPROVE applicationId={} workspaceId={} adminId={}", id, workspaceId, adminId);
         return toDetail(application);
+    }
+
+    private void requireEveryoneCanJoin(WorkspaceApplication application) {
+        List<MemberState> people = states(application);
+        refuse(people.stream().filter(p -> "REVOKED".equals(p.whitelist())),
+            "Gmail đã bị thu hồi quyền đăng nhập: ", ". Khôi phục trong danh sách Gmail được phép trước khi duyệt.");
+        refuse(people.stream().filter(p -> "INACTIVE".equals(p.account())),
+            "Tài khoản đang bị khóa: ", ". Mở khóa ở mục Người dùng trước khi duyệt.");
+        refuse(people.stream().filter(p -> "ADMIN".equals(p.account())),
+            "Tài khoản quản trị hệ thống không làm thành viên của tổ: ", ". Từ chối đơn và nêu lý do này.");
+    }
+
+    private static void refuse(java.util.stream.Stream<MemberState> people, String before, String after) {
+        String emails = people.map(MemberState::email).collect(Collectors.joining(", "));
+        if (!emails.isEmpty()) throw ApiException.conflict(before + emails + after);
+    }
+
+    /** "Organisation · Team", within the 255 characters of a workspace name. */
+    static String workspaceName(WorkspaceApplication application) {
+        String team = " · " + application.getTeamName();
+        String organization = application.getOrganizationName();
+        int room = 255 - team.length();
+        return (organization.length() > room ? organization.substring(0, room).strip() : organization) + team;
     }
 
     @Transactional
@@ -155,25 +180,6 @@ public class WorkspaceApplicationService {
         review(application, WorkspaceApplication.Status.REJECTED, adminId);
         log.info("workspace_application action=REJECT applicationId={} adminId={}", id, adminId);
         return toDetail(application);
-    }
-
-    /**
-     * Creates the workspace of an approved application through the existing create path, with the
-     * team the administrator confirmed; the application then records the workspace. One transaction,
-     * so a refused team leaves the application APPROVED.
-     */
-    @Transactional
-    public WorkspaceResponse createWorkspace(String id, WorkspaceRequest team, String adminId) {
-        WorkspaceApplication application = applications.lockById(id)
-            .orElseThrow(() -> ApiException.notFound("Workspace application", id));
-        if (application.getStatus() != WorkspaceApplication.Status.APPROVED)
-            throw ApiException.conflict("Chỉ tạo tổ từ đơn đã duyệt và chưa tạo tổ.");
-        WorkspaceResponse created = workspaces.create(team, adminId);
-        application.setStatus(WorkspaceApplication.Status.WORKSPACE_CREATED);
-        application.setWorkspaceId(created.id());
-        applications.saveAndFlush(application);
-        log.info("workspace_application action=CREATE_WORKSPACE applicationId={} workspaceId={} adminId={}", id, created.id(), adminId);
-        return created;
     }
 
     private WorkspaceApplication lockPending(String id, long version) {
@@ -202,24 +208,27 @@ public class WorkspaceApplicationService {
         return whitelist.findByEmailIn(emails).stream().collect(Collectors.toMap(GoogleWhitelist::getEmail, Function.identity()));
     }
 
-    /** Mirrors what the create path accepts: an active account that is not a system administrator. */
+    /** Who can be seated: an active account that is not a system administrator. */
     private static String account(User user) {
         if (user == null) return "NONE";
         if (user.getSystemRole() == SystemRole.ADMIN) return "ADMIN";
         return user.getStatus() == User.UserStatus.ACTIVE ? "READY" : "INACTIVE";
     }
 
-    private ApplicationDetail toDetail(WorkspaceApplication a) {
+    private List<MemberState> states(WorkspaceApplication a) {
         Map<String, GoogleWhitelist> grants = byEmail(a.getMembers().stream().map(m -> m.getEmail()).toList());
-        List<MemberState> members = a.getMembers().stream().map(m -> {
+        return a.getMembers().stream().map(m -> {
             GoogleWhitelist w = grants.get(m.getEmail());
             String state = w == null ? "NONE" : w.isActive() ? "ACTIVE" : "REVOKED";
-            User user = w == null || w.getIdentity() == null ? null : w.getIdentity().getUser();
+            User user = membership.account(m.getEmail(), w).orElse(null);
             return new MemberState(m.getFullName(), m.getEmail(), m.getRole(), m.isContact(), state,
                 user == null ? null : user.getId(), account(user));
         }).toList();
+    }
+
+    private ApplicationDetail toDetail(WorkspaceApplication a) {
         return new ApplicationDetail(a.getId(), a.getOrganizationName(), a.getTeamName(), a.getContactName(),
             a.getContactEmail(), a.getContactPhone(), a.getPurpose(), a.getStatus(), a.getRejectReason(),
-            a.getReviewedBy(), a.getReviewedAt(), a.getWorkspaceId(), a.getVersion(), a.getCreatedAt(), members);
+            a.getReviewedBy(), a.getReviewedAt(), a.getWorkspaceId(), a.getVersion(), a.getCreatedAt(), states(a));
     }
 }

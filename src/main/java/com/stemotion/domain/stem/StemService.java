@@ -321,8 +321,16 @@ public class StemService {
   if(em!=null)em.flush();var old=db.brief(oldVersion);if(old==null)return;
   Set<String> source=new HashSet<>(db.jdbc().queryForList("select id from scenes where version_id=?",String.class,oldVersion));Set<String> destination=new HashSet<>(db.jdbc().queryForList("select id from scenes where version_id=?",String.class,newVersion));
   if(!map.keySet().equals(source)||new HashSet<>(map.values()).size()!=map.size()||!destination.equals(new HashSet<>(map.values())))throw ApiException.conflict("Incomplete/nonbijective copy map");
-  String brief=db.id();db.jdbc().update("insert into stem_briefs(id,version_id,payload,policy_id,topic_id,copied_from,readiness) values(?,?,?::jsonb,?,?,?,'NEEDS_REVIEW')",brief,newVersion,db.text(old,"payload"),db.text(old,"policy_id"),db.text(old,"topic_id"),db.text(old,"id"));
+  String brief=db.id();db.jdbc().update("insert into stem_briefs(id,version_id,payload,policy_id,topic_id,copied_from,readiness) values(?,?,?::jsonb,?,?,?,'NEEDS_REVIEW')",brief,newVersion,db.encode(withCopiedScenes(db.decode(db.text(old,"payload"),JsonNode.class),map)),db.text(old,"policy_id"),db.text(old,"topic_id"),db.text(old,"id"));
   for(Evidence e:db.evidence(db.text(old,"id"))){if(e.sceneId()!=null&&!map.containsKey(e.sceneId()))throw ApiException.conflict("Orphan evidence cannot be copied without correction");String scene=e.sceneId()==null?null:map.get(e.sceneId());db.jdbc().update("insert into stem_evidence(id,brief_id,scene_id,original_scene_id,task_key,objective_key,component,explanation,copied_from) values(?,?,?,?,?,?,?,?,?)",db.id(),brief,scene,scene,e.taskKey(),e.objectiveKey(),e.component(),e.explanation(),e.id());}
+ }
+ /** The lesson steps point at the scenes of their own version; a scene that is already gone is left out. */
+ private static JsonNode withCopiedScenes(JsonNode payload,Map<String,String> map){
+  for(JsonNode step:payload.path("steps"))if(step.path("sceneIds").isArray()){
+   List<String> copied=new ArrayList<>();for(JsonNode id:step.path("sceneIds"))if(map.containsKey(id.asText()))copied.add(map.get(id.asText()));
+   ArrayNode ids=((ObjectNode)step).putArray("sceneIds");copied.forEach(ids::add);
+  }
+  return payload;
  }
  public String computeScriptFingerprint(ClipProject project,ScriptVersion version){
   ArrayNode scenes=db.json().createArrayNode();

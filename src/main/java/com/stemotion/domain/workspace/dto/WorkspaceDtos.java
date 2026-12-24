@@ -66,6 +66,35 @@ public final class WorkspaceDtos {
         Boolean leader
     ) {}
 
+    /** The Leader adds a person by Gmail, or by account name when they sign in with a password. */
+    public record AddMemberByLoginRequest(
+        @NotBlank(message = "Vui lòng nhập Gmail hoặc tên tài khoản.")
+        @jakarta.validation.constraints.Size(max = 254, message = "Gmail quá dài.")
+        String login,
+
+        @NotNull(message = "Vui lòng chọn vai trò.")
+        WorkspaceRole role
+    ) {}
+
+    /** Exactly one is set: the seated member, or the seat kept until the person first signs in. */
+    public record AddMemberResult(MemberResponse member, PendingMemberResponse pending) {}
+
+    /** {@code revoked}: an administrator withdrew this Gmail's sign-in, so the seat cannot be taken. */
+    public record PendingMemberResponse(
+        String id,
+        String fullName,
+        String email,
+        WorkspaceRole role,
+        boolean isLeader,
+        boolean revoked,
+        java.time.LocalDateTime createdAt
+    ) {
+        public static PendingMemberResponse from(com.stemotion.domain.workspace.entity.WorkspacePendingMember row, boolean revoked) {
+            return new PendingMemberResponse(row.getId(), row.getFullName(), row.getEmail(), row.getRole(),
+                row.isLeader(), revoked, row.getCreatedAt());
+        }
+    }
+
     public record UpdateMemberRequest(
         WorkspaceRole role,
         MemberStatus status,
@@ -82,7 +111,9 @@ public final class WorkspaceDtos {
         boolean isLeader,
         MemberStatus status,
         String username,
-        String googleEmail
+        String googleEmail,
+        /** An administrator locked the account: the person cannot sign in. */
+        boolean accountLocked
     ) {
         public static MemberResponse from(WorkspaceMember member) {
             User user = member.getUser();
@@ -95,21 +126,9 @@ public final class WorkspaceDtos {
                 member.isLeader(),
                 member.getStatus(),
                 user.getUsername(),
-                user.getGoogleIdentity() == null ? null : user.getGoogleIdentity().getEmail()
+                user.getGoogleIdentity() == null ? null : user.getGoogleIdentity().getEmail(),
+                user.getStatus() != User.UserStatus.ACTIVE
             );
-        }
-    }
-
-    public record CandidateUserResponse(
-        String id,
-        String fullName,
-        String email,
-        String username,
-        String googleEmail
-    ) {
-        public static CandidateUserResponse from(User user) {
-            return new CandidateUserResponse(user.getId(), user.getFullName(), user.getEmail(), user.getUsername(),
-                user.getGoogleIdentity() == null ? null : user.getGoogleIdentity().getEmail());
         }
     }
 }

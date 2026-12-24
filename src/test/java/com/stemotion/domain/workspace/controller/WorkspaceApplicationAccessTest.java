@@ -159,16 +159,4 @@ class WorkspaceApplicationAccessTest {
             .andExpect(status().isBadRequest());
         verifyNoInteractions(applications);
     }
-
-    @Test void onlyAnAdministratorCreatesTheWorkspace() throws Exception {
-        String body = "{\"name\":\"Tổ KHTN\",\"leaderUserId\":\"u-lan\",\"leaderRole\":\"WRITER\",\"members\":[]}";
-        mvc.perform(post("/api/v1/admin/workspace-applications/a1/workspace").with(user("u1").roles("USER"))
-                .contentType(MediaType.APPLICATION_JSON).content(body))
-            .andExpect(status().isForbidden());
-        verifyNoInteractions(applications);
-        mvc.perform(post("/api/v1/admin/workspace-applications/a1/workspace").with(user("admin-1").roles("ADMIN"))
-                .contentType(MediaType.APPLICATION_JSON).content(body))
-            .andExpect(status().isCreated());
-        verify(applications).createWorkspace(eq("a1"), any(), eq("admin-1"));
-    }
 }

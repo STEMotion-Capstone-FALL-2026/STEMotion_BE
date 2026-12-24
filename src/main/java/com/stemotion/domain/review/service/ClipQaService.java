@@ -259,13 +259,13 @@ public class ClipQaService {
         if (frames < MIN_SCENE_FRAMES) {
             findings.add(new QaFinding(
                 QaCheck.DURATION_BOUNDS, QaSeverity.FAIL, scene.getId(),
-                "Phân cảnh \"%s\" chỉ %d frame, quá ngắn để đọc kịp.".formatted(scene.getTitle(), frames),
-                "Đặt tối thiểu %d frame (%.1fs).".formatted(MIN_SCENE_FRAMES, MIN_SCENE_FRAMES / 30.0)
+                "Phân cảnh \"%s\" chỉ dài %.1f giây, quá ngắn để đọc kịp.".formatted(scene.getTitle(), frames / 30.0),
+                "Đặt tối thiểu %.1f giây.".formatted(MIN_SCENE_FRAMES / 30.0)
             ));
         } else if (frames > MAX_SCENE_FRAMES) {
             findings.add(new QaFinding(
                 QaCheck.DURATION_BOUNDS, QaSeverity.WARN, scene.getId(),
-                "Phân cảnh \"%s\" kéo dài %d frame.".formatted(scene.getTitle(), frames),
+                "Phân cảnh \"%s\" kéo dài %d giây.".formatted(scene.getTitle(), Math.round(frames / 30.0)),
                 "Chia nhỏ phân cảnh để giữ nhịp bài giảng."
             ));
         }
@@ -328,8 +328,8 @@ public class ClipQaService {
                 QaCheck.NARRATION_PACING, QaSeverity.FAIL, scene.getId(),
                 "Lời thoại phân cảnh \"%s\" cần ~%.1fs nhưng chỉ có %.1fs."
                     .formatted(scene.getTitle(), neededSeconds, seconds),
-                "Rút gọn lời thoại hoặc tăng thời lượng lên ít nhất %d frame."
-                    .formatted((int) Math.ceil(neededSeconds * 30))
+                "Rút gọn lời thoại hoặc tăng thời lượng lên ít nhất %d giây."
+                    .formatted((int) Math.ceil(neededSeconds))
             ));
         } else if (neededSeconds < seconds * 0.3) {
             findings.add(new QaFinding(

@@ -29,6 +29,7 @@ public class GoogleAuthService {
     private final GoogleTokenVerifier verifier;
     private final AuthService auth;
     private final PasswordEncoder encoder;
+    private final com.stemotion.domain.workspace.service.WorkspaceMembershipService membership;
     private final SecureRandom random = new SecureRandom();
     @Value("${app.auth-v2.google-enabled:false}") private boolean googleEnabled;
     @Value("${app.auth-v2.enabled:false}") private boolean authEnabled;
@@ -117,6 +118,8 @@ public class GoogleAuthService {
         }
         identity.setLastLoginAt(LocalDateTime.now()); identities.saveAndFlush(identity);
         user.setGoogleIdentity(identity);
+        // A Leader may have added this Gmail before its owner had an account: take the seat now.
+        membership.seatOnSignIn(user, email);
         c.setConsumedAt(LocalDateTime.now()); challenges.save(c);
         if (linkingUserId != null) { user.setAuthVersion(user.getAuthVersion() + 1); users.saveAndFlush(user); }
         log.info("auth_google action={} userId={} whitelistId={}", linkingUserId == null ? "LOGIN" : "LINK", user.getId(), w.getId());

@@ -171,7 +171,11 @@ public class WorkspaceAccess {
     }
 
     public boolean isLeader(String workspaceId, String userId) {
-        if (isAdmin(userId)) return true;
+        return isAdmin(userId) || leads(workspaceId, userId);
+    }
+
+    /** The workspace's own Leader, with no administrator bypass: members are the Leader's to manage. */
+    public boolean leads(String workspaceId, String userId) {
         return activeSeat(workspaceId, userId).map(Membership::leader).orElse(false);
     }
 
