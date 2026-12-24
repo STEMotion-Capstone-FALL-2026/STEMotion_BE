@@ -1,10 +1,10 @@
 flowchart LR
   user([Users in a browser])
-  subgraph Web[Web application - React, Vite, Remotion Player]
-    ui[Role studios, Media library, Admin portal]
+  subgraph Web[Web application - React, Vite]
+    ui[Role studios with the Remotion Player, Media library, Admin portal]
   end
   subgraph API[Core API - Spring Boot 3.2, Java 17]
-    api[REST controllers, services, WorkspaceAccess<br/>curriculum catalogue, Excel workbook]
+    api[REST controllers, services, WorkspaceAccess, curriculum catalogue, Excel workbook]
   end
   subgraph RW[Render worker - Node.js, Remotion renderer]
     rw[Render queue, TTS adapters, file store]

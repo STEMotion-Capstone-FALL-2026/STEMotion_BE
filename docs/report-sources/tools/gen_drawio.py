@@ -175,7 +175,7 @@ def flow(doc, lay, ox=0, oy=0, style_of=None, lane_style=None, full_lanes=False,
     return ids
 
 
-def manual(doc, db, pos, style_of, containers=(), tune=None, edge_font=13, wrap_at=0):
+def manual(doc, db, pos, style_of, containers=(), tune=None, edge_font=13, wrap_at=0, font=14):
     """Draw a mermaid flowchart model at hand-picked positions.
     pos: vertex -> (x, y, w, h) absolute; containers: (title, x, y, w, h, style, [vertices]);
     tune: (start, end) -> extra edge style (exit/entry points, waypoints as 'pts')."""
@@ -189,7 +189,7 @@ def manual(doc, db, pos, style_of, containers=(), tune=None, edge_font=13, wrap_
         x, y, w, h = pos[vid]
         st = style_of(vid, v)
         if 'fontSize' not in st:
-            st += FONT
+            st += FONT.replace('14', str(font))
         if vid in parent:
             c, cx, cy = parent[vid]
             ids[vid] = doc.v(lab(v['text']), st, x - cx, y - cy, w, h, parent=c)
@@ -415,7 +415,7 @@ def comp_style(vid, v):
         return 'rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#f2f2f2;strokeColor=#555555;'
     if t == 'stadium':
         return 'rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#e8f1fb;strokeColor=#1f4e79;'
-    return 'shape=component;align=left;spacingLeft=36;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4e79;'
+    return 'rounded=0;spacing=6;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4e79;'
 
 
 def dep_style(vid, v):
@@ -446,26 +446,28 @@ def ex(a, b):
 def screenflow():
     lay = layout('r3-screenflow', read('r3-screenflow.mmd'))
     d = Doc('Screen flow')
-    R, H = 76, 52
-    pos = {'UI01': (0, 5 * R, 150, 62), 'UI02': (290, 3 * R, 200, H), 'UI03': (580, 4 * R - 10, 200, H), 'UI04': (880, 5 * R, 210, 62),
-           'UI13': (290, 7 * R, 200, H), 'UI22': (290, 10 * R, 200, H), 'UI14': (580, 6 * R + 20, 200, H), 'UI16': (580, 7 * R + 20, 200, H), 'UI23': (580, 8 * R + 20, 200, H)}
+    R, H = 84, 62
+    row = lambda i, f=0.5: i * R + H * f
+    c2, c3, c5 = (240, 230), (520, 240), (1390, 200)
+    pos = {'UI01': (0, 5 * R, 160, 70), 'UI02': (c2[0], 3 * R, c2[1], H), 'UI03': (c3[0], 4 * R, c3[1], H), 'UI04': (850, 5 * R, 190, 70),
+           'UI13': (c2[0], 7 * R, c2[1], H), 'UI22': (c2[0], 10 * R, c2[1], H), 'UI14': (c3[0], 6 * R + 14, c3[1], H), 'UI16': (c3[0], 7 * R + 14, c3[1], H), 'UI23': (c3[0], 8 * R + 14, c3[1], H)}
     main = ['UI06', 'UI05', 'UI18', 'UI19', 'UI20', 'UI15', 'UI17', 'UI21', 'UI08', 'UI10', 'UI12']
     for i, v in enumerate(main):
-        pos[v] = (1200, i * R, 230, H)
+        pos[v] = (1090, i * R, 240, H)
     for v, i in {'UI24': 0, 'UI07': 4, 'UI09': 8, 'UI11': 9}.items():
-        pos[v] = (1530, i * R, 200, H)
-    tune = {('UI01', 'UI02'): {'style': ex((0.5, 0), (0, 0.5)), 'pts': [(75, 3 * R + 26)]},
-            ('UI01', 'UI03'): {'style': ex((1, 0.2), (0, 0.5)), 'pts': [(230, 5 * R + 12), (230, 4 * R + 16)]},
+        pos[v] = (c5[0], i * R, c5[1], H)
+    tune = {('UI01', 'UI02'): {'style': ex((0.5, 0), (0, 0.5)), 'pts': [(80, row(3))]},
+            ('UI01', 'UI03'): {'style': ex((1, 0.2), (0, 0.5)), 'pts': [(200, 5 * R + 14), (200, row(4))]},
             ('UI02', 'UI03'): {'style': ex((1, 0.5), (0.5, 0))},
             ('UI03', 'UI04'): {'style': ex((1, 0.5), (0.5, 0))},
             ('UI01', 'UI04'): {'style': ex((1, 0.6), (0, 0.6))},
-            ('UI01', 'UI13'): {'style': ex((0.7, 1), (0, 0.5)), 'pts': [(105, 7 * R + 26)]},
-            ('UI01', 'UI22'): {'style': ex((0.3, 1), (0, 0.5)), 'pts': [(45, 10 * R + 26)]},
+            ('UI01', 'UI13'): {'style': ex((0.7, 1), (0, 0.5)), 'pts': [(112, row(7))]},
+            ('UI01', 'UI22'): {'style': ex((0.3, 1), (0, 0.5)), 'pts': [(48, row(10))]},
             ('UI22', 'UI23'): {'style': ex((1, 0.5), (0.5, 1))},
             ('UI05', 'UI06'): {'style': ex((0.5, 0), (0.5, 1))},
             ('UI06', 'UI24'): {'style': ex((1, 0.3), (0, 0.3))},
-            ('UI06', 'UI07'): {'style': ex((1, 0.75), (0, 0.3)), 'pts': [(1480, 39), (1480, 4 * R + 16)]},
-            ('UI08', 'UI07'): {'style': ex((1, 0.25), (0, 0.7)), 'pts': [(1480, 8 * R + 13), (1480, 4 * R + 36)]},
+            ('UI06', 'UI07'): {'style': ex((1, 0.75), (0, 0.3)), 'pts': [(1360, row(0, .75)), (1360, row(4, .3))]},
+            ('UI08', 'UI07'): {'style': ex((1, 0.25), (0, 0.7)), 'pts': [(1360, row(8, .25)), (1360, row(4, .7))]},
             ('UI08', 'UI09'): {'style': ex((1, 0.7), (0, 0.7))},
             ('UI10', 'UI11'): {'style': ex((1, 0.5), (0, 0.5))},
             ('UI11', 'UI12'): {'style': ex((0.5, 1), (1, 0.5))}}
@@ -473,7 +475,7 @@ def screenflow():
         tune[('UI04', v)] = {'style': ex((1, 0.5), (0, 0.5))}
     for v in ('UI14', 'UI16', 'UI23'):
         tune[('UI13', v)] = {'style': ex((1, 0.5), (0, 0.5))}
-    manual(d, lay['db'], pos, screen_style, (), tune, wrap_at=22)
+    manual(d, lay['db'], pos, screen_style, (), tune, edge_font=16, wrap_at=18, font=17)
     d.save('05 Screen flow diagram.drawio')
 
 
@@ -498,28 +500,29 @@ def algo():
 def component():
     lay = layout('r4-component', read('r4-component.mmd'))
     d = Doc('Component diagram')
-    cst = 'swimlane;startSize=30;html=1;whiteSpace=wrap;rounded=0;fillColor=#eef3f9;swimlaneFillColor=#fbfcfe;strokeColor=#6c8ebf;fontStyle=1;' + FONT
-    pos = {'user': (258, 40, 200, 56), 'ui': (120, 300, 280, 280), 'api': (700, 300, 300, 280), 'rw': (1400, 300, 300, 280), 'ai': (1400, 760, 300, 90),
-           'st': (1880, 380, 210, 110), 'tts': (1890, 250, 190, 50), 'llm': (1890, 780, 190, 50), 'db': (680, 760, 180, 90), 'yt': (850, 780, 200, 50), 'gid': (430, 780, 200, 50)}
+    cst = 'swimlane;startSize=50;html=1;whiteSpace=wrap;rounded=0;fillColor=#eef3f9;swimlaneFillColor=#fbfcfe;strokeColor=#6c8ebf;fontStyle=1;' + FONT.replace('14', '17')
+    pos = {'user': (55, 30, 200, 56), 'ui': (20, 290, 240, 210), 'api': (490, 290, 260, 340), 'rw': (1010, 290, 260, 340), 'ai': (1010, 800, 260, 90),
+           'st': (1370, 412, 190, 130), 'tts': (1370, 314, 190, 54), 'llm': (1370, 818, 190, 54), 'db': (440, 762, 160, 90), 'yt': (630, 780, 170, 54), 'gid': (240, 780, 170, 54)}
     titles = {sg['id']: sg['title'] for sg in lay['db']['subgraphs']}
     conts = []
     for sid, v in [('Web', 'ui'), ('API', 'api'), ('RW', 'rw'), ('AIS', 'ai')]:
         x, y, w, h = pos[v]
-        conts.append((wrapt(titles[sid], 28), x - 20, y - 60, w + 40, h + 80, cst.replace('startSize=30', 'startSize=44') + 'align=left;spacingLeft=10;', [v]))
-    tune = {('user', 'ui'): {'style': ex((0.5, 1), (0.85, 0))},
-            ('ui', 'api'): {'style': ex((1, 0.5), (0, 0.5))},
-            ('api', 'rw'): [{'style': ex((1, y), (0, y))} for y in (0.1, 0.56, 0.8)],
-            ('rw', 'api'): {'style': ex((0, 0.33), (1, 0.33))},
-            ('ui', 'rw'): {'style': ex((0.95, 0), (0.92, 0)), 'pts': [(386, 180), (1676, 180)]},
-            ('api', 'db'): {'style': ex((0.23, 1), (0.5, 0))},
-            ('api', 'yt'): {'style': ex((0.9, 1), (0.6, 0))},
-            ('api', 'gid'): {'style': ex((0, 0.9), (0.5, 0)), 'pts': [(530, 552)]},
-            ('api', 'ai'): {'style': ex((1, 0.96), (0, 0.5)), 'pts': [(1160, 569), (1160, 805)]},
-            ('rw', 'ai'): {'style': ex((0.92, 1), (0.92, 0))},
-            ('rw', 'st'): {'style': ex((1, 0.48), (0, 0.5))},
-            ('rw', 'tts'): {'style': ex((1, 0.1), (0, 0.5)), 'pts': [(1800, 328), (1800, 275)]},
+        lay['db']['vertices'][v]['text'] = '«component»<br/>' + lay['db']['vertices'][v]['text']
+        conts.append((wrapt(titles[sid], 18 if sid == 'Web' else 28), x - 20, y - 60, w + 40, h + 80, cst + 'align=left;spacingLeft=8;', [v]))
+    tune = {('user', 'ui'): {'style': ex((0.7, 1), (0.729, 0))},
+            ('ui', 'api'): {'style': ex((1, 0.5), (0, 0.309))},
+            ('api', 'rw'): [{'style': ex((1, y), (0, y))} for y in (0.1, 0.64, 0.9)],
+            ('rw', 'api'): {'style': ex((0, 0.37), (1, 0.37))},
+            ('ui', 'rw'): {'style': ex((0.9, 0), (0.92, 0)), 'pts': [(236, 160), (1249, 160)]},
+            ('api', 'db'): {'style': ex((0.115, 1), (0.5, 0))},
+            ('api', 'yt'): {'style': ex((0.865, 1), (0.5, 0))},
+            ('api', 'gid'): {'style': ex((0, 0.94), (0.5, 0)), 'pts': [(325, 609.6)]},
+            ('api', 'ai'): {'style': ex((1, 0.985), (0, 0.5)), 'pts': [(900, 625), (900, 845)]},
+            ('rw', 'ai'): {'style': ex((0.92, 1), (0.92, 0)), 'offset': (0, -20)},
+            ('rw', 'st'): {'style': ex((1, 0.55), (0, 0.5))},
+            ('rw', 'tts'): {'style': ex((1, 0.15), (0, 0.5))},
             ('ai', 'llm'): {'style': ex((1, 0.5), (0, 0.5))}}
-    manual(d, lay['db'], pos, comp_style, conts, tune, wrap_at=26)
+    manual(d, lay['db'], pos, comp_style, conts, tune, edge_font=16, wrap_at=22, font=17)
     d.save('06 Component diagram.drawio')
 
 
@@ -527,10 +530,10 @@ def deployment():
     lay = layout('r4-deployment', read('r4-deployment.mmd'))
     d = Doc('Deployment diagram')
     nst = ('shape=cube;size=12;flipH=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;'
-           'html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;' + FONT)
+           'html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;' + FONT.replace('14', '17'))
     pos = {'br': (675, 0, 170, 56),
            'fe': (60, 190, 300, 66), 'be': (520, 190, 320, 66), 'pg': (550, 420, 180, 80),
-           'tsf': (1080, 180, 260, 66), 'rc': (960, 340, 240, 56), 'ac': (1290, 340, 230, 56), 'mc': (950, 460, 260, 90),
+           'tsf': (1080, 180, 260, 66), 'rc': (950, 325, 260, 76), 'ac': (1290, 325, 230, 76), 'mc': (950, 465, 260, 90),
            'ext': (1060, 670, 400, 70)}
     titles = {sg['id']: sg['title'] for sg in lay['db']['subgraphs']}
     conts = [('«node» ' + titles['V'], 30, 130, 360, 150, nst, ['fe']),
@@ -538,8 +541,8 @@ def deployment():
              ('«node» ' + titles['SB'], 490, 360, 300, 170, nst, ['pg']),
              ('«node» ' + titles['L'], 930, 120, 620, 460, nst, ['tsf', 'rc', 'ac', 'mc'])]
     tune = {('br', 'fe'): {'style': ex((0, 0.5), (0.5, 0))},
-            ('br', 'tsf'): {'style': ex((1, 0.5), (0.9, 0)), 'pts': [(1314, 28)]},
-            ('br', 'be'): {'style': ex((0.5, 1), (0.75, 0))},
+            ('br', 'tsf'): {'style': ex((1, 0.5), (1, 0.5)), 'pts': [(1450, 28), (1450, 213)]},
+            ('br', 'be'): {'style': ex((0.7824, 1), (0.9, 0))},
             ('be', 'pg'): {'style': ex((0.72, 1), (1, 0.5)), 'pts': [(750.4, 460)], 'offset': (0, -44)},
             ('be', 'tsf'): {'style': ex((1, 0.3), (0, 0.5))},
             ('tsf', 'rc'): {'style': ex((0.3, 1), (0.5, 0))},
@@ -549,8 +552,14 @@ def deployment():
             ('rc', 'ac'): {'style': ex((1, 0.5), (0, 0.5))},
             ('be', 'ext'): {'style': ex((0.95, 1), (0, 0.5)), 'pts': [(824, 705)]},
             ('ac', 'ext'): {'style': ex((0.5, 1), (0.8625, 0))},
-            ('rc', 'ext'): {'style': ex((1, 0.85), (0.45, 0)), 'pts': [(1240, 387.6)]}}
-    manual(d, lay['db'], pos, dep_style, conts, tune, wrap_at=24)
+            ('rc', 'ext'): {'style': ex((1, 0.85), (0.45, 0)), 'pts': [(1240, 389.6)]}}
+    k = 1.2  # room for the larger letters
+    pos = {v: (x, y * k, w, h * k) for v, (x, y, w, h) in pos.items()}
+    conts = [(t, x, y * k, w, h * k, st, m) for t, x, y, w, h, st, m in conts]
+    for t in tune.values():
+        if 'pts' in t:
+            t['pts'] = [(x, y * k) for x, y in t['pts']]
+    manual(d, lay['db'], pos, dep_style, conts, tune, edge_font=16, wrap_at=20, font=17)
     d.save('07 Deployment diagram.drawio')
 
 
