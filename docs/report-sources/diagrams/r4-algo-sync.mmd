@@ -10,6 +10,9 @@ flowchart TB
   g -- no --> x([Stop: error, TTS did not produce audio])
   e -- yes --> h
   g -- yes --> h[speech = measured audio length in seconds]
-  h --> i[target = max of 2.5 and speech + 0.6]
-  i --> j[durationInFrames = round of target times fps]
+  h --> i[needed = max of 2.5 s and speech + 0.6 s, in frames, rounded up]
+  i --> k{Before a render?}
+  k -- yes --> m[needed = the longer of needed and the current length]
+  k -- no --> j[durationInFrames = needed]
+  m --> j
   j --> b

@@ -72,6 +72,7 @@ UC-74 đã gộp vào UC-73 và số này không dùng lại. Use case mới: UC
 7. Nhật ký AI chỉ có `SUCCEEDED` và `FAILED`; không có `REFUSED`.
 8. Gửi kịch bản không đạt kiểm tra STEM trả mã `STEM_VALIDATION_FAILED`.
 9. Tiến trình bài học STEM dẫn sai mục của hai công văn. Đúng là Công văn 3089/BGDĐT-GDTrH mục III.1.b (8 bước trong 5 hoạt động) và Công văn 909/BGDĐT-GDTH mục II.2.a.
+10. Khớp thời lượng theo giọng đọc: số khung hình làm tròn lên. `/sync-durations` đặt cảnh đúng bằng độ dài cần có; lúc kết xuất thì giữ độ dài Producer đã đặt và chỉ kéo dài cảnh nào giọng đọc không vừa (`narrationFrames`, `fitSceneToNarration`).
 
 ## 6. Bộ sơ đồ cũ
 
