@@ -1,31 +1,28 @@
 flowchart TB
   subgraph W[Writer]
-
-    w0([Start]) --> w1[Create a clip project: pick one curriculum outcome;<br/>subject, grade and STEM policy follow from it BR-39]
-    w1 --> w2[Write scenes and the STEM brief with autosave,<br/>or import both from an Excel workbook BR-41]
-    w3[Request AI assistance, optional]
+    w0([Start]) --> w1[Create a clip project: pick one curriculum outcome; subject, grade and STEM policy follow BR-39]
+    w1 --> w2[Write the scenes and the STEM brief, or import both from an Excel file BR-41]
+    w3[Ask the AI for help, optional]
     w4[Accept or ignore each suggestion]
     w5[Submit the script]
     w6[Read the reason and the scene notes, revise the new draft]
-    w7[Narrow the topic or pick an outcome of the grade that teaches it]
+    w7[Narrow the topic, or pick an outcome of the grade that teaches it]
   end
   subgraph S[STEMotion]
-
-    s1{Save based on the current<br/>revision? BR-10}
-    s1 -->|no| sx[409 STALE_REVISION, reload]
-    sg{Topic learnable with the knowledge<br/>of this grade or below? BR-33}
-    sg -->|no| sgx[No draft: name the missing concept<br/>and the grade that teaches it]
-    s2[Return suggestions grounded in the brief, advisory BR-12, BR-ST11]
-    s3{At least one scene and, in STRICT mode,<br/>STEM checks pass? BR-08, BR-ST01..ST07, BR-ST09}
-    s3 -->|no| s4[Return findings, nothing submitted]
-    s3 -->|yes| s5[Freeze the version, status IN_REVIEW BR-06;<br/>notify the Reviewers BR-34]
-    s7[Status CHANGE_REQUESTED, new draft version;<br/>notify the Writer with the reason BR-34]
-    s8([Status APPROVED, composition revision 1;<br/>notify the Writer and the Producers BR-34])
+    s1{Save based on the current revision? BR-10}
+    s1 -->|no| sx[409 STALE_REVISION: reload the draft]
+    sg{Topic learnable with the knowledge of this grade or below? BR-33}
+    sg -->|no| sgx[No draft: name the missing concept and the grade that teaches it]
+    s2[Suggestions that quote the brief, for advice only BR-12, BR-ST11]
+    s3{At least one scene and, in STRICT mode, STEM checks pass? BR-08, BR-ST01 to ST07, BR-ST09}
+    s3 -->|no| s4[Return the findings, nothing submitted]
+    s3 -->|yes| s5[Freeze the version, status IN_REVIEW BR-06; notify the Reviewers BR-34]
+    s7[Status CHANGE_REQUESTED, new draft version; notify the Writer BR-34]
+    s8([Status APPROVED, composition revision 1; notify the Writer and the Producers BR-34])
   end
   subgraph R[Reviewer]
-
-    r1[Read the changed scenes, comment with a file if needed BR-42,<br/>score the STEM rubric]
-    r2{Script acceptable and reviewer is not<br/>the author? BR-30, BR-ST08, BR-ST10}
+    r1[Read the changed scenes, comment with a file if needed BR-42, score the STEM rubric]
+    r2{Script acceptable, and the Reviewer is not its author? BR-30, BR-ST08, BR-ST10}
     r3[Request changes with a reason BR-07]
     r4[Approve the script]
   end

@@ -1,14 +1,12 @@
-"""Build one editable draw.io file per diagram type for the whole STEMotion project.
-Usage: gen_drawio.py out_dir cache_dir
-Layouts come from mermaid (tools/mmd_layout.py) for the graph diagrams; the sequence diagram is laid out here;
-the use case diagram and the conceptual ERD start from the team's draw.io files in STEMotion_BE/docs/diagrams/source."""
+"""Build the editable draw.io files of the diagrams that have a Mermaid source.
+Usage: gen_drawio.py out_dir cache_dir [activity state screen component deployment erd class sequence algo]
+Files 01, 02 and 08 have their own generators: diagrams/context_svg.py, tools/use_cases.py and tools/conceptual_erd.py.
+Graph layouts come from mermaid (tools/mmd_layout.py) or are set by hand here; the sequence diagrams are laid out here."""
 import html, json, math, os, re, subprocess, sys, xml.etree.ElementTree as ET
 from xml.sax.saxutils import quoteattr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SEP = os.path.dirname(HERE)
-DG = os.path.join(SEP, 'diagrams')
-BE_SRC = os.path.join(os.path.dirname(SEP), 'STEMotion_BE', 'docs', 'diagrams', 'source')
+DG = os.path.join(os.path.dirname(HERE), 'diagrams')
 OUT, CACHE = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(CACHE, exist_ok=True)
@@ -202,6 +200,8 @@ def manual(doc, db, pos, style_of, containers=(), tune=None, edge_font=13, wrap_
         if e.get('stroke') == 'dotted':
             st += 'dashed=1;'
         t = (tune or {}).get((e['start'], e['end']), {})
+        if isinstance(t, list):
+            t = t.pop(0)
         st += t.get('style', '')
         text = t.get('label', lab(e.get('text', '')))
         if wrap_at:
@@ -214,258 +214,104 @@ def read(name):
     return open(os.path.join(DG, name), encoding='utf-8').read()
 
 
-# ------------------------------------------------------------------ 01 context
-def context():
-    src = read('context_svg.py')
-    ns = {'math': math}
-    exec(src[:src.index('pos = {')], ns)
-    people, systems, flows = ns['people'], ns['systems'], ns['flows']
-    CX, CY, BW, BH, EW, EH = ns['CX'], ns['CY'], ns['BW'], ns['BH'], 260, 82
-    d = Doc('Context diagram')
-    sid = d.v('<b><font style="font-size:28px">STEMotion</font></b><br><font color="#cfd8e3">STEM clip production platform</font>',
-              'rounded=1;arcSize=15;whiteSpace=wrap;html=1;fillColor=#14233a;strokeColor=#14233a;fontColor=#ffffff;' + FONT,
-              CX - BW / 2, CY - BH / 2, BW, BH)
-    cell = {}
-    for nm, (x, y) in people.items():
-        t = nm.split('\n')
-        v = f'<b><font style="font-size:20px">{t[0]}</font></b>' + (f'<br>{t[1]}' if len(t) > 1 else '')
-        cell[nm] = d.v(v, 'rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e8f1fb;strokeColor=#1f4e79;strokeWidth=2;' + FONT,
-                       x - EW / 2, y - EH / 2, EW, EH)
-    for nm, (x, y) in systems.items():
-        t = nm.split('\n')
-        v = (f'<font style="font-size:11px" color="#555555">«external system»</font><br><b><font style="font-size:19px">{t[0]}</font></b>'
-             + (f'<br>{t[1]}' if len(t) > 1 else ''))
-        cell[nm] = d.v(v, 'rounded=0;whiteSpace=wrap;html=1;fillColor=#f2f2f2;strokeColor=#555555;strokeWidth=2;dashed=1;' + FONT,
-                       x - EW / 2, y - EH / 2, EW, EH)
-    pos = {**people, **systems}
-
-    def rel(px, py, x0, y0, w, h):  # absolute point -> relative constraint on a box
-        return min(1, max(0, (px - (x0 - w / 2)) / w)), min(1, max(0, (py - (y0 - h / 2)) / h))
-
-    for nm, inn, outt in flows:
-        ex, ey = pos[nm]
-        ang = math.atan2(CY - ey, CX - ex)
-        nx, ny = -math.sin(ang), math.cos(ang)
-        for k, (txt, col) in enumerate([(inn, '#1f4e79'), (outt, '#7a3b00')]):
-            off = 13 if k == 0 else -13
-            ax, ay = ns['edge_point'](ex, ey, EW, EH, CX, CY)
-            bx, by = ns['edge_point'](CX, CY, BW, BH, ex, ey)
-            ax, ay, bx, by = ax + nx * off, ay + ny * off, bx + nx * off, by + ny * off
-            ea, eb = rel(ax, ay, ex, ey, EW, EH), rel(bx, by, CX, CY, BW, BH)
-            if k == 0:
-                s, t, sx, tx, p0, p1 = cell[nm], sid, ea, eb, (ax, ay), (bx, by)
-            else:
-                s, t, sx, tx, p0, p1 = sid, cell[nm], eb, ea, (bx, by), (ax, ay)
-            mx, my = (ax + bx) / 2, (ay + by) / 2
-            side = 1 if k == 0 else -1
-            if nm == 'Admin':
-                my -= 95
-            if abs(math.cos(ang)) < 0.35:
-                lx, ly, wr = mx + side * 150, my, 30
-            else:
-                lx, ly, wr = mx + nx * 30 * side, my + ny * 30 * side, 34
-            st = (f'endArrow=block;endFill=1;html=1;strokeWidth=2;strokeColor={col};fontColor={col};labelBackgroundColor=#ffffff;'
-                  f'exitX={sx[0]:.3f};exitY={sx[1]:.3f};exitDx=0;exitDy=0;exitPerimeter=0;'
-                  f'entryX={tx[0]:.3f};entryY={tx[1]:.3f};entryDx=0;entryDy=0;entryPerimeter=0;' + FONT + 'fontSize=15;')
-            d.e(ns['wrap'](txt, wr).replace('\n', '<br>'), st, s, t, offset=(lx - (p0[0] + p1[0]) / 2, ly - (p0[1] + p1[1]) / 2))
-    d.v('Blue arrows: data into STEMotion. Brown arrows: data out of STEMotion. Rounded boxes: user roles. Dashed boxes: external systems.',
-        'text;html=1;align=left;verticalAlign=middle;fontColor=#555555;' + FONT + 'fontSize=13;', 24, ns['H'] - 40, 900, 30)
-    d.save('01 Context diagram.drawio')
+# ------------------------------------------------------------------ 03 activity: swimlanes on a grid, placed by hand
+# page: source, title, columns per lane, {node: (column, row)}, {edge: route}. A route is "out in" (sides T, B, L, R), then for a
+# loop the gutter to use: x3 = the border left of column 3, y5 = the space above row 5. Neighbours in a row or a column need no route.
+ACT = [
+ ('r3-act-overall.mmd', 'Overall business flow', [1, 1, 1, 1, 1, 1],
+  {'a1': (0, 0), 'a2': (0, 1), 'l1': (1, 1), 'w1': (2, 1), 'w2': (2, 2), 's1': (5, 2), 'r1': (3, 3), 'p1': (4, 4), 'p2': (4, 5), 's2': (5, 5), 'r2': (3, 6),
+   'p3': (4, 7), 's3': (5, 7), 's4': (5, 8)},
+  {'s1 r1': 'B T y3', 'r1 w1': 'L L x2', 'r1 p1': 'R T', 's2 r2': 'B R', 'r2 p1': 'T L', 'r2 p3': 'B L', 's3 p3': 'T T y7'}),
+ ('r3-act-wf01.mmd', 'WF-01 Set up a workspace team', [1, 1, 2, 1, 1],
+  {'g0': (0, 0), 'g1': (0, 1), 's1': (2, 1), 'sx': (3, 1), 's2': (2, 2), 'a1': (1, 3), 'a2': (1, 4), 'sr': (1, 5), 's3': (2, 3), 'sy': (3, 3), 's4': (2, 4),
+   's5': (2, 5), 's7': (3, 5), 's6': (2, 6), 'm1': (4, 6), 'm2': (4, 7), 'l1': (5, 6), 'l2': (5, 8), 's8': (3, 8), 'sz': (2, 8), 's9': (3, 9)},
+  {'s2 a1': 'L T', 's7 m1': 'R T', 'm2 l1': 'R B', 'm2 l2': 'R T', 'l1 s5': 'T T y5'}),
+ ('r3-act-wf02.mmd', 'WF-02 Write and approve a STEM script', [2, 2, 2],
+  {'w0': (0, 0), 'w1': (0, 1), 'w7': (1, 1), 'w2': (0, 2), 's1': (2, 2), 'sx': (3, 2), 'w3': (0, 3), 'sg': (2, 3), 'sgx': (3, 3), 's2': (2, 4), 'w4': (0, 4),
+   'w5': (0, 5), 's3': (2, 5), 's4': (3, 5), 's5': (2, 6), 'r1': (4, 6), 'r2': (4, 7), 'r4': (5, 7), 'r3': (4, 8), 's7': (2, 8), 'w6': (0, 8), 's8': (3, 9)},
+  {'sx w2': 'T T y2', 's1 w3': 'B T y3', 'sgx w7': 'R R x4', 's4 w2': 'T L y5 x0', 'r4 s8': 'B R', 'w6 w5': 'T B'}),
+ ('r3-act-wf03.mmd', 'WF-03 Produce and render a clip', [2, 2, 1],
+  {'p0': (0, 0), 'p1': (0, 1), 'p2': (0, 2), 's1': (2, 2), 'x1': (3, 2), 'p3': (0, 3), 's2': (2, 3), 'x2': (3, 3), 'p4': (0, 4), 'p5': (1, 4), 's3': (2, 4), 'x3': (3, 4),
+   's4': (2, 5), 'rw1': (4, 5), 's6': (2, 6), 'x6': (3, 6), 's7': (2, 7), 's9': (3, 7), 'p6': (0, 8), 's5': (2, 8), 'x5': (2, 9)},
+  {'s1 p3': 'B T y3', 's2 p4': 'B T y4', 'rw1 s6': 'B T y6', 'p4 p6': 'B T', 's5 s9': 'R B'}),
+ ('r3-act-wf04.mmd', 'WF-04 Review and publish a clip', [1, 2, 1, 1, 1],
+  {'r0': (0, 0), 'r1': (0, 1), 'r2': (0, 2), 'r3': (0, 3), 's0': (1, 3), 'sz': (2, 3), 'sd': (1, 4), 's3': (2, 4), 's1': (1, 5), 'sx': (2, 5), 's2': (1, 6), 'p1': (3, 6),
+   's4': (1, 7), 'sy': (2, 7), 's5': (1, 8), 's6': (2, 8), 'u1': (4, 8), 'r6': (5, 8), 's7': (2, 9)},
+  {'p1 s4': 'B T y7', 'r6 s7': 'B R'}),
+]
 
 
-# ------------------------------------------------------------------ 02 use case: team file + the 6 use cases it did not draw
-def usecase():
-    src = os.path.join(BE_SRC, 'STEMotion_UseCase.drawio')
-    tree = ET.parse(src)
-    root = tree.getroot()
-    rootcell = root.find('.//root')
-    P = '46pydyJpIM_JBGM6iVEp-'
-    sysb = next(o for o in root.iter() if o.tag in ('object', 'UserObject') and o.get('id') == P + '2').find('mxCell/mxGeometry')
-    SX, SY = float(sysb.get('x')), float(sysb.get('y'))
-    sysb.set('height', str(float(sysb.get('height')) + 240))
-    actor = {'Writer': P + '98', 'Producer': P + '107', 'Authorized User': P + '133'}
-    ell = 'ellipse;html=1;fillColor=#F8FAFC;strokeColor=#0F172A;whiteSpace=wrap;fontColor=#000000;fontSize=14;'
-    assoc = 'endArrow=none;html=1;rounded=0;defaultLabelBackgroundColor=page;'
-    n = [0]
-
-    def add(tag_xml):
-        rootcell.append(ET.fromstring(tag_xml))
-
-    def nid():
-        n[0] += 1
-        return f'uc-add-{n[0]}'
-
-    def uc(text, x, y, w=220, h=70):
-        i = nid()
-        add(f'<mxCell id="{i}" value={quoteattr(f"<font style=\"font-size: 18px;\">{text}</font>")} style={quoteattr(ell)} vertex="1" '
-            f'parent="{P}2"><mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>')
-        return i, (SX + x + w / 2, SY + y + h / 2, SY + y, SY + y + h)
-
-    def edge(s, t, pts=(), style=assoc, value=''):
-        g = ''.join(f'<mxPoint x="{x}" y="{y}"/>' for x, y in pts)
-        add(f'<mxCell id="{nid()}" value={quoteattr(value)} style={quoteattr(style)} edge="1" parent="{P}1" source="{s}" target="{t}">'
-            f'<mxGeometry relative="1" as="geometry">' + (f'<Array as="points">{g}</Array>' if g else '') + '</mxGeometry></mxCell>')
-
-    # UC-39 next to the Producer's scene editing (UC-15 "Edit Scene Properties & Theme", id -22)
-    u39, _ = uc('Preview Scene &amp; Video', 440, 1290, 190, 60)
-    edge(actor['Producer'], u39)
-    edge(u39, P + '22', style='endArrow=open;endSize=12;dashed=1;html=1;rounded=0;defaultLabelBackgroundColor=page;',
-         value='<font style="font-size: 18px;">&lt;&lt;extend&gt;&gt;</font>')
-    # collaboration use cases UC-29 to UC-33: one row at the bottom of the system boundary,
-    # with second Writer and Producer symbols (UML allows an actor to be shown twice) and a Leader actor under the boundary
-    def actor_fig(name, x, y):
-        a = nid()
-        add(f'<mxCell id="{a}" value="" style="shape=umlActor;html=1;fillColor=#F1F1F1;strokeColor=#181818;fontColor=#000000;fontSize=14;" '
-            f'vertex="1" parent="{P}1"><mxGeometry x="{x}" y="{y}" width="92.5" height="130" as="geometry"/></mxCell>')
-        add(f'<mxCell id="{nid()}" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;{name}&lt;/font&gt;" style="text;html=1;align=center;'
-            f'verticalAlign=top;fontColor=#000000;fontSize=14;" vertex="1" parent="{P}1"><mxGeometry x="{x - 20}" y="{y + 130}" '
-            f'width="132.5" height="30" as="geometry"/></mxCell>')
-        return a
-    # the team file routes the Admin and Reviewer generalisations under the boundary; move them below the new row
-    for gid, ys in ((P + '145', 3330), (P + '146', 3370)):
-        e = next(c for c in root.iter('mxCell') if c.get('id') == gid)
-        for pt in e.find('mxGeometry/Array'):
-            if float(pt.get('y')) > 2800:
-                pt.set('y', str(ys))
-    wr = actor_fig('Writer', 150, SY + 2570)
-    pr = actor_fig('Producer', 150, SY + 2770)
-    le = actor_fig('Leader', 1454, SY + 2820)
-    u = {}
-    for j, text in enumerate(['Propose a Project', 'Acquire / Renew / Release Edit Lease', 'Request to Join a Project',
-                              'View Project Contributions', 'Use the Leader Dashboard']):
-        u[text] = uc(text, 100 + j * 300, 2620, 240, 70)
-    cx = {k: v[1][0] for k, v in u.items()}
-    L = 'Acquire / Renew / Release Edit Lease'
-    edge(wr, u['Propose a Project'][0])
-    edge(wr, u[L][0], pts=[(cx[L], SY + 2595)])
-    edge(pr, u[L][0], pts=[(cx[L], SY + 2835)])
-    for t in ('Request to Join a Project', 'View Project Contributions'):
-        edge(actor['Authorized User'], u[t][0], pts=[(540, SY + 2560), (cx[t], SY + 2560)])
-    for t in ('Propose a Project', L, 'Request to Join a Project', 'Use the Leader Dashboard'):
-        edge(le, u[t][0])
-    xml = ET.tostring(root, encoding='unicode')
-    open(os.path.join(OUT, '02 Use case diagram.drawio'), 'w', encoding='utf-8').write(xml)
-    print('wrote 02 Use case diagram.drawio (team file + UC-29 to UC-33, UC-39, Leader)')
-
-
-# ------------------------------------------------------------------ 03 activity
-ACT = [('r3-act-overall.mmd', 'Overall business flow'), ('r3-act-wf01.mmd', 'WF-01 Set up a workspace team'),
-       ('r3-act-wf02.mmd', 'WF-02 Write and approve a STEM script'), ('r3-act-wf03.mmd', 'WF-03 Produce and render a clip'),
-       ('r3-act-wf04.mmd', 'WF-04 Review and publish a clip')]
-
-
-def activity_page(mmd, name):
-    lay = layout(os.path.splitext(mmd)[0], read(mmd))
-    d = Doc(name)
-    db = lay['db']
+def activity_page(mmd, name, widths, place, routes):
+    db = layout(os.path.splitext(mmd)[0], read(mmd))['db']
     V, E, SG = db['vertices'], db['edges'], db['subgraphs']
-    order = [sg['id'] for sg in SG]
-    lane = {v: sg['id'] for sg in SG for v in sg['nodes']}
-    starts = [v for v, vv in V.items() if vv['text'].strip() == 'Start']
-
-    def style(vid, v):
-        if vid in starts:
-            return 'ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;'
-        if v['type'] == 'stadium':
-            return 'rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeWidth=3;fillColor=#e6f4ea;strokeColor=#1e7b34;'
-        if v['type'] == 'diamond':
-            return 'rhombus;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#b38600;'
-        return 'rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f4e79;'
-
-    # rank = longest path from the start over forward edges (back edges found by DFS)
-    succ, indeg = {}, {v: 0 for v in V}
-    for e in E:
-        succ.setdefault(e['start'], []).append(e['end'])
-        indeg[e['end']] += 1
-    back, mark, fin = set(), {}, []
-
-    def dfs(n):
-        mark[n] = 1
-        for m in succ.get(n, []):
-            if mark.get(m) == 1:
-                back.add((n, m))
-            elif m not in mark:
-                dfs(m)
-        mark[n] = 2
-        fin.append(n)
-    for r in starts + [v for v in V if indeg[v] == 0] + list(V):
-        if r not in mark:
-            dfs(r)
-    rank = {v: 0 for v in V}
-    for n in reversed(fin):
-        for m in succ.get(n, []):
-            if (n, m) not in back:
-                rank[m] = max(rank[m], rank[n] + 1)
-    # one row per rank; nodes of one rank in the same lane sit side by side (the lane gets wider)
-    LW = 280
+    assert set(place) == set(V), (name, set(place) ^ set(V))
+    d = Doc(name)
+    CW, BW, DW, GAP, TOP = 300, 230, 262, 52, 60
+    first = [sum(widths[:i]) for i in range(len(widths) + 1)]
+    for i, sg in enumerate(SG):
+        for v in sg['nodes']:
+            assert first[i] <= place[v][0] < first[i + 1], f'{name}: {v} is outside its lane {sg["title"]}'
+    start = next(v for v, vv in V.items() if vv['text'].strip() == 'Start')
     size = {}
     for v, vv in V.items():
-        t = re.sub('<[^>]+>', ' ', vv['text'])
-        if v in starts:
-            size[v] = (30, 30)
-        elif vv['type'] == 'diamond':
-            size[v] = (230, max(96, 30 + 14 * math.ceil(len(t) / 24)))
-        else:
-            size[v] = (230, max(52, 16 + 18 * math.ceil(len(t) / 30)))
-    sub, nsub = {}, {l: 1 for l in order}
-    for r in sorted(set(rank.values())):
-        per = {}
-        for v in [v for v in V if rank[v] == r]:
-            sub[v] = per.get(lane[v], 0)
-            per[lane[v]] = sub[v] + 1
-            nsub[lane[v]] = max(nsub[lane[v]], per[lane[v]])
-    lx, x = {}, 0
-    for l in order:
-        lx[l] = x
-        x += LW * nsub[l]
-    rh = {}
-    for v in V:
-        rh[rank[v]] = max(rh.get(rank[v], 0), size[v][1] + 48)
-    ys, y = {}, 50
-    for r in range(max(rank.values()) + 1):
-        ys[r] = y
-        y += rh.get(r, 60)
-    pos = {}
-    for v in V:
-        w, h = size[v]
-        pos[v] = (lx[lane[v]] + sub[v] * LW + (LW - w) / 2, ys[rank[v]] + (rh[rank[v]] - h) / 2, w, h)
-    H = y + 20
-    titles = {sg['id']: sg['title'] for sg in SG}
-    lst = 'swimlane;startSize=34;html=1;whiteSpace=wrap;fillColor=#eef3f9;swimlaneFillColor=#fbfcfe;strokeColor=#6c8ebf;fontStyle=1;' + FONT + 'fontSize=16;'
-    conts = [(titles[l], lx[l], 0, LW * nsub[l], H, lst, [v for v in V if lane[v] == l]) for l in order]
-    for v in starts:
-        V[v]['text'] = ''
-    cx = {v: pos[v][0] + pos[v][2] / 2 for v in V}
-    cy = {v: pos[v][1] + pos[v][3] / 2 for v in V}
-    tune, used = {}, {}
+        n = len(vv['text'])
+        size[v] = (30, 30) if v == start else (DW, 58 + 24 * math.ceil(n / 25)) if vv['type'] == 'diamond' else (BW, max(48, 16 + 19 * math.ceil(n / 29)))
+    rows = max(r for _, r in place.values()) + 1
+    high = [max((size[v][1] for v in V if place[v][1] == r), default=40) for r in range(rows)]
+    top = [TOP + sum(high[:r]) + GAP * r for r in range(rows + 1)]
+    cx = {v: (place[v][0] + 0.5) * CW for v in V}
+    cy = {v: top[place[v][1]] + high[place[v][1]] / 2 for v in V}
+    pos = {v: (cx[v] - size[v][0] / 2, cy[v] - size[v][1] / 2, *size[v]) for v in V}
+    SIDE = {'T': (0.5, 0), 'B': (0.5, 1), 'L': (0, 0.5), 'R': (1, 0.5)}
+    taken = {(c, r): v for v, (c, r) in place.items()}
+    tune = {}
     for e in E:
         a, b = e['start'], e['end']
-        if (a, b) in back:  # loops run up a gutter on a lane border instead of through the nodes
-            la, lb = order.index(lane[a]), order.index(lane[b])
-            if la > lb:
-                g0, ex_a = pos[b][0] + pos[b][2], (0, 0.5)
-            else:
-                g0, ex_a = max(pos[a][0] + pos[a][2], pos[b][0] + pos[b][2]), (1, 0.5)
-            g0 = round((g0 + 25) / LW) * LW
-            k = used.get(g0, 0)
-            used[g0] = k + 1
-            xg = g0 - 8 + 10 * k
-            tune[(a, b)] = {'style': ex(ex_a, (1, 0.5)), 'pts': [(xg, cy[a]), (xg, cy[b])]}
-        elif V[a]['type'] == 'diamond' and abs(cx[b] - cx[a]) > 10 and any(
-                rank[o] == rank[a] and o != a and min(cx[a], cx[b]) < cx[o] < max(cx[a], cx[b]) + pos[b][2] / 2 for o in V):
-            tune[(a, b)] = {'style': ex((0.5, 1), (0.5, 0))}  # a box on the decision's row is in the way: leave from the bottom
-        elif V[a]['type'] == 'diamond' and cx[b] > cx[a] + 10:  # a branch leaves the decision sideways
-            tune[(a, b)] = {'style': ex((1, 0.5), (0.5, 0))}
-        elif V[a]['type'] == 'diamond' and cx[b] < cx[a] - 10:
-            tune[(a, b)] = {'style': ex((0, 0.5), (0.5, 0))}
-        else:  # other steps leave from the bottom, so the edge never crosses a node of the same row
-            tune[(a, b)] = {'style': ex((0.5, 1), (0.5, 0))}
-    manual(d, db, pos, style, conts, tune)
+        (ca, ra), (cb, rb) = place[a], place[b]
+        spec = routes.get(f'{a} {b}')
+        if not spec:  # neighbours: straight along the row or down the column, with nothing between them
+            assert ca == cb and ra < rb or ra == rb, f'{name}: {a} {b} needs a route'
+            between = [taken.get((ca, r)) for r in range(ra + 1, rb)] if ca == cb else [taken.get((c, ra)) for c in range(min(ca, cb) + 1, max(ca, cb))]
+            assert not any(between), f'{name}: {a} {b} runs over {between}'
+            spec = 'B T' if ca == cb else 'R L' if ca < cb else 'L R'
+        out, into, *via = spec.split()
+        pts = []
+        gx = [int(g[1:]) * CW + (14 if g != 'x0' else 16) * (-1 if int(g[1:]) == first[-1] or out == 'R' else 1) for g in via if g[0] == 'x']
+        gy = [top[int(g[1:])] - GAP / 2 for g in via if g[0] == 'y']
+        if gy and gx:
+            pts = [(cx[a], gy[0]), (gx[0], gy[0]), (gx[0], cy[b])]
+        elif gy:
+            pts = [(cx[a], gy[0]), (cx[b], gy[0])]
+        elif gx:
+            pts = [(gx[0], cy[a]), (gx[0], cy[b])]
+        elif out in 'TB' and into in 'LR':
+            pts = [(cx[a], cy[b])]
+        elif out in 'LR' and into in 'TB':
+            pts = [(cx[b], cy[a])]
+        tune[(a, b)] = {'style': ex(SIDE[out], SIDE[into]), 'pts': pts}
+    H = top[rows] - GAP + 30
+    lane = 'swimlane;startSize=34;html=1;whiteSpace=wrap;fillColor=#eef3f9;swimlaneFillColor=#fbfcfe;strokeColor=#6c8ebf;fontStyle=1;' + FONT + 'fontSize=16;'
+    conts = [(sg['title'], first[i] * CW, 0, widths[i] * CW, H, lane, sg['nodes']) for i, sg in enumerate(SG)]
+
+    def style(vid, v):
+        if vid == start:
+            return 'ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;'
+        if v['type'] == 'stadium':
+            refused = re.match(r'4\d\d|Refused|Failed', v['text'])
+            return 'rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeWidth=3;spacing=8;' + ('fillColor=#fdecea;strokeColor=#b3261e;' if refused else 'fillColor=#e6f4ea;strokeColor=#1e7b34;')
+        if v['type'] == 'diamond':
+            return 'rhombus;whiteSpace=wrap;html=1;spacingLeft=34;spacingRight=34;fillColor=#fff8e1;strokeColor=#b38600;'
+        return 'rounded=1;arcSize=20;whiteSpace=wrap;html=1;spacing=6;fillColor=#ffffff;strokeColor=#1f4e79;'
+
+    for v in V.values():  # a rule number never breaks at its hyphen
+        v['text'] = re.sub(r'\b(BR|UC|WF)-', '\\1\u2011', v['text'])
+    V[start]['text'] = ''
+    manual(d, db, pos, style, conts, tune, wrap_at=22)
     return d
 
 
 def activity():
-    save_pages('03 Activity diagram.drawio', [activity_page(f, n) for f, n in ACT])
+    save_pages('03 Activity diagram.drawio', [activity_page(*page) for page in ACT])
 
 
 # ------------------------------------------------------------------ 04 state machine: both status fields of ClipProject
@@ -488,60 +334,62 @@ def sm_to_flow(src, prefix):
     return lines
 
 
-def state():
-    ts = sm_to_flow(read('r3-sm-script.mmd'), 's_')
-    tv = sm_to_flow(read('r3-sm-video.mmd'), 'v_')
+def state_page(mmd, title, W, pos, tune, notes):
+    """pos: state -> (x, y); start and end are the round marks. notes: (x, y, w, h, text taken from the source)"""
+    src = read(mmd)
     code = ['flowchart TB']
-    for title, sid, tr in [('ClipProject.scriptStatus', 'SCR', ts), ('ClipProject.videoStatus', 'VID', tv)]:
-        code.append(f'  subgraph {sid}["{title}"]')
-        code.append('    direction TB')
-        names = {x for a, b, _ in tr for x in (a, b)}
-        for nm in sorted(names):
-            if nm.endswith('start') or nm.endswith('end'):
-                code.append(f'    {nm}(( ))')
-            else:
-                code.append(f'    {nm}("{nm[2:]}")')
-        for a, b, t in tr:
-            code.append(f'    {a} -->|"{t.replace(chr(34), "")}"| {b}' if t else f'    {a} --> {b}')
-        code.append('  end')
-    lay = layout('state', '\n'.join(code) + '\n')
-    d = Doc('State machine diagram')
+    tr = sm_to_flow(src, '')
+    for nm in sorted({x for a, b, _ in tr for x in (a, b)}):
+        code.append(f'    {nm}_(( ))' if nm in ('start', 'end') else f'    {nm}("{nm}")')
+    for a, b, t in tr:
+        a, b = (x + '_' if x in ('start', 'end') else x for x in (a, b))
+        code.append(f'    {a} -->|"{t}"| {b}' if t else f'    {a} --> {b}')
+    db = layout(os.path.splitext(mmd)[0], '\n'.join(code) + '\n')['db']
+    d = Doc(title)
 
     def style(vid, v):
-        if vid.endswith('start'):
+        if vid == 'start_':
             return 'ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;'
-        if vid.endswith('end'):
+        if vid == 'end_':
             return 'ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;'
         return 'rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;'
 
-    db = lay['db']
-    for v, vv in db['vertices'].items():
-        if v.endswith('start') or v.endswith('end'):
-            vv['text'] = ''
-    W, H = 210, 52
-    col = {'s_': 200, 'v_': 1100}
-    rows = {'s_start': 50, 's_DRAFT': 140, 's_IN_REVIEW': 320, 's_CHANGE_REQUESTED': 320, 's_APPROVED': 640, 's_end': 780,
-            'v_start': 50, 'v_NOT_RENDERED': 140, 'v_RENDERING': 320, 'v_IN_QA': 500, 'v_APPROVED': 680, 'v_PUBLISHED': 860, 'v_end': 1000}
-    pos = {}
-    for v, y in rows.items():
-        cxx = col[v[:2]] + (380 if v == 's_CHANGE_REQUESTED' else 0)
-        if v.endswith('start') or v.endswith('end'):
-            pos[v] = (cxx - 15, y, 30, 30)
-        else:
-            pos[v] = (cxx - W / 2, y, W, H)
-    cst = 'swimlane;startSize=34;html=1;whiteSpace=wrap;rounded=1;arcSize=2;fillColor=#f2f2f2;swimlaneFillColor=#fcfcfc;strokeColor=#666666;fontStyle=1;' + FONT + 'fontSize=16;'
-    conts = [('ClipProject.scriptStatus', 0, 0, 740, 840, cst, [v for v in rows if v.startswith('s_')]),
-             ('ClipProject.videoStatus', 800, 0, 660, 1060, cst, [v for v in rows if v.startswith('v_')])]
-    tune = {('s_IN_REVIEW', 's_CHANGE_REQUESTED'): {'style': 'exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;',
-                                                   'offset': (0, -28)},
-            ('s_CHANGE_REQUESTED', 's_IN_REVIEW'): {'style': 'exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;',
-                                                   'offset': (0, 30)},
-            ('v_RENDERING', 'v_NOT_RENDERED'): {'style': 'exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;',
-                                              'pts': [(900, 346), (900, 166)]},
-            ('v_IN_QA', 'v_NOT_RENDERED'): {'style': 'exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;',
-                                          'pts': [(1300, 526), (1300, 166)]}}
-    manual(d, db, pos, style, conts, tune, wrap_at=22)
-    d.save('04 State machine diagram.drawio')
+    for v in ('start_', 'end_'):
+        if v in db['vertices']:
+            db['vertices'][v]['text'] = ''
+    box = {v: (x - 15, y, 30, 30) if v.endswith('_') else (x - W / 2, y, W, 52) for v, (x, y) in pos.items()}
+    manual(d, db, box, style, (), tune, wrap_at=30)
+    found = [' '.join(m.split()) for m in re.findall(r'note right of \w+\n(.*?)end note', src, flags=re.S)]
+    for (x, y, w, h), text in zip(notes, found, strict=True):
+        d.v(text, 'shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#b38600;align=left;spacingLeft=8;' + FONT + 'fontSize=13;', x, y, w, h)
+    return d
+
+
+def state():
+    script = state_page('r3-sm-script.mmd', 'Script status', 210,
+        {'start_': (300, 0), 'DRAFT': (300, 100), 'IN_REVIEW': (300, 260), 'CHANGE_REQUESTED': (760, 260), 'APPROVED': (300, 430), 'end_': (300, 550)},
+        {('IN_REVIEW', 'CHANGE_REQUESTED'): {'style': ex((1, 0.2), (0, 0.2)), 'offset': (0, -20)},
+         ('CHANGE_REQUESTED', 'IN_REVIEW'): {'style': ex((0, 0.8), (1, 0.8)), 'offset': (0, 22)}}, [])
+    video = state_page('r3-sm-video.mmd', 'Video status', 210,
+        {'start_': (640, 0), 'NOT_RENDERED': (640, 100), 'RENDERING': (180, 280), 'IN_QA': (640, 440), 'APPROVED': (640, 600), 'PUBLISHED': (640, 780),
+         'WITHDRAWN': (1080, 780), 'end_': (640, 920)},
+        {('NOT_RENDERED', 'RENDERING'): {'style': ex((0, 0.25), (0.3, 0)), 'pts': [(138, 113)], 'offset': (0, 0)},
+         ('RENDERING', 'NOT_RENDERED'): {'style': ex((0.8, 0), (0, 0.8)), 'pts': [(243, 141.6)], 'offset': (70, 40)},
+         ('RENDERING', 'IN_QA'): {'style': ex((0.5, 1), (0, 0.5)), 'pts': [(180, 466)]},
+         ('NOT_RENDERED', 'IN_QA'): {'style': ex((0.5, 1), (0.5, 0))},
+         ('IN_QA', 'NOT_RENDERED'): {'style': ex((1, 0.5), (1, 0.75)), 'pts': [(890, 466), (890, 139)]},
+         ('APPROVED', 'NOT_RENDERED'): {'style': ex((1, 0.5), (1, 0.25)), 'pts': [(1080, 626), (1080, 113)]},
+         ('PUBLISHED', 'WITHDRAWN'): {'style': ex((1, 0.5), (0, 0.5))},
+         ('WITHDRAWN', 'end_'): {'style': ex((0.5, 1), (1, 0.5)), 'pts': [(1080, 935)]}},
+        [(100, 585, 330, 84), (1230, 770, 250, 72)])
+    team = state_page('r3-sm-workspace.mmd', 'Workspace status', 210,
+        {'start_': (480, 0), 'ACTIVE': (480, 110), 'INACTIVE': (480, 300), 'ARCHIVED': (480, 480)},
+        {('ACTIVE', 'INACTIVE'): {'style': ex((0.25, 1), (0.25, 0)), 'offset': (-70, 0)},
+         ('INACTIVE', 'ACTIVE'): {'style': ex((0.75, 0), (0.75, 1)), 'offset': (70, 0)},
+         ('ACTIVE', 'ARCHIVED'): {'style': ex((0, 0.5), (0, 0.5)), 'pts': [(120, 136), (120, 506)]},
+         ('ARCHIVED', 'ACTIVE'): {'style': ex((1, 0.5), (1, 0.5)), 'pts': [(840, 506), (840, 136)]}},
+        [(630, 560, 330, 78)])
+    save_pages('04 State machine diagram.drawio', [script, video, team])
 
 
 # ------------------------------------------------------------------ 05 screen flow, 06 component, 07 deployment, 12 flowchart
@@ -595,27 +443,33 @@ def ex(a, b):
 def screenflow():
     lay = layout('r3-screenflow', read('r3-screenflow.mmd'))
     d = Doc('Screen flow')
-    col3 = ['UI06', 'UI08', 'UI10', 'UI12', 'UI13', 'UI05', 'UI18', 'UI19', 'UI20', 'UI15', 'UI17']
-    col4 = {'UI07': 0, 'UI09': 1, 'UI11': 2, 'UI14': 4, 'UI16': 5}
-    R, W, H = 80, 220, 52
-    pos = {'UI01': (0, 400, 130, H), 'UI02': (220, 250, 200, H), 'UI03': (440, 400, 200, H), 'UI04': (780, 395, 220, 62)}
-    for i, v in enumerate(col3):
-        pos[v] = (1080, i * R, W, H)
-    for v, r in col4.items():
-        pos[v] = (1420, r * R, 200, H)
-    tune = {('UI01', 'UI02'): {'style': ex((0.5, 0), (0, 0.5))},
-            ('UI01', 'UI03'): {'style': ex((1, 0.5), (0, 0.5))},
+    R, H = 76, 52
+    pos = {'UI01': (0, 5 * R, 150, 62), 'UI02': (290, 3 * R, 200, H), 'UI03': (580, 4 * R - 10, 200, H), 'UI04': (880, 5 * R, 210, 62),
+           'UI13': (290, 7 * R, 200, H), 'UI22': (290, 10 * R, 200, H), 'UI14': (580, 6 * R + 20, 200, H), 'UI16': (580, 7 * R + 20, 200, H), 'UI23': (580, 8 * R + 20, 200, H)}
+    main = ['UI06', 'UI05', 'UI18', 'UI19', 'UI20', 'UI15', 'UI17', 'UI21', 'UI08', 'UI10', 'UI12']
+    for i, v in enumerate(main):
+        pos[v] = (1200, i * R, 230, H)
+    for v, i in {'UI24': 0, 'UI07': 4, 'UI09': 8, 'UI11': 9}.items():
+        pos[v] = (1530, i * R, 200, H)
+    tune = {('UI01', 'UI02'): {'style': ex((0.5, 0), (0, 0.5)), 'pts': [(75, 3 * R + 26)]},
+            ('UI01', 'UI03'): {'style': ex((1, 0.2), (0, 0.5)), 'pts': [(230, 5 * R + 12), (230, 4 * R + 16)]},
             ('UI02', 'UI03'): {'style': ex((1, 0.5), (0.5, 0))},
-            ('UI03', 'UI04'): {'style': ex((1, 0.5), (0, 0.5))},
-            ('UI01', 'UI04'): {'style': ex((0.5, 1), (0.5, 1)), 'pts': [(65, 500), (870, 500)]},
-            ('UI11', 'UI12'): {'style': ex((0.5, 1), (1, 0.5))},
-            ('UI13', 'UI14'): {'style': ex((1, 0.3), (0, 0.5))},
-            ('UI13', 'UI16'): {'style': ex((1, 0.7), (0, 0.5))},
-            ('UI13', 'UI15'): {'style': ex((1, 0.95), (1, 0.5)), 'pts': [(1340, 369), (1340, 746)]}}
-    for v in col3:
+            ('UI03', 'UI04'): {'style': ex((1, 0.5), (0.5, 0))},
+            ('UI01', 'UI04'): {'style': ex((1, 0.6), (0, 0.6))},
+            ('UI01', 'UI13'): {'style': ex((0.7, 1), (0, 0.5)), 'pts': [(105, 7 * R + 26)]},
+            ('UI01', 'UI22'): {'style': ex((0.3, 1), (0, 0.5)), 'pts': [(45, 10 * R + 26)]},
+            ('UI22', 'UI23'): {'style': ex((1, 0.5), (0.5, 1))},
+            ('UI05', 'UI06'): {'style': ex((0.5, 0), (0.5, 1))},
+            ('UI06', 'UI24'): {'style': ex((1, 0.3), (0, 0.3))},
+            ('UI06', 'UI07'): {'style': ex((1, 0.75), (0, 0.3)), 'pts': [(1480, 39), (1480, 4 * R + 16)]},
+            ('UI08', 'UI07'): {'style': ex((1, 0.25), (0, 0.7)), 'pts': [(1480, 8 * R + 13), (1480, 4 * R + 36)]},
+            ('UI08', 'UI09'): {'style': ex((1, 0.7), (0, 0.7))},
+            ('UI10', 'UI11'): {'style': ex((1, 0.5), (0, 0.5))},
+            ('UI11', 'UI12'): {'style': ex((0.5, 1), (1, 0.5))}}
+    for v in main:
         tune[('UI04', v)] = {'style': ex((1, 0.5), (0, 0.5))}
-    for a, b in (('UI06', 'UI07'), ('UI08', 'UI09'), ('UI10', 'UI11')):
-        tune[(a, b)] = {'style': ex((1, 0.5), (0, 0.5))}
+    for v in ('UI14', 'UI16', 'UI23'):
+        tune[('UI13', v)] = {'style': ex((1, 0.5), (0, 0.5))}
     manual(d, lay['db'], pos, screen_style, (), tune, wrap_at=22)
     d.save('05 Screen flow diagram.drawio')
 
@@ -642,30 +496,26 @@ def component():
     lay = layout('r4-component', read('r4-component.mmd'))
     d = Doc('Component diagram')
     cst = 'swimlane;startSize=30;html=1;whiteSpace=wrap;rounded=0;fillColor=#eef3f9;swimlaneFillColor=#fbfcfe;strokeColor=#6c8ebf;fontStyle=1;' + FONT
-    pos = {'user': (0, 335, 160, 56),
-           'ui': (240, 330, 280, 66), 'api': (720, 330, 300, 66),
-           'rw': (1240, 110, 300, 66), 'ai': (1240, 600, 300, 66),
-           'st': (560, 40, 240, 90), 'db': (790, 700, 180, 90),
-           'tts': (1720, 118, 180, 50), 'llm': (1720, 608, 180, 50),
-           'gid': (500, 760, 200, 50), 'yt': (930, 780, 220, 50)}
+    pos = {'user': (258, 40, 200, 56), 'ui': (120, 300, 280, 280), 'api': (700, 300, 300, 280), 'rw': (1400, 300, 300, 280), 'ai': (1400, 760, 300, 90),
+           'st': (1880, 380, 210, 110), 'tts': (1890, 250, 190, 50), 'llm': (1890, 780, 190, 50), 'db': (680, 760, 180, 90), 'yt': (850, 780, 200, 50), 'gid': (430, 780, 200, 50)}
     titles = {sg['id']: sg['title'] for sg in lay['db']['subgraphs']}
     conts = []
     for sid, v in [('Web', 'ui'), ('API', 'api'), ('RW', 'rw'), ('AIS', 'ai')]:
         x, y, w, h = pos[v]
-        conts.append((titles[sid], x - 20, y - 50, w + 40, h + 70, cst, [v]))
-    tune = {('ui', 'api'): {'style': ex((1, 0.5), (0, 0.5))},
-            ('api', 'db'): {'style': ex((0.53, 1), (0.5, 0))},
-            ('api', 'rw'): {'style': ex((0.9, 0), (0, 0.65))},
-            ('rw', 'api'): {'style': ex((0, 0.9), (1, 0.25)), 'pts': [(1180, 169), (1180, 346)]},
-            ('api', 'ai'): {'style': ex((1, 0.75), (0, 0.5)), 'pts': [(1100, 380), (1100, 633)]},
-            ('rw', 'ai'): {'style': ex((0.5, 1), (0.5, 0))},
-            ('rw', 'st'): {'style': ex((0, 0.2), (1, 0.5))},
-            ('ui', 'st'): {'style': ex((0.5, 0), (0, 0.5))},
-            ('ai', 'llm'): {'style': ex((1, 0.5), (0, 0.5))},
-            ('rw', 'tts'): {'style': ex((1, 0.5), (0, 0.5))},
-            ('api', 'yt'): {'style': ex((0.85, 1), (0.5, 0))},
-            ('api', 'gid'): {'style': ex((0.1, 1), (1, 0.5))},
-            ('user', 'ui'): {'style': ex((1, 0.5), (0, 0.5))}}
+        conts.append((wrapt(titles[sid], 28), x - 20, y - 60, w + 40, h + 80, cst.replace('startSize=30', 'startSize=44') + 'align=left;spacingLeft=10;', [v]))
+    tune = {('user', 'ui'): {'style': ex((0.5, 1), (0.85, 0))},
+            ('ui', 'api'): {'style': ex((1, 0.5), (0, 0.5))},
+            ('api', 'rw'): [{'style': ex((1, y), (0, y))} for y in (0.1, 0.56, 0.8)],
+            ('rw', 'api'): {'style': ex((0, 0.33), (1, 0.33))},
+            ('ui', 'rw'): {'style': ex((0.95, 0), (0.92, 0)), 'pts': [(386, 180), (1676, 180)]},
+            ('api', 'db'): {'style': ex((0.23, 1), (0.5, 0))},
+            ('api', 'yt'): {'style': ex((0.9, 1), (0.6, 0))},
+            ('api', 'gid'): {'style': ex((0, 0.9), (0.5, 0)), 'pts': [(530, 552)]},
+            ('api', 'ai'): {'style': ex((1, 0.96), (0, 0.5)), 'pts': [(1160, 569), (1160, 805)]},
+            ('rw', 'ai'): {'style': ex((0.92, 1), (0.92, 0))},
+            ('rw', 'st'): {'style': ex((1, 0.48), (0, 0.5))},
+            ('rw', 'tts'): {'style': ex((1, 0.1), (0, 0.5)), 'pts': [(1800, 328), (1800, 275)]},
+            ('ai', 'llm'): {'style': ex((1, 0.5), (0, 0.5))}}
     manual(d, lay['db'], pos, comp_style, conts, tune, wrap_at=26)
     d.save('06 Component diagram.drawio')
 
@@ -675,45 +525,50 @@ def deployment():
     d = Doc('Deployment diagram')
     nst = ('shape=cube;size=12;flipH=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;'
            'html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;' + FONT)
-    pos = {'br': (600, 0, 170, 56),
+    pos = {'br': (675, 0, 170, 56),
            'fe': (60, 190, 300, 66), 'be': (520, 190, 320, 66), 'pg': (550, 420, 180, 80),
-           'tsf': (1080, 180, 260, 66), 'rc': (960, 340, 240, 56), 'ac': (1250, 340, 260, 56), 'mc': (960, 470, 200, 56),
-           'ext': (1060, 650, 400, 70)}
+           'tsf': (1080, 180, 260, 66), 'rc': (960, 340, 240, 56), 'ac': (1290, 340, 230, 56), 'mc': (950, 460, 260, 90),
+           'ext': (1060, 670, 400, 70)}
     titles = {sg['id']: sg['title'] for sg in lay['db']['subgraphs']}
     conts = [('«node» ' + titles['V'], 30, 130, 360, 150, nst, ['fe']),
              ('«node» ' + titles['R'], 490, 130, 380, 150, nst, ['be']),
              ('«node» ' + titles['SB'], 490, 360, 300, 170, nst, ['pg']),
-             ('«node» ' + titles['L'], 930, 120, 610, 440, nst, ['tsf', 'rc', 'ac', 'mc'])]
+             ('«node» ' + titles['L'], 930, 120, 620, 460, nst, ['tsf', 'rc', 'ac', 'mc'])]
     tune = {('br', 'fe'): {'style': ex((0, 0.5), (0.5, 0))},
-            ('br', 'be'): {'style': ex((0.5, 1), (0.5, 0))},
-            ('be', 'pg'): {'style': ex((0.5, 1), (0.5, 0))},
+            ('br', 'tsf'): {'style': ex((1, 0.5), (0.9, 0)), 'pts': [(1314, 28)]},
+            ('br', 'be'): {'style': ex((0.5, 1), (0.75, 0))},
+            ('be', 'pg'): {'style': ex((0.72, 1), (1, 0.5)), 'pts': [(750.4, 460)], 'offset': (0, -44)},
             ('be', 'tsf'): {'style': ex((1, 0.3), (0, 0.5))},
             ('tsf', 'rc'): {'style': ex((0.3, 1), (0.5, 0))},
             ('tsf', 'ac'): {'style': ex((0.7, 1), (0.5, 0))},
             ('rc', 'be'): {'style': ex((0, 0.5), (1, 0.8))},
             ('rc', 'mc'): {'style': ex((0.5, 1), (0.5, 0))},
             ('rc', 'ac'): {'style': ex((1, 0.5), (0, 0.5))},
-            ('be', 'ext'): {'style': ex((0.95, 1), (0, 0.5)), 'pts': [(824, 685)]},
-            ('ac', 'ext'): {'style': ex((0.5, 1), (0.8, 0))},
-            ('rc', 'ext'): {'style': ex((1, 0.85), (0.3, 0)), 'pts': [(1195, 388), (1195, 600), (1180, 600)]}}
+            ('be', 'ext'): {'style': ex((0.95, 1), (0, 0.5)), 'pts': [(824, 705)]},
+            ('ac', 'ext'): {'style': ex((0.5, 1), (0.8625, 0))},
+            ('rc', 'ext'): {'style': ex((1, 0.85), (0.45, 0)), 'pts': [(1240, 387.6)]}}
     manual(d, lay['db'], pos, dep_style, conts, tune, wrap_at=24)
     d.save('07 Deployment diagram.drawio')
-
-
-# ------------------------------------------------------------------ 08 conceptual ERD: the team file as it is
-def conceptual():
-    xml = open(os.path.join(BE_SRC, 'STEMotion_Conceptual_ERD.drawio'), encoding='utf-8').read()
-    open(os.path.join(OUT, '08 Conceptual ERD.drawio'), 'w', encoding='utf-8').write(xml)
-    print('wrote 08 Conceptual ERD.drawio (team file)')
 
 
 # ------------------------------------------------------------------ 09 logical ERD, all tables in one diagram
 CARD = {'ONLY_ONE': 'ERmandOne', 'ZERO_OR_ONE': 'ERzeroToOne', 'ZERO_OR_MORE': 'ERzeroToMany', 'ONE_OR_MORE': 'ERoneToMany'}
 
 
+ERD = [('1-accounts', 'Accounts and workspaces'), ('2-content', 'Projects, scripts, clips'), ('3-stem', 'STEM framework'),
+       ('4-collab', 'Project collaboration'), ('5-notices-applications', 'Applications and notices')]
+
+
 def erd():
+    files = [f'r4-erd-logical-{f}.mmd' for f, _ in ERD]
+    assert set(files) == {x for x in os.listdir(DG) if x.startswith('r4-erd-logical-') and x.endswith('.mmd')}
+    pages = [erd_page([f], f'{i + 1} {t}') for i, (f, (_, t)) in enumerate(zip(files, ERD))]
+    save_pages('09 Logical ERD (database).drawio', pages + [erd_page(files, '6 All tables')])
+
+
+def erd_page(files, title):
     ents, rels, order = {}, [], []
-    for f in sorted(x for x in os.listdir(DG) if x.startswith('r4-erd-logical-') and x.endswith('.mmd')):
+    for f in files:
         s = read(f)
         for m in re.finditer(r'^\s*(\w+)\s*\{(.*?)^\s*\}', s, flags=re.S | re.M):
             name, body = m.group(1), [l.strip() for l in m.group(2).splitlines() if l.strip()]
@@ -726,8 +581,8 @@ def erd():
                 rels.append(l.strip())
     code = 'erDiagram\n' + ''.join(f'  {n} {{\n' + ''.join(f'    {a}\n' for a in ents[n]) + '  }\n' for n in order) + \
            ''.join(f'  {r}\n' for r in rels)
-    lay = layout('erd', code)
-    d = Doc('Logical ERD (database)')
+    lay = layout('erd-' + title.split()[0], code)
+    d = Doc(title)
     E, R = lay['db']['entities'], lay['db']['relationships']
     cell = {}
     for name in order:
@@ -756,12 +611,15 @@ def erd():
         if sp['relType'] == 'NON_IDENTIFYING':
             st += 'dashed=1;'
         d.e(r.get('roleA', ''), st, cell[r['entityA']], cell[r['entityB']], pts=pts)
-    d.save('09 Logical ERD (database).drawio')
-    return len(order), len(R)
+    print(title, len(order), 'tables', len(R), 'relations')
+    return d
 
 
 # ------------------------------------------------------------------ 10 class diagram
 REL = {0: ('diamond', 0), 1: ('block', 0), 2: ('diamond', 1), 3: ('open', 0), 4: ('oval', 0)}
+
+
+BEND = {('FeedbackService', 'ClipProject'): [(590, 1190), (650, 930)]}  # keeps clear of RenderService
 
 
 def classes():
@@ -772,8 +630,8 @@ def classes():
     for cid, c in C.items():
         b = next(n for n in lay['nodes'] if re.match('^classId-' + re.escape(cid) + r'-\d+$', n['id']))
         attrs = [m['id'] if isinstance(m, dict) else m for m in c['members']]
-        meths = [m['id'] if isinstance(m, dict) else m for m in c['methods']]
-        service = cid.endswith('Service') or cid == 'WorkspaceAccess'
+        meths = [f"{m.get('visibility', '')}{m['id']}({m.get('parameters', '')})" + (f": {m['returnType']}" if m.get('returnType') else '') for m in c['methods']]
+        service = cid.endswith(('Service', 'Access', 'Guard', 'Effects'))
         w = b['w'] + 30
         ra, rm = 20 * max(1, len(attrs)) + 8, 20 * max(1, len(meths)) + 8
         t = d.v(('<i>«service»</i><br>' if service else '') + f'<b>{cid}</b>',
@@ -793,7 +651,7 @@ def classes():
     print('class paths', len(paths), 'relations', len(R))
     for k, r in enumerate(R):
         t1, t2, lt = r['relation']['type1'], r['relation']['type2'], r['relation']['lineType']
-        pts = [tuple(q) for q in paths[k]['samp'][2:-2:2]] if len(paths) == len(R) else []
+        pts = BEND.get((r['id1'], r['id2'])) or ([tuple(q) for q in paths[k]['samp'][2:-2:2]] if len(paths) == len(R) else [])
         st = ('curved=1;' if pts else 'edgeStyle=orthogonalEdgeStyle;rounded=1;') + 'html=1;labelBackgroundColor=#ffffff;' + FONT + 'fontSize=13;'
         if t2 in REL:
             st += f'endArrow={REL[t2][0]};endFill={REL[t2][1]};endSize=12;'
@@ -811,11 +669,10 @@ def classes():
     d.save('10 Class diagram.drawio')
 
 
-# ------------------------------------------------------------------ 11 sequence: the four sequences as one end-to-end flow
-SEQ = [('r4-seq-review.mmd', 'Submit and review a script'), ('r4-seq-render.mmd', 'Render and callback'),
-       ('r4-seq-publish.mmd', 'Approve the video and publish it'), ('r4-seq-ai.mmd', 'Request AI assistance')]
-PHASES = [('r4-seq-ai.mmd', '1. Write: request AI assistance'), ('r4-seq-review.mmd', '2. Submit and review the script'),
-          ('r4-seq-render.mmd', '3. Produce: render and callback'), ('r4-seq-publish.mmd', '4. Approve the video and publish it')]
+# ------------------------------------------------------------------ 11 sequence diagrams, one page each
+SEQ = [('r4-seq-application.mmd', 'Apply for a workspace'), ('r4-seq-workspace.mmd', 'Add a member'), ('r4-seq-ai.mmd', 'Request AI assistance'),
+       ('r4-seq-review.mmd', 'Submit and review a script'), ('r4-seq-render.mmd', 'Render and callback'),
+       ('r4-seq-publish.mmd', 'Approve the video and publish it'), ('r4-seq-notify.mmd', 'Deliver a notification')]
 MSG = re.compile(r'^\s*([\w ]+?)\s*(-->>|->>|-->|->|--x|-x|--\)|-\))\s*([+-]?)\s*([\w ]+?)\s*:\s*(.*)$')
 
 
@@ -907,7 +764,7 @@ def seq_doc(phases, name):
                 y += 22
             elif k == 'note':
                 notes.append((e, y))
-                y += 50
+                y += 68
         phases.append((title, py0, y))
         y += 30
     bottom = y + 20
@@ -961,10 +818,10 @@ def seq_doc(phases, name):
 if __name__ == '__main__':
     only = sys.argv[3:]
     jobs = {
-        'context': context, 'usecase': usecase, 'activity': activity, 'state': state,
+        'activity': activity, 'state': state,
         'screen': screenflow,
         'component': component, 'deployment': deployment,
-        'conceptual': conceptual, 'erd': erd, 'class': classes, 'sequence': sequence,
+        'erd': erd, 'class': classes, 'sequence': sequence,
         'algo': algo,
     }
     for k, f in jobs.items():

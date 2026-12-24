@@ -1,5 +1,8 @@
 # SDD diagrams (Mermaid)
 
+> Superseded. These are the drawings from before December 2026 and they no longer match the code. The current set is in
+> `../report-sources/diagrams/`; `../DOI_CHIEU_SO_DO_2026-12-24.md` compares it with the code.
+
 Source of every diagram in Report 3 (SRS) and Report 4 (SDD). Render with Mermaid 11 (GitHub renders them in a ```mermaid block; or mermaid-cli: `mmdc -i 01-architecture.mmd -o 01-architecture.png`).
 
 | File | Diagram |

@@ -1,5 +1,8 @@
 # Vá lỗ hổng nghiệp vụ, 03/12/2026 (FA26SE054)
 
+> Đã đổi ngày 23/12/2026: BR-02 không còn là quyền của Admin. Leader thêm, tạm ngưng, gỡ thành viên và chuyển quyền Leader;
+> Admin chỉ chỉ định Leader khi tổ không còn Leader làm việc được. Các quy tắc còn lại trong tài liệu này vẫn đúng. Xem `DOI_CHIEU_SO_DO_2026-12-24.md`.
+
 Báo cáo tổng kết của đợt vá theo bàn giao `HANDOFF_BUSINESS_HARDENING_2026-12-03.md`.
 
 | Mục | Trạng thái |

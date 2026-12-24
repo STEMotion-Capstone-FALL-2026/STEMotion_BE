@@ -1,4 +1,6 @@
-# STEMotion core API endpoints generated from the controllers (140 endpoints)
+# STEMotion core API endpoints generated from the controllers (138 endpoints, 140 handler methods)
+
+Two endpoints have two methods each: one takes JSON, the other a form with a file.
 
 "signed in" means that any signed-in account may call it; the service then checks the workspace or project.
 

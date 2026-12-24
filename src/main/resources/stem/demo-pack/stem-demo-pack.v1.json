@@ -367,38 +367,38 @@
           {
             "stepKey": "OPENING_PROBLEM",
             "label": "Xác định vấn đề thực tiễn",
-            "sourceLocator": "Công văn 909/BGDĐT-GDTH Mục II.1",
-            "mappingNote": "Hoạt động 1: Xác định vấn đề hoặc nhu cầu thực tiễn chế tạo sản phẩm STEM"
+            "sourceLocator": "Công văn 909/BGDĐT-GDTH mục II.2.a (tiến trình dựa trên quy trình thiết kế kỹ thuật)",
+            "mappingNote": "Bước 1 của quy trình thiết kế kĩ thuật: xác định vấn đề (tên bước theo Công văn 3089 mục III.1.b)"
           },
           {
             "stepKey": "BACKGROUND_KNOWLEDGE",
             "label": "Nghiên cứu kiến thức nền",
-            "sourceLocator": "Công văn 909/BGDĐT-GDTH Mục II.2",
-            "mappingNote": "Hoạt động 2: Nghiên cứu kiến thức nền và đề xuất giải pháp"
+            "sourceLocator": "Công văn 909/BGDĐT-GDTH mục II.2.a (tiến trình dựa trên quy trình thiết kế kỹ thuật)",
+            "mappingNote": "Bước 2: nghiên cứu kiến thức nền (tên bước theo Công văn 3089 mục III.1.b)"
           },
           {
             "stepKey": "PROPOSE_SOLUTION",
             "label": "Đề xuất phương án thiết kế",
-            "sourceLocator": "Công văn 909/BGDĐT-GDTH Mục II.2",
-            "mappingNote": "Hoạt động 2b: Lựa chọn ý tưởng và phương án thiết kế đơn giản"
+            "sourceLocator": "Công văn 909/BGDĐT-GDTH mục II.2.a (tiến trình dựa trên quy trình thiết kế kỹ thuật)",
+            "mappingNote": "Bước 3: đề xuất các giải pháp (tên bước theo Công văn 3089 mục III.1.b)"
           },
           {
             "stepKey": "SELECT_SOLUTION",
             "label": "Lựa chọn tiêu chí và vật liệu",
-            "sourceLocator": "Công văn 909/BGDĐT-GDTH Mục II.3",
-            "mappingNote": "Hoạt động 3: Lập kế hoạch và lựa chọn vật liệu dễ tìm"
+            "sourceLocator": "Công văn 909/BGDĐT-GDTH mục II.2.a (tiến trình dựa trên quy trình thiết kế kỹ thuật)",
+            "mappingNote": "Bước 4: lựa chọn giải pháp (tên bước theo Công văn 3089 mục III.1.b)"
           },
           {
             "stepKey": "BUILD_TEST",
             "label": "Chế tạo và thử nghiệm mẫu",
-            "sourceLocator": "Công văn 909/BGDĐT-GDTH Mục II.4",
-            "mappingNote": "Hoạt động 4: Chế tạo mẫu và thử nghiệm, đánh giá"
+            "sourceLocator": "Công văn 909/BGDĐT-GDTH mục II.2.a (tiến trình dựa trên quy trình thiết kế kỹ thuật)",
+            "mappingNote": "Bước 5 và 6: chế tạo mô hình; thử nghiệm và đánh giá (tên bước theo Công văn 3089 mục III.1.b)"
           },
           {
             "stepKey": "CLOSING_SHARE_REFLECT",
             "label": "Chia sẻ, đánh giá và cải tiến",
-            "sourceLocator": "Công văn 909/BGDĐT-GDTH Mục II.5",
-            "mappingNote": "Hoạt động 5: Chia sẻ kết quả và đề xuất điều chỉnh"
+            "sourceLocator": "Công văn 909/BGDĐT-GDTH mục II.2.a (tiến trình dựa trên quy trình thiết kế kỹ thuật)",
+            "mappingNote": "Bước 7 và 8: chia sẻ thảo luận; điều chỉnh thiết kế (tên bước theo Công văn 3089 mục III.1.b)"
           }
         ],
         "verificationStatus": "UNVERIFIED",
@@ -419,38 +419,38 @@
           {
             "stepKey": "OPENING_PROBLEM",
             "label": "Xác định vấn đề hoặc yêu cầu kỹ thuật",
-            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH Mục 2.1",
-            "mappingNote": "Hoạt động 1: Xác định vấn đề hoặc yêu cầu chế tạo thiết bị"
+            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH mục III.1.b",
+            "mappingNote": "Hoạt động 1: xác định vấn đề hoặc yêu cầu chế tạo sản phẩm"
           },
           {
             "stepKey": "BACKGROUND_KNOWLEDGE",
             "label": "Nghiên cứu kiến thức nền và đề xuất giải pháp",
-            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH Mục 2.2",
-            "mappingNote": "Hoạt động 2: Nghiên cứu kiến thức nền và đề xuất phương án thiết kế"
+            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH mục III.1.b",
+            "mappingNote": "Hoạt động 2, phần nghiên cứu kiến thức nền"
           },
           {
             "stepKey": "PROPOSE_SOLUTION",
             "label": "Xây dựng bản thiết kế sơ bộ",
-            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH Mục 2.2",
-            "mappingNote": "Hoạt động 2b: Phân tích các phương án thiết kế trên nguyên lí khoa học"
+            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH mục III.1.b",
+            "mappingNote": "Hoạt động 2, phần đề xuất các giải pháp thiết kế"
           },
           {
             "stepKey": "SELECT_SOLUTION",
             "label": "Lựa chọn phương án và lập thiết kế chi tiết",
-            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH Mục 2.3",
-            "mappingNote": "Hoạt động 3: Trình bày và bảo vệ phương án thiết kế"
+            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH mục III.1.b",
+            "mappingNote": "Hoạt động 3: trình bày, thảo luận và lựa chọn phương án thiết kế"
           },
           {
             "stepKey": "BUILD_TEST",
             "label": "Chế tạo mẫu thử và thử nghiệm kiểm chứng",
-            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH Mục 2.4",
-            "mappingNote": "Hoạt động 4: Chế tạo mẫu thử theo thiết kế và thử nghiệm"
+            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH mục III.1.b",
+            "mappingNote": "Hoạt động 4: chế tạo sản phẩm; thử nghiệm và đánh giá"
           },
           {
             "stepKey": "CLOSING_SHARE_REFLECT",
             "label": "Báo cáo kết quả, đánh giá và cải tiến",
-            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH Mục 2.5",
-            "mappingNote": "Hoạt động 5: Trình bày sản phẩm và đánh giá cải tiến"
+            "sourceLocator": "Công văn 3089/BGDĐT-GDTrH mục III.1.b",
+            "mappingNote": "Hoạt động 5: trình bày, thảo luận về sản phẩm; điều chỉnh thiết kế"
           }
         ],
         "verificationStatus": "UNVERIFIED",

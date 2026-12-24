@@ -57,8 +57,17 @@ page = page.replace('__SRC__', json.dumps(code).replace('</', '<\\/'))
 tmp = tempfile.mkdtemp()
 hp = os.path.join(tmp, 'm.html')
 open(hp, 'w', encoding='utf-8').write(page)
-dom = subprocess.run([EDGE, '--headless=new', '--disable-gpu', '--virtual-time-budget=20000', '--window-size=8000,8000', '--dump-dom',
-                      'file:///' + hp.replace('\\', '/')], capture_output=True, text=True, encoding='utf-8', timeout=180).stdout
+# Edge can stay open long after it printed the page: read up to the end of the document, then close it
+edge = subprocess.Popen([EDGE, '--headless=new', '--disable-gpu', '--virtual-time-budget=20000', '--window-size=8000,8000', '--dump-dom',
+                         '--user-data-dir=' + os.path.join(tmp, 'p'), 'file:///' + hp.replace('\\', '/')], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+raw = b''
+while b'</html>' not in raw[-4000:]:
+    part = edge.stdout.read1(65536)
+    if not part:
+        break
+    raw += part
+subprocess.run(['taskkill', '/F', '/T', '/PID', str(edge.pid)], capture_output=True)
+dom = raw.decode('utf-8', 'replace')
 m = re.search(r'<pre id="out">(.*?)</pre>', dom, flags=re.S)
 if not m or not m.group(1).strip():
     sys.exit('no layout: ' + dom[-300:])

@@ -44,10 +44,12 @@ def endpoints(root):
 
 if __name__ == '__main__':
     rows = endpoints(sys.argv[1])
+    distinct = len({(verb, path) for path, verb, *_ in rows})
     with open(sys.argv[2], 'w', encoding='utf-8', newline='\n') as out:
-        out.write(f'# STEMotion core API endpoints generated from the controllers ({len(rows)} endpoints)\n\n'
+        out.write(f'# STEMotion core API endpoints generated from the controllers ({distinct} endpoints, {len(rows)} handler methods)\n\n'
+                  'Two endpoints have two methods each: one takes JSON, the other a form with a file.\n\n'
                   '"signed in" means that any signed-in account may call it; the service then checks the workspace or project.\n\n'
                   '| Method | Path | Handler | Authorization | Summary |\n|---|---|---|---|---|\n')
         for path, verb, handler, rule, summary in rows:
             out.write(f'| {verb} | {path} | {handler} | {rule} | {summary} |\n')
-    print(len(rows), 'endpoints')
+    print(distinct, 'endpoints,', len(rows), 'handler methods')

@@ -122,7 +122,7 @@ classDiagram
     +leads(workspaceId, user)
   }
   Workspace "1" --> "1..*" WorkspaceMember : has
-  Workspace "1" --> "0..15" WorkspacePendingMember : keeps seats for
+  Workspace "1" --> "*" WorkspacePendingMember : keeps seats for
   User "1" --> "*" WorkspaceMember : holds
   Workspace "1" --> "*" ClipProject : owns
   ClipProject "1" --> "1..*" ScriptVersion : versions

@@ -1,41 +1,37 @@
 flowchart TB
   subgraph G[Guest, representative of a school]
-
     g0([Start]) --> g1[Send the application: school, team and 3 to 15 people with Gmail and role]
   end
+  subgraph A[Admin]
+    a1{Accept the application?}
+    a2[Refuse with a reason]
+    sr([Application REJECTED, the reason is kept])
+  end
   subgraph S[STEMotion]
-
-    s1{Gmail only, each once, Writer,<br/>Reviewer and Producer present? BR-36}
+    s1{Gmail only, each once, Writer, Reviewer and Producer present? BR-36}
     s1 -->|no| sx([400: the field to correct, nothing stored])
     s1 -->|yes| s2[Store the application PENDING and notify every Admin]
-    s3{A Gmail revoked, an account locked<br/>or an Admin account? BR-37}
+    s3{A Gmail revoked, an account locked or an Admin account? BR-37}
     s3 -->|yes| sy([409 with the names, nothing changes])
     s3 -->|no| s4[Open the workspace; the representative is its Leader BR-01]
-    s5{Does the person already<br/>have an account? BR-40}
+    s5{Does the person already have an account? BR-40}
     s5 -->|yes| s6[Seat the person ACTIVE with a fixed role BR-04]
     s5 -->|no| s7[Allow the Gmail, send an email, keep the seat waiting]
-    s8{Every covered role and a<br/>working Leader kept? BR-03}
+    s8{Every covered role and a working Leader kept? BR-03}
     s8 -->|no| sz([400, nothing changes])
     s8 -->|yes| s9([Members updated])
   end
-  subgraph A[Admin]
-
-    a1{Accept the application?}
-    a2[Refuse with a reason]
-  end
   subgraph M[Member]
-
     m1[Sign in with Google UC-75 or with an account UC-01]
-    m2([Project dashboard of the workspace])
+    m2[Project dashboard of the workspace]
   end
   subgraph L[Leader]
-
     l1[Add a person by Gmail or account name BR-02]
     l2[Pause or remove a member, or hand over the Leader role BR-02]
   end
   g1 --> s1
   s2 --> a1
-  a1 -->|no| a2 --> sr([Application REJECTED])
+  a1 -->|no| a2 --> sr
   a1 -->|yes| s3
   s4 --> s5
   s6 --> m1
