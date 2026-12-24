@@ -53,8 +53,6 @@ for file in sorted(os.listdir(DIAGRAMS)):
     if not file.endswith('.mmd'):
         continue
     source = text(os.path.join(DIAGRAMS, file))
-    if 'erd-logical' in file:      # generated from the migrations
-        continue
     lines = source.splitlines()
     for verb, path in re.findall(r'\b(GET|POST|PUT|PATCH|DELETE) (/[\w{}/.-]+)', source):
         need((verb, normal(path)) in routes, 'endpoints', file, f'{verb} {path}')

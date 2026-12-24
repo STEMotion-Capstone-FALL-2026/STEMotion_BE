@@ -1,12 +1,10 @@
 sequenceDiagram
   actor L as Leader
-  actor N as Member
   participant WC as WorkspaceController
   participant WA as WorkspaceAccess
   participant MS as WorkspaceMembershipService
   participant GW as GoogleWhitelistService
   participant WS as WorkspaceService
-  participant GA as GoogleAuthService
   participant DB as PostgreSQL
   L->>WC: POST /workspaces/{id}/members (Gmail or account name, role)
   WC->>WA: leads(workspaceId, user)
@@ -28,10 +26,3 @@ sequenceDiagram
       MS-->>L: 201, waiting for the first sign-in
     end
   end
-  N->>GA: POST /auth/google (ID token, challenge)
-  GA->>GA: verify the token, the Gmail is on the whitelist
-  GA->>DB: create or find the account
-  GA->>MS: seatOnSignIn(user, email)
-  MS->>WS: seatWaiting(workspace, user, role, leader)
-  MS->>DB: delete the waiting row
-  GA-->>N: 200 with the JWT, the workspace is listed

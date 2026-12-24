@@ -31,9 +31,9 @@ Các lệnh này kiểm tra **tên**. Thứ tự bước và điều kiện rẽ
 | Thành phần | `r4-component.mmd` | 06 | `RenderServiceClient`, `AiGateway`, `CommentAttachments` |
 | Triển khai | `r4-deployment.mmd` | 07 | `docker-compose.home.yml`, `STEMotion_RENDER/scripts/start-home-worker.bat` |
 | ERD khái niệm | `tools/conceptual_erd.py` | 08 | `schema/schema.md` |
-| ERD logic, 5 nhóm | `r4-erd-logical-1` đến `5` | 09 | `src/main/resources/db/migration`, V1 đến V39 |
+| ERD logic, 7 nhóm, đủ 43 bảng | `schema/schema.json` | 09, trang 1 đến 7 | `src/main/resources/db/migration`, V1 đến V39 |
 | Lớp: thực thể; dịch vụ và quy tắc | `r4-class-core.mmd` | 10, trang 1 và 2 | Các lớp cùng tên |
-| Tuần tự (8) | `r4-seq-*.mmd` | 11, trang 1 đến 8 | Tên hàm ghi trên từng mũi tên |
+| Tuần tự (11) | `r4-seq-*.mmd` | 11, trang 1 đến 11 | Tên hàm ghi trên từng mũi tên |
 | Thuật toán khớp thời lượng | `r4-algo-sync.mmd` | 12 | `NarrationToolsService.syncDurations` và `/sync-durations` của RENDER |
 
 Số liệu tạo từ code, không gõ tay: 43 bảng (`schema/schema.md`), 138 endpoint kèm quyền (`schema/api_endpoints.md`, khớp với `docs/api/openapi.json` xuất từ API đang chạy), 77 use case (`diagrams/use-cases.md`).

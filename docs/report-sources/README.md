@@ -6,7 +6,7 @@ folder, not in this repository.
 
 | Folder | Content |
 |---|---|
-| `diagrams/` | Mermaid sources (`*.mmd`) of the activity, state, screen-flow, component, deployment, class, sequence, algorithm and logical ERD diagrams; `context_svg.py` and `context.svg` (context diagram, Report 1); `gantt.svg` (Report 2) |
+| `diagrams/` | Mermaid sources (`*.mmd`) of the activity, state, screen-flow, component, deployment, class, sequence and algorithm diagrams; `context_svg.py` and `context.svg` (context diagram, Report 1); `gantt.svg` (Report 2) |
 | `diagrams/use-cases.md` | Generated: the 77 use cases with actors, description and the controller method or web file behind each |
 | `diagrams/drawio/` | Generated draw.io files 01 to 12, one per diagram type. The figures of the reports and slides are exported from these |
 | `tools/` | Scripts that generate the diagrams, tables and documents (see below) |
@@ -15,7 +15,7 @@ folder, not in this repository.
 Main scripts:
 
 - `tools/schema_from_migrations.py`: replays the Flyway migrations (`src/main/resources/db/migration` and `db/bridge-prod`, plus the two auth scripts applied by hand) into `schema/schema.json` and `schema/schema.md`. Report 4 Table 10 comes from this file.
-- `tools/erd_logical.py`: writes the five logical ERDs (`diagrams/r4-erd-logical-*.mmd`) from `schema/schema.json`.
+- `tools/gen_drawio.py ... erd`: draws the seven logical ERDs from `schema/schema.json`; it stops when a table is missing or is drawn twice.
 - `tools/conceptual_erd.py`: writes draw.io file 08; every entity must name a table of `schema/schema.json`.
 - `tools/use_cases.py`: writes `diagrams/use-cases.md` and draw.io file 02; every use case must name a controller method or web file that exists.
 - `tools/gen_drawio.py`: writes the other draw.io files from the Mermaid sources. The positions of the activity, state, screen-flow, component and deployment diagrams are set in this file.

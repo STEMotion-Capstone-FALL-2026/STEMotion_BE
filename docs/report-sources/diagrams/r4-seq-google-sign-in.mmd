@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor N as Member
+  participant GA as GoogleAuthService
+  participant MS as WorkspaceMembershipService
+  participant WS as WorkspaceService
+  participant DB as PostgreSQL
+  N->>GA: POST /auth/google (ID token, challenge)
+  GA->>GA: verify the token and use the challenge once
+  alt the Gmail is not on the active whitelist
+    GA-->>N: 403 ACCOUNT_NOT_IN_SYSTEM, no account is created
+  else the Gmail is allowed
+    GA->>DB: find the account of this Google identity, or create it
+    GA->>MS: seatOnSignIn(user, email)
+    loop each seat kept for this Gmail (BR-40)
+      MS->>WS: seatWaiting(workspace, user, role, leader)
+      MS->>DB: delete the waiting row
+    end
+    GA-->>N: 200 with the JWT, the workspaces are listed
+  end

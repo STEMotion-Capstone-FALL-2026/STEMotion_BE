@@ -554,67 +554,71 @@ def deployment():
     d.save('07 Deployment diagram.drawio')
 
 
-# ------------------------------------------------------------------ 09 logical ERD, all tables in one diagram
-CARD = {'ONLY_ONE': 'ERmandOne', 'ZERO_OR_ONE': 'ERzeroToOne', 'ZERO_OR_MORE': 'ERzeroToMany', 'ONE_OR_MORE': 'ERoneToMany'}
-
-
-ERD = [('1-accounts', 'Accounts and workspaces'), ('2-content', 'Projects, scripts, clips'), ('3-stem', 'STEM framework'),
-       ('4-collab', 'Project collaboration'), ('5-notices-applications', 'Applications and notices')]
+# ------------------------------------------------------------------ 09 logical ERD, drawn from schema/schema.json
+# Every table stands on exactly one page: page title -> columns of tables, top to bottom. A line is a FOREIGN KEY constraint
+# between two tables of the page; a key to a table of another page names that table in its row.
+ERD = [('Accounts and sign-in', [['users', 'account_security_audit', 'google_auth_challenges'], ['google_identities', 'google_login_whitelist'], ['notification_outbox', 'notification_audit']]),
+       ('Workspaces and applications', [['workspaces', 'workspace_members', 'workspace_pending_members'], ['workspace_applications', 'workspace_application_members'],
+                                        ['youtube_channel_connections', 'app_notifications', 'ai_provider_settings']]),
+       ('Projects and scripts', [['clip_projects', 'status_histories'], ['script_versions', 'scenes'], ['ai_requests', 'remotion_templates']]),
+       ('Production, review and publishing', [['compositions', 'render_jobs'], ['clips', 'publications'], ['feedback_comments', 'publish_records']]),
+       ('STEM catalogue and brief', [['stem_catalog', 'stem_settings'], ['stem_briefs', 'stem_evidence'], ['stem_validation_runs', 'stem_validation_limits']]),
+       ('STEM decisions and learning cards', [['stem_assessments', 'stem_receipts'], ['stem_p5_snapshots'], ['stem_p5_compatibility', 'stem_audit']]),
+       ('Project collaboration', [['project_proposals'], ['project_members', 'project_join_requests'], ['edit_leases', 'contribution_events']])]
+# id columns without a constraint whose target is unambiguous: V27, V28 and V33 to V39 create their tables without foreign keys on purpose
+LOGICAL = {'project_id': 'clip_projects', 'workspace_id': 'workspaces', 'script_version_id': 'script_versions', 'clip_id': 'clips'} | \
+          {k: 'users' for k in ('user_id', 'actor_id', 'holder_id', 'proposer_id', 'decided_by', 'revoked_by', 'released_by', 'connected_by',
+                                'created_by', 'updated_by', 'recipient_id', 'reviewed_by', 'invited_by', 'withdrawn_by', 'status_changed_by')}
 
 
 def erd():
-    files = [f'r4-erd-logical-{f}.mmd' for f, _ in ERD]
-    assert set(files) == {x for x in os.listdir(DG) if x.startswith('r4-erd-logical-') and x.endswith('.mmd')}
-    pages = [erd_page([f], f'{i + 1} {t}') for i, (f, (_, t)) in enumerate(zip(files, ERD))]
-    save_pages('09 Logical ERD (database).drawio', pages + [erd_page(files, '6 All tables')])
+    T = json.load(open(os.path.join(DG, '..', 'schema', 'schema.json'), encoding='utf-8'))['tables']
+    placed = [t for _, cols in ERD for c in cols for t in c]
+    assert sorted(placed) == sorted(T), sorted(set(placed) ^ set(T))
+    save_pages('09 Logical ERD (database).drawio', [erd_page(T, title, cols) for title, cols in ERD])
 
 
-def erd_page(files, title):
-    ents, rels, order = {}, [], []
-    for f in files:
-        s = read(f)
-        for m in re.finditer(r'^\s*(\w+)\s*\{(.*?)^\s*\}', s, flags=re.S | re.M):
-            name, body = m.group(1), [l.strip() for l in m.group(2).splitlines() if l.strip()]
-            if name not in ents:
-                order.append(name)
-            if len(body) > len(ents.get(name, [])):
-                ents[name] = body
-        for l in s.splitlines():
-            if re.match(r'^\s*\w+\s+[|}o][|o]?\.\.|^\s*\w+\s+[|}o][|o]?--', l) and l.strip() not in rels:
-                rels.append(l.strip())
-    code = 'erDiagram\n' + ''.join(f'  {n} {{\n' + ''.join(f'    {a}\n' for a in ents[n]) + '  }\n' for n in order) + \
-           ''.join(f'  {r}\n' for r in rels)
-    lay = layout('erd-' + title.split()[0], code)
-    d = Doc(title)
-    E, R = lay['db']['entities'], lay['db']['relationships']
-    cell = {}
-    for name in order:
-        b = next(n for n in lay['nodes'] if re.match('^entity-' + re.escape(name.replace('_', '')) + '-', n['id']))
-        attrs = E[name]['attributes']
-        head = 30
-        rh = max(20, (b['h'] - head) / max(1, len(attrs)))
-        t = d.v(f'<b>{name.lower()}</b>', 'swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;'
-                'resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;'
-                'fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;' + FONT, b['x'], b['y'], b['w'] + 20, head + rh * len(attrs))
-        for k, a in enumerate(attrs):
-            keys = ','.join(a.get('attributeKeyTypeList') or [])
-            com = a.get('attributeComment', '')
-            v = (f'<b>{keys}</b> ' if keys else '') + f'{a["attributeName"]}: <font color="#555555">{a["attributeType"]}</font>' + \
-                (f' <i><font color="#888888">({com})</font></i>' if com else '')
-            d.v(v, 'text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;'
-                'rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;' + FONT + 'fontSize=12;',
-                0, head + k * rh, b['w'] + 20, rh, parent=t)
-        cell[name] = t
-    paths = [p for p in lay['paths'] if 'relationshipLine' in (p['cls'] or '')]
-    for k, r in enumerate(R):
-        sp = r['relSpec']
-        pts = [tuple(q) for q in paths[k]['samp'][2:-2:2]] if len(paths) == len(R) else []
-        st = (f'curved=1;html=1;startArrow={CARD[sp["cardB"]]};endArrow={CARD[sp["cardA"]]};'
-              'startFill=0;endFill=0;startSize=12;endSize=12;labelBackgroundColor=#ffffff;fontColor=#555555;' + FONT + 'fontSize=11;')
-        if sp['relType'] == 'NON_IDENTIFYING':
-            st += 'dashed=1;'
-        d.e(r.get('roleA', ''), st, cell[r['entityA']], cell[r['entityB']], pts=pts)
-    print(title, len(order), 'tables', len(R), 'relations')
+def erd_page(T, title, cols):
+    d, W, GAP, HEAD, ROW, F = Doc(title), 356, 64, 32, 23, 16
+    at, cell, row = {}, {}, {}
+    for c, names in enumerate(cols):
+        y = 0
+        for name in names:
+            t = T[name]
+            fk = {k.strip(): r for f in t['fk'] for k, r in [f.split(' -> ')]}
+            shown = [k for k in t['columns'] if k not in ('created_at', 'updated_at')]
+            x, h = c * (W + GAP), HEAD + ROW * len(shown)
+            cell[name] = d.v(f'<b>{name}</b>', f'swimlane;fontStyle=0;horizontal=1;startSize={HEAD};collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;'
+                             'fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;' + FONT + f'fontSize={F + 1};', x, y, W, h)
+            for k, col in enumerate(shown):
+                keys = ','.join(q for q, on in (('PK', col in t['pk']), ('FK', col in fk), ('UK', col in t['unique'])) if on)
+                kind = t['types'][col].lower().replace('timestamp(6)', 'timestamp').replace('timestamp with time zone', 'timestamptz').replace('double precision', 'double')
+                ref = fk.get(col) or (LOGICAL.get(col) if LOGICAL.get(col) != name else None)
+                text = (f'<b>{keys}</b> ' if keys else '') + col + (f' <font color="#555555">→ {ref}{"" if col in fk else ", no FK"}</font>' if ref else f' <font color="#555555">{kind}</font>')
+                row[name, col] = d.v(text, 'text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;overflow=hidden;rotatable=0;whiteSpace=nowrap;html=1;'
+                                     + FONT + f'fontSize={F if len(re.sub("<[^>]+>", "", text)) < 44 else F - 2};', 0, HEAD + k * ROW, W, ROW, parent=cell[name])
+            at[name] = (c, x, y, shown)
+            y += h + 40
+    used = {}
+    for name, (c, x, y, shown) in at.items():
+        t = T[name]
+        for f in t['fk']:
+            col, ref = f.split(' -> ')
+            if ref not in at or ref == name:
+                continue
+            c2, x2, y2, shown2 = at[ref]
+            assert abs(c - c2) <= 1, (name, ref)
+            side = 0 if c2 <= c else 1                      # leave to the left unless the target stands to the right
+            entry = side if c == c2 else 1 - side
+            gutter = c if side == 0 else c + 1              # gutter 0 is left of the first column
+            k = used[gutter] = used.get(gutter, 0) + 1
+            gx = gutter * (W + GAP) - GAP / 2 + (k - 2) * 12
+            fy = y + HEAD + (shown.index(col) + 0.5) * ROW
+            ty = y2 + HEAD + (shown2.index(T[ref]['pk'][0]) + 0.5) * ROW
+            st = (f'edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow={"ERzeroToOne" if col in t["unique"] else "ERzeroToMany"};'
+                  f'endArrow={"ERmandOne" if col in t["notnull"] else "ERzeroToOne"};startFill=0;endFill=0;startSize=10;endSize=10;strokeColor=#44546a;' + ex((side, 0.5), (entry, 0.5)))
+            d.e('', st, row[name, col], row[ref, T[ref]['pk'][0]], pts=[(gx, fy), (gx, ty)])
+    print(title, len(at), 'tables')
     return d
 
 
@@ -705,9 +709,10 @@ def classes():
 
 
 # ------------------------------------------------------------------ 11 sequence diagrams, one page each
-SEQ = [('r4-seq-application.mmd', 'Apply for a workspace'), ('r4-seq-workspace.mmd', 'Add a member'), ('r4-seq-ai.mmd', 'Request AI assistance'),
-       ('r4-seq-review.mmd', 'Submit and review a script'), ('r4-seq-render.mmd', 'Render and callback'),
-       ('r4-seq-approve.mmd', 'Approve the video'),
+SEQ = [('r4-seq-apply.mmd', 'Apply for a workspace'), ('r4-seq-application-approve.mmd', 'Approve an application'),
+       ('r4-seq-member-add.mmd', 'Add a member'), ('r4-seq-google-sign-in.mmd', 'Sign in with Google'),
+       ('r4-seq-ai.mmd', 'Request AI assistance'), ('r4-seq-submit.mmd', 'Submit a script'), ('r4-seq-review.mmd', 'Review a script'),
+       ('r4-seq-render.mmd', 'Render and callback'), ('r4-seq-approve.mmd', 'Approve the video'),
        ('r4-seq-publish.mmd', 'Publish the clip'), ('r4-seq-notify.mmd', 'Deliver a notification')]
 MSG = re.compile(r'^\s*([\w ]+?)\s*(-->>|->>|-->|->|--x|-x|--\)|-\))\s*([+-]?)\s*([\w ]+?)\s*:\s*(.*)$')
 

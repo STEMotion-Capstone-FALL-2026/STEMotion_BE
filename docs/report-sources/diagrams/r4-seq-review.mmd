@@ -1,5 +1,4 @@
 sequenceDiagram
-  actor W as Writer
   actor R as Reviewer
   participant SC as ScriptController
   participant WA as WorkspaceAccess
@@ -7,17 +6,6 @@ sequenceDiagram
   participant DB as PostgreSQL
   participant RG as ReviewIndependenceGuard
   participant ST as StemService
-  W->>SC: POST /scripts/{id}/submit-review
-  SC->>SS: submitForReview(id, user)
-  SS->>DB: lockOrThrow(id): SELECT … FOR UPDATE, workspace ACTIVE
-  SS->>WA: requireProjectRole(id, user, WRITER)
-  SS->>ST: submission(project, version)
-  alt no scene (BR-08) or a STRICT check fails (BR-ST01 to ST07, ST09)
-    ST-->>W: 400 STEM_VALIDATION_FAILED with the findings
-  else checks pass
-    SS->>SS: status IN_REVIEW, the version is locked (BR-06)
-    SS-->>W: 200 ScriptResponse
-  end
   R->>SC: POST /scripts/{id}/approve or /scripts/{id}/request-changes
   SC->>WA: hasProjectRole(id, user, REVIEWER)
   SC->>SS: approve or requestChanges(id, request, user)
