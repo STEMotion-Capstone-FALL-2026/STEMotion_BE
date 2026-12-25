@@ -10,21 +10,21 @@ ITER = [  # id, start, end, demo goal, colour
     ('It4', date(2026, 11, 2), date(2026, 11, 13), 'WF-03 runs end to end: composition rendered to MP4', '#4a78b5'),
     ('It5', date(2026, 11, 16), date(2026, 11, 27), 'WF-04 publishes; STEM checks and collaboration on host', '#4a78b5'),
     ('It6', date(2026, 11, 30), date(2026, 12, 11), 'WF-01 to WF-04 pass on the hosted system; Report 5', '#4a78b5'),
-    ('It7', date(2026, 12, 14), date(2026, 12, 18), 'Release tag, user guide, final report and defense', '#4a78b5'),
+    ('It7', date(2026, 12, 14), date(2026, 12, 18), 'Release tag, user guide and final report', '#4a78b5'),
     ('It8', date(2026, 12, 18), date(2026, 12, 24), 'Main flow without the Admin; one outcome per project', '#4a78b5'),
 ]
-EXTRA = [  # work packages added after Review 2, after the committee update of 12/12/2026 and after the first defense
+EXTRA = [  # work packages added after Review 2 and after the first defense of 11/12/2026
     ('Package 9 STEM integration', date(2026, 11, 9), date(2026, 11, 27), '#c9652a', 'added after Review 2'),
     ('Package 10 Collaboration', date(2026, 11, 16), date(2026, 11, 27), '#c9652a', 'added after Review 2'),
     ('Package 12 Committee feedback, applications', date(2026, 12, 10), date(2026, 12, 16), '#c9652a',
-     'added after the committee update of 12/12/2026'),
-    ('Package 13 Changes after the first defense', date(2026, 12, 18), date(2026, 12, 24), '#c9652a', 'council feedback'),
+     'committee feedback of 12/12, after the first defense'),
+    ('Package 13 Changes after the first defense', date(2026, 12, 18), date(2026, 12, 24), '#c9652a', 'council feedback of the first defense'),
 ]
 MILES = [
     (date(2026, 9, 25), 'Report 1'), (date(2026, 9, 26), 'Review 1'), (date(2026, 10, 2), 'Report 2'),
     (date(2026, 10, 16), 'Report 3'), (date(2026, 10, 30), 'Report 4'), (date(2026, 11, 3), 'Review 2'),
     (date(2026, 11, 19), 'Package to supervisor'), (date(2026, 11, 28), 'Hosted smoke tests'),
-    (date(2026, 12, 11), 'Report 5'), (date(2026, 12, 18), 'Reports 6 and 7, slides'),
+    (date(2026, 12, 11), 'Report 5, first defense'), (date(2026, 12, 18), 'Reports 6 and 7, slides'),
 ]
 
 W, LEFT, RIGHT, TOP, ROW = 1700, 470, 120, 70, 50
@@ -83,7 +83,7 @@ for name, s, e, col, why in EXTRA:
 # milestones row
 y += 10
 o.append(f'<text x="16" y="{y + 24}" font-size="17" font-weight="700" fill="#14233a">Gates and deadlines</text>')
-o.append(f'<text x="16" y="{y + 44}" font-size="13" fill="#333">Reports 1 to 7 and reviews</text>')
+o.append(f'<text x="16" y="{y + 44}" font-size="13" fill="#333">Reports 1 to 7, reviews, first defense</text>')
 labels = []
 for i, (d, label) in enumerate(MILES):
     xx = x(d) + (W - LEFT - RIGHT) / days / 2
@@ -92,7 +92,7 @@ for i, (d, label) in enumerate(MILES):
     o.append(f'<line x1="{xx:.1f}" y1="{y + 28}" x2="{xx:.1f}" y2="{ly - 14}" stroke="#b00020" stroke-width="1"/>')
     labels.append(f'<text x="{xx:.1f}" y="{ly}" font-size="14" text-anchor="middle" fill="#b00020" stroke="#fff" stroke-width="5" paint-order="stroke">{label} {d.strftime("%d/%m")}</text>')
 o += labels
-o.append(f'<text x="16" y="{H - 16}" font-size="13" fill="#555">Blue: iterations, each ending with the demo goal on the left. Orange: packages added after Review 2, after the committee update and after the first defense. Red diamonds: report deadlines and reviews. Source: Report2_Project_Schedule.xlsx.</text>')
+o.append(f'<text x="16" y="{H - 16}" font-size="13" fill="#555">Blue: iterations, each ending with the demo goal on the left. Orange: packages added after Review 2 and after the first defense of 11/12/2026. Red diamonds: report deadlines, reviews and the first defense. Source: Report2_Project_Schedule.xlsx.</text>')
 o.append('</svg>')
 open(sys.argv[1], 'w', encoding='utf-8').write('\n'.join(o))
 
