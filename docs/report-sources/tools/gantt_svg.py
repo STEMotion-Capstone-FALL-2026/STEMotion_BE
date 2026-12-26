@@ -11,14 +11,14 @@ ITER = [  # id, start, end, demo goal, colour
     ('It5', date(2026, 11, 16), date(2026, 11, 27), 'WF-04 publishes; STEM checks and collaboration on host', '#4a78b5'),
     ('It6', date(2026, 11, 30), date(2026, 12, 11), 'WF-01 to WF-04 pass on the hosted system; Report 5', '#4a78b5'),
     ('It7', date(2026, 12, 14), date(2026, 12, 18), 'Release tag, user guide and final report', '#4a78b5'),
-    ('It8', date(2026, 12, 18), date(2026, 12, 24), 'Main flow without the Admin; one outcome per project', '#4a78b5'),
+    ('It8', date(2026, 12, 18), date(2026, 12, 26), 'Main flow without the Admin; one outcome per project', '#4a78b5'),
 ]
 EXTRA = [  # work packages added after Review 2 and after the first defense of 11/12/2026
     ('Package 9 STEM integration', date(2026, 11, 9), date(2026, 11, 27), '#c9652a', 'added after Review 2'),
     ('Package 10 Collaboration', date(2026, 11, 16), date(2026, 11, 27), '#c9652a', 'added after Review 2'),
     ('Package 12 Committee feedback, applications', date(2026, 12, 10), date(2026, 12, 16), '#c9652a',
      'committee feedback of 12/12, after the first defense'),
-    ('Package 13 Changes after the first defense', date(2026, 12, 18), date(2026, 12, 24), '#c9652a', 'council feedback of the first defense'),
+    ('Package 13 Changes after the first defense', date(2026, 12, 18), date(2026, 12, 26), '#c9652a', 'council feedback of the first defense'),
 ]
 MILES = [
     (date(2026, 9, 25), 'Report 1'), (date(2026, 9, 26), 'Review 1'), (date(2026, 10, 2), 'Report 2'),
@@ -33,8 +33,8 @@ H = TOP + ROW * (len(ITER) + len(EXTRA)) + 190
 
 
 def span(s, e):
-    """Bar label; a bar shorter than a week shows the days only."""
-    if (e - s).days < 7 and s.month == e.month:
+    """Bar label; a bar shorter than ten days shows the days only."""
+    if (e - s).days < 10 and s.month == e.month:
         return f'{s.day}–{e.strftime("%d/%m")}'
     return f'{s.strftime("%d/%m")}–{e.strftime("%d/%m")}'
 

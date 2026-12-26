@@ -85,8 +85,8 @@
 <text x="1500.6" y="392" font-size="14" fill="#4a78b5">14–18/12</text>
 <text x="16" y="440" font-size="17" font-weight="700" fill="#14233a">It8</text>
 <text x="62" y="440" font-size="14" fill="#333">Main flow without the Admin; one outcome per project</text>
-<rect x="1483.9" y="424" width="74.7" height="26" rx="4" fill="#4a78b5"/>
-<text x="1489.9" y="442" font-size="14" fill="#fff">18–24/12</text>
+<rect x="1483.9" y="424" width="96.1" height="26" rx="4" fill="#4a78b5"/>
+<text x="1489.9" y="442" font-size="14" fill="#fff">18–26/12</text>
 <text x="16" y="490" font-size="15" font-weight="700" fill="#7a3b00">Package 9 STEM integration</text>
 <text x="16" y="508" font-size="12" fill="#7a3b00">added after Review 2</text>
 <rect x="1067.7" y="474" width="202.8" height="26" rx="4" fill="#c9652a"/>
@@ -101,8 +101,8 @@
 <text x="1404.6" y="592" font-size="14" fill="#fff">10–16/12</text>
 <text x="16" y="640" font-size="15" font-weight="700" fill="#7a3b00">Package 13 Changes after the first defense</text>
 <text x="16" y="658" font-size="12" fill="#7a3b00">council feedback of the first defense</text>
-<rect x="1483.9" y="624" width="74.7" height="26" rx="4" fill="#c9652a"/>
-<text x="1489.9" y="642" font-size="14" fill="#fff">18–24/12</text>
+<rect x="1483.9" y="624" width="96.1" height="26" rx="4" fill="#c9652a"/>
+<text x="1489.9" y="642" font-size="14" fill="#fff">18–26/12</text>
 <text x="16" y="704" font-size="17" font-weight="700" fill="#14233a">Gates and deadlines</text>
 <text x="16" y="724" font-size="13" fill="#333">Reports 1 to 7, reviews, first defense</text>
 <path d="M592.7,684 l9,12 l-9,12 l-9,-12 z" fill="#b00020"/>
