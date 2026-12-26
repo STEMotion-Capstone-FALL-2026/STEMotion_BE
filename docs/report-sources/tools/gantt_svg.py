@@ -33,8 +33,8 @@ H = TOP + ROW * (len(ITER) + len(EXTRA)) + 190
 
 
 def span(s, e):
-    """Bar label; a bar shorter than a week shows the days only."""
-    if (e - s).days < 7 and s.month == e.month:
+    """Bar label; a bar shorter than ten days shows the days only."""
+    if (e - s).days < 10 and s.month == e.month:
         return f'{s.day}–{e.strftime("%d/%m")}'
     return f'{s.strftime("%d/%m")}–{e.strftime("%d/%m")}'
 
