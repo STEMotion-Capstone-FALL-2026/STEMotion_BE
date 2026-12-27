@@ -155,7 +155,7 @@ public class RenderService {
             .requestedBy(authService.findUserOrThrow(currentUserId))
             .status(RenderStatus.QUEUED)
             .progress(0)
-            .stage("Queued")
+            .stage("Đang xếp hàng kết xuất")
             .resolution(resolution)
             .fps(fps)
             .ttsVoice(ttsVoice)
