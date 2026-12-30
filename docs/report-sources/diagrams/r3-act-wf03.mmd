@@ -16,7 +16,7 @@ flowchart TB
     s3 -->|no| x3([409, nothing queued])
     s3 -->|yes| s4[Freeze the composition revision and queue the job; video RENDERING]
     s6{Job completed?}
-    s6 -->|no| x6([Failed after 3 attempts: video NOT_RENDERED with the error])
+    s6 -->|no| x6([3 attempts failed: video NOT_RENDERED with the error])
     s6 -->|yes| s7[Record the clip with its size, resolution, fps and duration]
     s5{Narration synced, QA passed? BR-38, BR-08}
     s5 -->|no| x5([400 with what to correct])
