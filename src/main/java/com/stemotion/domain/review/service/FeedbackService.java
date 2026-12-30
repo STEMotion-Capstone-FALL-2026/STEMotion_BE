@@ -303,6 +303,9 @@ public class FeedbackService {
         // The reviewer watches this composition in the web player: without synced narration it
         // has no captions, and its scene lengths are guesses rather than the voice's.
         NarrationSync.requireSynced(compositionService.renderInput(version).scenes());
+        // The reviewer could never approve a composition with QA errors. Only the composition is
+        // checked: its final MP4 may not exist yet, so nothing about a render blocks the submission.
+        requireQaPassed(projectId, false, "Sửa các lỗi này rồi gửi duyệt lại.");
         if(stem!=null)stem.submission(project,version);
         if(stem!=null)stem.checkSubmitVideoReview(project,version,producerId);
         if(stemArtifacts!=null)stemArtifacts.submission(project,producerId);
@@ -350,7 +353,7 @@ public class FeedbackService {
                 "Resolve the " + openNotes + " open review note(s) before approving the clip"
             );
         }
-        requireQaPassed(projectId, clip.isPresent());
+        requireQaPassed(projectId, clip.isPresent(), "Trả clip về sản xuất để sửa rồi gửi duyệt lại.");
 
         var artifactReview=stemArtifacts==null?null:stemArtifacts.beforeReview(project);
         var from = project.getPipelineStatus();
@@ -418,11 +421,12 @@ public class FeedbackService {
     }
 
     /**
-     * An approved clip must be publishable, so every FAIL of the pre-publish QA blocks approval.
+     * An approved clip must be publishable, so every FAIL of the pre-publish QA blocks approval,
+     * and a composition with one is not sent for review. {@code nextStep} tells the caller what to do.
      * Without an MP4 of the reviewed revision (approval in the web player) the composition itself
      * is checked: the approval renders it, so the render checks run again when it is published.
      */
-    private void requireQaPassed(String projectId, boolean rendered) {
+    private void requireQaPassed(String projectId, boolean rendered, String nextStep) {
         var report = rendered ? clipQaService.run(projectId) : clipQaService.runOnComposition(projectId);
         List<QaFinding> fails = report.findings().stream()
             .filter(f -> f.severity() == QaSeverity.FAIL)
@@ -442,7 +446,7 @@ public class FeedbackService {
         details.put("failCount", fails.size());
         details.put("findings", findings);
         throw new ApiException(HttpStatus.BAD_REQUEST, "QA_FAILED",
-            "Kiểm tra tự động chưa đạt (%d lỗi). Trả clip về sản xuất để sửa rồi gửi duyệt lại.".formatted(fails.size()),
+            "Kiểm tra tự động chưa đạt (%d lỗi). %s".formatted(fails.size(), nextStep),
             details);
     }
 

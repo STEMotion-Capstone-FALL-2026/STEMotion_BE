@@ -191,6 +191,46 @@ class WebFirstReviewTest {
     }
 
     @Test
+    @DisplayName("a composition failing QA is not sent for review: 400 QA_FAILED with the findings, the status stays")
+    void submitRefusedWhenTheCompositionFailsQa() {
+        when(qa.runOnComposition("project")).thenReturn(failing(TOO_SHORT));
+        for (VideoStatus status : List.of(VideoStatus.NOT_RENDERED, VideoStatus.RENDERING)) {
+            project.setVideoStatus(status);
+            assertThatThrownBy(() -> service.submitForVideoReview("project", "producer"))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+                    assertThat(e.getCode()).isEqualTo("QA_FAILED");
+                    // The producer fixes the clip; only the reviewer's refusal says to send it back.
+                    assertThat(e.getMessage()).contains("1 lỗi").contains("Sửa").doesNotContain("Trả clip về");
+                    assertThat(e.getDetails()).containsEntry("failCount", 1).containsKey("findings");
+                });
+            assertThat(project.getVideoStatus()).isEqualTo(status);
+        }
+        verify(projects, never()).save(any());
+        verify(history, never()).record(any(), any(), any(), anyString());
+    }
+
+    @Test
+    @DisplayName("QA warnings do not stop the producer from sending the composition for review")
+    void submitAllowsQaWarnings() {
+        when(qa.runOnComposition("project")).thenReturn(new QaReport("project", true, 0, 1,
+            List.of(new QaFinding(QaCheck.CONTRAST_READABILITY, QaSeverity.WARN, "s1", "Màu nhạt.", null))));
+        service.submitForVideoReview("project", "producer");
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.IN_QA);
+    }
+
+    @Test
+    @DisplayName("a finding about a rendered MP4 does not stop the composition from being sent for review")
+    void submitIgnoresFindingsOfTheRenderedMp4() {
+        when(clips.findCurrent(project, "version")).thenReturn(Optional.of(clipOfRevision(3)));
+        when(qa.run("project")).thenReturn(failing(new QaFinding(QaCheck.CAPTION_SYNC, QaSeverity.FAIL, "s2",
+            "Phụ đề kéo dài 4.6s, quá thời lượng phân cảnh 4.0s.", "Tăng thời lượng phân cảnh.")));
+        service.submitForVideoReview("project", "producer");
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.IN_QA);
+        verify(qa).runOnComposition("project");
+    }
+
+    @Test
     @DisplayName("a composition failing QA (12 s < 20 s) is not approved: 400 QA_FAILED with the findings, nothing changes")
     void approvalRefusedWhenTheCompositionFailsQa() {
         project.setVideoStatus(VideoStatus.IN_QA);
