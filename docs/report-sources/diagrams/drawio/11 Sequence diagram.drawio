@@ -109,7 +109,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="rules" parent="1" vertex="1" value="Gmail only, unique emails,&#xA;Writer, Reviewer and&#xA;Producer present (BR-36)" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;">
+        <mxCell id="rules" parent="1" vertex="1" value="Gmail only, unique emails,&#xA;Writer, Reviewer and&#xA;Producer present (BR-24)" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;">
           <mxGeometry x="778" y="590" width="430" height="112" as="geometry" />
         </mxCell>
         <mxCell id="silent" edge="1" parent="1" value="accepted silently,&#xA;nothing stored" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
@@ -180,7 +180,7 @@
         <mxCell id="guard164" parent="1" vertex="1" value="[a listed Gmail is revoked, its account is locked, or it is an Admin account]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
           <mxGeometry x="164" y="455" width="950" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="guard94" parent="1" vertex="1" value="[everyone can join (one transaction, BR-37)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
+        <mxCell id="guard94" parent="1" vertex="1" value="[everyone can join (one transaction, BR-25)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
           <mxGeometry x="94" y="672" width="950" height="36" as="geometry" />
         </mxCell>
         <mxCell id="guard451" parent="1" vertex="1" value="[each listed person]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
@@ -297,7 +297,7 @@
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg1446" edge="1" parent="1" value="insert workspace_pending_members&#xA;(BR-40)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;;;">
+        <mxCell id="msg1446" edge="1" parent="1" value="insert workspace_pending_members&#xA;(BR-28)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;;;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1003" y="1446" as="sourcePoint" />
             <mxPoint x="1555" y="1446" as="targetPoint" />
@@ -447,7 +447,7 @@
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="v28" parent="1" vertex="1" value="[a Gmail without an account (BR-40)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
+        <mxCell id="v28" parent="1" vertex="1" value="[a Gmail without an account (BR-28)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
           <mxGeometry x="96" y="1284" width="600" height="38" as="geometry" />
         </mxCell>
         <mxCell id="e29" edge="1" parent="1" value="POST /workspaces&#xA;/{id}/members&#xA;(Gmail or account&#xA;name, role)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
@@ -613,7 +613,7 @@
         <mxCell id="v17" parent="1" vertex="1" value="[the Gmail is allowed]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
           <mxGeometry x="104" y="892" width="600" height="38" as="geometry" />
         </mxCell>
-        <mxCell id="v18" parent="1" vertex="1" value="[each seat kept for this Gmail (BR-40)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
+        <mxCell id="v18" parent="1" vertex="1" value="[each seat kept for this Gmail (BR-28)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;text;strokeColor=none;align=left;fontStyle=2;">
           <mxGeometry x="884" y="1172" width="700" height="38" as="geometry" />
         </mxCell>
         <mxCell id="e19" edge="1" parent="1" value="POST /auth/google&#xA;(ID token,&#xA;challenge)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
@@ -1175,7 +1175,7 @@
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="v17" vertex="1" parent="1" value="[the reviewer wrote or submitted this script, any role, Admin included (BR-30)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;text;strokeColor=none;align=left;fontStyle=2;">
+        <mxCell id="v17" vertex="1" parent="1" value="[the reviewer wrote or submitted this script, any role, Admin included (BR-18)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;text;strokeColor=none;align=left;fontStyle=2;">
           <mxGeometry x="95" y="1255" width="1895" height="38" as="geometry" />
         </mxCell>
         <mxCell id="e18" edge="1" parent="1" value="requireIndependentScriptReviewer(project,&#xA;reviewer)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=5;">
@@ -1637,7 +1637,7 @@
         <mxCell id="v5" vertex="1" parent="1" value="alt" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;shape=umlFrame;width=84;height=40;fontStyle=1;align=left;verticalAlign=top;spacingLeft=13;spacingTop=4;">
           <mxGeometry x="85" y="616" width="1620" height="953" as="geometry" />
         </mxCell>
-        <mxCell id="v6" vertex="1" parent="1" value="[the reviewer produced or sent this clip, any role (BR-30)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;text;strokeColor=none;align=left;fontStyle=2;">
+        <mxCell id="v6" vertex="1" parent="1" value="[the reviewer produced or sent this clip, any role (BR-18)]" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;text;strokeColor=none;align=left;fontStyle=2;">
           <mxGeometry x="177" y="616" width="1525" height="40" as="geometry" />
         </mxCell>
         <mxCell id="e7" edge="1" parent="1" value="403 SELF_REVIEW_FORBIDDEN" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=5;dashed=1;endArrow=open;endFill=0;">
@@ -2122,7 +2122,7 @@
         <mxCell id="v8" vertex="1" parent="1" value="The transaction commits" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;shape=note;fontSize=19;">
           <mxGeometry x="650" y="816" width="840" height="76" as="geometry" />
         </mxCell>
-        <mxCell id="e9" edge="1" parent="1" value="AFTER_COMMIT, find&#xA;the Reviewers of&#xA;the project&#xA;(BR-34)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=5;">
+        <mxCell id="e9" edge="1" parent="1" value="AFTER_COMMIT, find&#xA;the Reviewers of&#xA;the project&#xA;(BR-22)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=22;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=5;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1360" y="1056" as="sourcePoint" />
             <mxPoint x="1660" y="1056" as="targetPoint" />
@@ -2152,7 +2152,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="v14" vertex="1" parent="1" value="log a warning only, the&#xA;submission stays committed&#xA;(BR-35)" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;text;strokeColor=none;align=left;">
+        <mxCell id="v14" vertex="1" parent="1" value="log a warning only, the&#xA;submission stays committed&#xA;(BR-23)" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;text;strokeColor=none;align=left;">
           <mxGeometry x="1408" y="1280" width="510" height="102" as="geometry" />
         </mxCell>
         <mxCell id="v15" vertex="1" parent="1" value="loop" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=22;shape=umlFrame;width=84;height=40;fontStyle=1;align=left;verticalAlign=top;spacingLeft=13;spacingTop=4;">

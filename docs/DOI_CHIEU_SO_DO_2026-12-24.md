@@ -52,18 +52,18 @@ UC-74 đã gộp vào UC-73 và số này không dùng lại. Use case mới: UC
 | Mã | Nội dung | Nơi thực thi | Test |
 |---|---|---|---|
 | BR-02 (đổi) | Leader tự thêm, tạm ngưng, gỡ thành viên và chuyển quyền. Admin chỉ chỉ định Leader khi tổ không còn Leader làm việc được | `WorkspaceService` (403 `LEADER_MANAGES_MEMBERS`) | `WorkspaceMemberAccessTest`, `WorkspaceServiceTest` |
-| BR-30 (đổi) | Leader vào dự án của tổ mình không phải chờ duyệt. Không ai được duyệt nội dung mình đã viết hoặc sản xuất, kể cả Admin | `ProjectCollabService`, `ReviewIndependenceGuard` (403 `SELF_REVIEW_FORBIDDEN`) | `CollabPostgresTest`, `ReviewIntegrityPostgresTest` |
-| BR-37 (đổi) | Duyệt đơn là mở tổ ngay trong một giao dịch; vướng một người thì không mở gì cả (409) | `WorkspaceApplicationService.approve` | `WorkspaceApplicationPostgresTest` |
-| BR-39 (mới) | Mỗi dự án dạy đúng một yêu cầu cần đạt của CTGDPT 2018; môn và lớp đi theo và bị khóa | `CurriculumCatalog`, `ScriptService` (400 `CURRICULUM_LOCKED`) | `CurriculumCatalogTest`, `DraftRevisionTest` |
-| BR-40 (mới) | Gmail chưa có tài khoản được giữ chỗ, tối đa 15 chỗ một tổ; nhận chỗ ở lần đăng nhập Google đầu tiên | `WorkspaceMembershipService` | `WorkspaceMembershipPostgresTest` |
-| BR-41 (mới) | Excel nhập tất cả hoặc không nhập gì; xem trước rồi mới áp dụng; .xlsx tối đa 2 MB | `ScriptWorkbookService` | `WorkbookSheetsTest`, E2E `wf12-files` |
-| BR-42 (mới) | Góp ý đính kèm được .docx, .pdf, .png, .jpg tối đa 10 MB; chỉ người trong dự án tải được | `CommentAttachments` | `CommentAttachmentsTest`, E2E `wf12-files` |
+| BR-18 (đổi) | Leader vào dự án của tổ mình không phải chờ duyệt. Không ai được duyệt nội dung mình đã viết hoặc sản xuất, kể cả Admin | `ProjectCollabService`, `ReviewIndependenceGuard` (403 `SELF_REVIEW_FORBIDDEN`) | `CollabPostgresTest`, `ReviewIntegrityPostgresTest` |
+| BR-25 (đổi) | Duyệt đơn là mở tổ ngay trong một giao dịch; vướng một người thì không mở gì cả (409) | `WorkspaceApplicationService.approve` | `WorkspaceApplicationPostgresTest` |
+| BR-27 (mới) | Mỗi dự án dạy đúng một yêu cầu cần đạt của CTGDPT 2018; môn và lớp đi theo và bị khóa | `CurriculumCatalog`, `ScriptService` (400 `CURRICULUM_LOCKED`) | `CurriculumCatalogTest`, `DraftRevisionTest` |
+| BR-28 (mới) | Gmail chưa có tài khoản được giữ chỗ, tối đa 15 chỗ một tổ; nhận chỗ ở lần đăng nhập Google đầu tiên | `WorkspaceMembershipService` | `WorkspaceMembershipPostgresTest` |
+| BR-29 (mới) | Excel nhập tất cả hoặc không nhập gì; xem trước rồi mới áp dụng; .xlsx tối đa 2 MB | `ScriptWorkbookService` | `WorkbookSheetsTest`, E2E `wf12-files` |
+| BR-30 (mới) | Góp ý đính kèm được .docx, .pdf, .png, .jpg tối đa 10 MB; chỉ người trong dự án tải được | `CommentAttachments` | `CommentAttachmentsTest`, E2E `wf12-files` |
 
 ## 5. Chỗ báo cáo nộp ngày 08/12 ghi khác code
 
 Đã sửa trong bộ sơ đồ này và phải sửa trong Report 3, 4, 6, 7:
 
-1. Producer gửi duyệt được khi chưa có MP4, miễn là giọng đọc đã khớp (BR-38). Reviewer duyệt thì hệ thống mới kết xuất.
+1. Producer gửi duyệt được khi chưa có MP4, miễn là giọng đọc đã khớp (BR-26). Reviewer duyệt thì hệ thống mới kết xuất.
 2. Kết xuất xong, video tự chuyển sang `IN_QA`; không có bước gửi duyệt riêng.
 3. Video đã duyệt mà kết xuất hỏng thì vẫn giữ `APPROVED`; kết xuất lại được, không phải duyệt lại.
 4. Thu hồi video sẽ đặt video YouTube về riêng tư và chặn tệp trên máy kết xuất.

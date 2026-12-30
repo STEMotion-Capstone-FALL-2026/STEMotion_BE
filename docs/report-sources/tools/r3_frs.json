@@ -139,7 +139,7 @@
 },
 {
 "id": "FR-17",
-"text": "A Writer shall propose a project; a Leader approves (exactly once) or rejects with a reason; a Writer who is a Leader approves their own proposal (BR-30).",
+"text": "A Writer shall propose a project; a Leader approves (exactly once) or rejects with a reason; a Writer who is a Leader approves their own proposal (BR-18).",
 "group": "3.3 Projects and Scripts (UC-04 to UC-07, UC-10, UC-28)",
 "ac": "Given a Writer's proposal, when a Leader of the workspace approves it, then the project is created in DRAFT with the Writer as owner and first member, and a second decision on the same proposal gives 409; a rejection without a reason gives 400; a Writer who is a Leader approves their own proposal; a non-Leader gets 403."
 },
@@ -241,7 +241,7 @@
 },
 {
 "id": "FR-31",
-"text": "Only the holder of a valid edit lease shall write the script draft or composition; others see it read-only (BR-31).",
+"text": "Only the holder of a valid edit lease shall write the script draft or composition; others see it read-only (BR-19).",
 "group": "3.6 Production (UC-14 to UC-17, UC-50)",
 "ac": "Given a script draft or a composition, when a member acquires its edit lease, then only that member can write it until the lease is released or expires 90 s after the last renewal; a write by another member gets 409 while comments still succeed; a Leader or an Admin can force-release the lease."
 },
@@ -349,7 +349,7 @@
 },
 {
 "id": "FR-45",
-"text": "Workspace members shall request to join a project with a role; a Leader approves, rejects or revokes; the approved role stays fixed for the project (BR-32).",
+"text": "Workspace members shall request to join a project with a role; a Leader approves, rejects or revokes; the approved role stays fixed for the project (BR-20).",
 "group": "3.11 Collaboration and Tracking (UC-30, UC-32, UC-33)",
 "ac": "Given a workspace member, when it requests to join a project with a role and a Leader approves, then the member holds that role in the project and keeps it when the workspace role changes; a rejected or revoked member gets 403 on writes, keeps the history and may request again."
 },

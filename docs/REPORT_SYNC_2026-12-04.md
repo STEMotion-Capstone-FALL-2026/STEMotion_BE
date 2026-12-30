@@ -36,7 +36,7 @@ Cột "Hiện tại" ở mục 5 trích nguyên câu của các bản này. Tìm
   - màn hình clip đã gỡ hiện lý do, người gỡ, thời điểm;
   - workspace chỉ đọc chặn cả kiểm tra STEM và gọi AI.
 
-**Nhãn tạm.** Các mã `BR-NEW-*`, `FR-NEW-*`, `UC-NEW-*`, `TR-NEW-*`, `TC-NEW-*` là nhãn tạm. Nhóm quyết định cấp mã chính thức (ví dụ UC-68, UC-69, FR-74, FR-75) hay gộp vào luật có sẵn. Cột "Đề xuất" chọn cách **gộp vào luật có sẵn** (BR-04, BR-14, BR-16, BR-30, BR-32), nên chỉ cần mã mới cho 2 FR và 2 UC.
+**Nhãn tạm.** Các mã `BR-NEW-*`, `FR-NEW-*`, `UC-NEW-*`, `TR-NEW-*`, `TC-NEW-*` là nhãn tạm. Nhóm quyết định cấp mã chính thức (ví dụ UC-68, UC-69, FR-74, FR-75) hay gộp vào luật có sẵn. Cột "Đề xuất" chọn cách **gộp vào luật có sẵn** (BR-04, BR-14, BR-16, BR-18, BR-20), nên chỉ cần mã mới cho 2 FR và 2 UC.
 
 **Gợi ý giao việc cho Claude của Nemo:**
 
@@ -124,8 +124,8 @@ Câu đề xuất viết bằng tiếng Anh theo giọng Report.
 | BR-04 | A user belongs to a workspace at most once. *(Fact)* | A user belongs to a workspace at most once, with one role that is fixed from joining to leaving; a user who has acted in the workspace is added back only with that role. *(Constraint; source: Team decision 03/12/2026)* | [4LH] |
 | BR-14 | Each publish target is used once per project; YouTube needs a connected workspace channel. | Each publish target is used once per project; YouTube needs a connected workspace channel. A Reviewer of the project, a Leader or an Admin may withdraw a published clip with a reason, also when the project is archived: the clip leaves the library at once and is never rendered, approved or published again; its YouTube video is set to private and its video file on the render worker is blocked, so an LMS embed code pasted elsewhere stops playing. *Exception:* a withdrawn clip is published again only as a new project; while the channel lacks the permission to change privacy, the video stays public until the channel is reconnected and the withdrawal retried. | [Δ ABC] (thay câu "removed by hand … keeps playing") |
 | BR-16 | Archiving keeps clips and publications; an archived project is read-only and hidden from lists. | Archiving keeps clips and publications; an archived project is read-only and hidden from lists. A workspace is never deleted: an Admin moves it between ACTIVE, INACTIVE and ARCHIVED with a reason (none is needed from INACTIVE back to ACTIVE); an INACTIVE or ARCHIVED workspace is read-only, including STEM checks and AI requests, and the database refuses to delete a workspace that has projects. *Exception:* a render callback, a render cancellation and a withdrawal still go through. | [4LH] + [Δ ABC] (STEM, AI, ngoại lệ) |
-| BR-30 | A project starts from an approved proposal; nobody approves their own script or video. | A project starts from an approved proposal; nobody decides on a script or video they wrote, submitted or produced, whatever role they hold and an Admin included. Decisions on one project are taken one at a time: of two simultaneous decisions exactly one applies. *(Exception unchanged: a Writer who is a Leader approves their own proposal.)* | [4LH] |
-| BR-32 | A participant's project role is fixed when approved; revoked participants keep their history but cannot write. | A participant's project role is their workspace role and is fixed when approved; revoked participants keep their history but cannot write, and may request again only with the same role. | [4LH] |
+| BR-18 | A project starts from an approved proposal; nobody approves their own script or video. | A project starts from an approved proposal; nobody decides on a script or video they wrote, submitted or produced, whatever role they hold and an Admin included. Decisions on one project are taken one at a time: of two simultaneous decisions exactly one applies. *(Exception unchanged: a Writer who is a Leader approves their own proposal.)* | [4LH] |
+| BR-20 | A participant's project role is fixed when approved; revoked participants keep their history but cannot write. | A participant's project role is their workspace role and is fixed when approved; revoked participants keep their history but cannot write, and may request again only with the same role. | [4LH] |
 
 Nếu nhóm muốn luật riêng thay vì mở rộng: tách `BR-NEW-C` ("Decisions on one project are serialised; a decision that cannot start within 5 s is refused and changes nothing.") và `BR-NEW-D` (phần workspace của BR-16).
 
@@ -164,7 +164,7 @@ Nếu nhóm muốn luật riêng thay vì mở rộng: tách `BR-NEW-C` ("Decisi
 | FR | Hiện tại | Đề xuất | |
 |---|---|---|---|
 | FR-07 | Only an Admin shall add or remove members, change a member's status or appoint/revoke a leader (BR-02). | … appoint/revoke a leader; nobody, an Admin included, shall change a member's role (BR-02, BR-04). Kiểm chứng thêm: "Given any user, when it sends a different role for a member, then 409 ROLE_LOCKED and nothing changes." | [4LH] |
-| FR-08 | A Leader shall change members' roles inside their own workspace. *(Actor Leader)* | Actor: System. "The system shall keep each member's role fixed from joining the workspace to leaving it; a member who has acted in the workspace shall be added back only with the same role, and a project role shall equal the workspace role (BR-04, BR-32)." Kiểm chứng: "Given a member who submitted a script as WRITER, when an Admin removes them and adds them back as REVIEWER, then 409 ROLE_HISTORY_CONFLICT and nothing is written; a join request with another role gives 409 ROLE_LOCKED." | [4LH] |
+| FR-08 | A Leader shall change members' roles inside their own workspace. *(Actor Leader)* | Actor: System. "The system shall keep each member's role fixed from joining the workspace to leaving it; a member who has acted in the workspace shall be added back only with the same role, and a project role shall equal the workspace role (BR-04, BR-20)." Kiểm chứng: "Given a member who submitted a script as WRITER, when an Admin removes them and adds them back as REVIEWER, then 409 ROLE_HISTORY_CONFLICT and nothing is written; a join request with another role gives 409 ROLE_LOCKED." | [4LH] |
 | FR-16 | (giữ) | Thêm: "A workspace is not deleted; see FR-NEW-A." | [4LH] |
 | FR-24, FR-36 (kiểm chứng) | (giữ) | Thêm: "Given the person who submitted the script (or sent the clip for review, revised its composition or requested its render), when they decide on it under any role, an Admin included, then 403 SELF_REVIEW_FORBIDDEN; given two decisions at the same moment, exactly one applies." FR-36 còn có thay đổi của PR #18 (QA phải pass khi duyệt video): xem `VIDEO_QA_GATE` | [4LH] |
 | FR-39, FR-40 (kiểm chứng) | (giữ) | Thêm: "A withdrawn clip is refused (FR-NEW-B)." | [4LH] |
@@ -179,7 +179,7 @@ Nếu nhóm muốn luật riêng thay vì mở rộng: tách `BR-NEW-C` ("Decisi
 | "Change a member's role in the workspace" (Leader Y, Admin Y) | Đặt "–" cho mọi cột, hoặc xoá dòng và thêm chú thích "Roles are fixed (BR-04)" | [4LH] |
 | *(mới)* "Change a workspace status (pause, archive, reactivate)" | Chỉ Admin Y | [4LH] |
 | *(mới)* "Withdraw a published clip; retry its YouTube and embed effects" | Reviewer Y (của project), Leader Y, Admin Y; Writer –, Producer – | [4LH] + [Δ ABC] (thử lại) |
-| "Approve script or request changes" / "Approve video or send it back" | Thêm chú thích: "never on content one wrote, submitted or produced (BR-30)" | [4LH] |
+| "Approve script or request changes" / "Approve video or send it back" | Thêm chú thích: "never on content one wrote, submitted or produced (BR-18)" | [4LH] |
 
 #### 5.1.6 Entity lifecycle (mục 4.4, Figure 8, Table 13)
 
@@ -191,7 +191,7 @@ Nếu nhóm muốn luật riêng thay vì mở rộng: tách `BR-NEW-C` ("Decisi
   - [4LH] + PR #18
 - **Table 13, dòng mới**: "Video PUBLISHED | Reviewer, Leader or Admin withdraws the clip with a reason | BR-14 | Video WITHDRAWN | Reviewer, Leader, Admin". [4LH]
 - **Đoạn "Forbidden transitions"**, thêm trước "Each is refused and changes nothing":
-  > "…; withdrawing a clip that is not PUBLISHED, or without a reason (BR-14); any change of a WITHDRAWN clip: render, review, publish or a second withdrawal (BR-14); deciding on content one wrote, submitted or produced, under any role (BR-30); any write in an INACTIVE or ARCHIVED workspace (BR-16)."
+  > "…; withdrawing a clip that is not PUBLISHED, or without a reason (BR-14); any change of a WITHDRAWN clip: render, review, publish or a second withdrawal (BR-14); deciding on content one wrote, submitted or produced, under any role (BR-18); any write in an INACTIVE or ARCHIVED workspace (BR-16)."
 
   [4LH]
 - **Table 13b mới (workspace)**. [4LH]
@@ -219,8 +219,8 @@ Nếu nhóm muốn luật riêng thay vì mở rộng: tách `BR-NEW-C` ("Decisi
 | BR-04 | UC-25, UC-61, UC-30 | FR-06, FR-07, FR-08, FR-45 | UI-14, UI-15, UI-19 |
 | BR-14 | UC-22, UC-NEW-B | FR-39, FR-40, FR-NEW-B | UI-11, UI-08, UI-10 |
 | BR-16 | UC-28, UC-NEW-A | FR-16, FR-NEW-A | UI-04, UI-14 |
-| BR-30 | UC-29, UC-52, UC-54, UC-55 | FR-17, FR-24, FR-36, FR-68 | UI-08, UI-18, UI-20 |
-| BR-32 | UC-30 | FR-08, FR-45 | UI-19 |
+| BR-18 | UC-29, UC-52, UC-54, UC-55 | FR-17, FR-24, FR-36, FR-68 | UI-08, UI-18, UI-20 |
+| BR-20 | UC-30 | FR-08, FR-45 | UI-19 |
 
 UI-08, UI-10: thanh "Gỡ xuất bản" trong studio. Nút đổi trạng thái workspace nằm ở Admin portal (UI-13/UI-14).
 
@@ -244,10 +244,10 @@ Report 7 Abstract ghi "67 use cases and 73 functional requirements". Nếu cấp
 | Table 10, `status_histories`, `contribution_events` | (CHECK) | CHECK thêm `WITHDRAWN` / `PUBLICATION_WITHDRAWN` | [4LH] |
 | Figure 4a, 4b | ERD từ migration 30/11 | Sinh lại bằng `tools/erd_logical.py` sau V31 | [4LH] |
 | 2.3 | … (V1 to V22, V27, V28) and db/bridge-prod (V23 to V26) … | Thêm V29 → V31; V30 và V31 áp tay lên production ngày 03/12/2026 bằng `docs/business-hardening/V30_apply_production.sql`, `V31_apply_production.sql` (có kiểm trước/sau, chạy lại an toàn) | [4LH] |
-| Table 11, `WorkspaceAccess` | Admin passes except for content approval | "… except for content approval, and never on content they made (BR-30); a seat counts for writing and AI only in an ACTIVE workspace (BR-16)" | [4LH] + [Δ ABC] |
+| Table 11, `WorkspaceAccess` | Admin passes except for content approval | "… except for content approval, and never on content they made (BR-18); a seat counts for writing and AI only in an ACTIVE workspace (BR-16)" | [4LH] + [Δ ABC] |
 | Table 11, `WorkspaceService` | BR-01, BR-02, BR-03, BR-04 | Thêm "fixed roles; workspace status changes (BR-04, BR-16)" | [4LH] |
-| Table 11, `ScriptService` | BR-05 … BR-10 | Thêm "locks the project row before every decision (BR-30)" | [4LH] |
-| Table 11, dòng mới | – | `ReviewIndependenceGuard` (BR-30: decider ≠ who wrote, submitted or produced); `WorkspaceGuard` (BR-16: read-only check with FOR SHARE); `PublicationWithdrawalService` (BR-14: withdraw under the project lock); `PublicationWithdrawalEffects` (BR-14: YouTube private, worker file blocked, retry) | [4LH] + [Δ ABC] |
+| Table 11, `ScriptService` | BR-05 … BR-10 | Thêm "locks the project row before every decision (BR-18)" | [4LH] |
+| Table 11, dòng mới | – | `ReviewIndependenceGuard` (BR-18: decider ≠ who wrote, submitted or produced); `WorkspaceGuard` (BR-16: read-only check with FOR SHARE); `PublicationWithdrawalService` (BR-14: withdraw under the project lock); `PublicationWithdrawalEffects` (BR-14: YouTube private, worker file blocked, retry) | [4LH] + [Δ ABC] |
 | Figure 5 (class) | – | Thêm 4 lớp trên | [4LH] + [Δ ABC] |
 | Figure 6, 8 (sequence) | – | Ngay sau controller → service: `ScriptService->>DB: lockOrThrow(projectId) SELECT … FOR UPDATE (5 s → 409 PROJECT_BUSY)`, rồi `ReviewIndependenceGuard: 403 SELF_REVIEW_FORBIDDEN`, rồi mới kiểm trạng thái. Figure 8 còn có bước QA gate của PR #18 | [4LH] |
 | *(tuỳ chọn)* Figure mới "Withdraw a clip" | – | Reviewer → withdraw → lock → WITHDRAWN, commit → Effects: worker quarantine, YouTube videos.list + videos.update(private) → response; nhánh thiếu scope → RECONNECT_REQUIRED | [Δ ABC] |
@@ -269,7 +269,7 @@ Giữ nguyên các số cam kết Review 2 (149 TC, 17 feature, 4 WF, 18 transit
 | Workbook `Report5_Test Cases.xlsx` | Thêm **TC-NEW-01 → TC-NEW-43** (mục 6.1, 11.2, 12.3, 13.5 của `BUSINESS_HARDENING`): 01–29 cho 4 lỗ hổng, 30–33 Phase A, 34–36 Phase B, 37–43 Phase C. Cộng TC của PR #18. Cập nhật tổng và tỉ lệ ở Test Statistics | [4LH] + **[Δ ABC]** (30–43) |
 | Table 3, Test runs | Số cũ: BE c469204 658 test; FE 5d4a2c8 Vitest 300, Playwright 34 + 3; RENDER b5c2073 36. Thay bằng lượt CI trên `main` mới: BE `126a942`, FE `a215425`, RENDER `b7a58c2` (local: BE 756, FE 428, RENDER 40, Playwright 34 qua + 3 skip) | [Δ ABC] |
 | Table 4, Defect Summary | Thêm defect phát hiện 03–04/12, lần này ghi mức độ: 4 lỗ hổng nghiệp vụ (Major, đã sửa); `LazyInitializationException` ở sync-durations (Major, phát hiện ở P4, đã sửa); lỗi cổng QA (PR #18); `fetchVideoBytes` tải nội dung giả lên YouTube (Major, có từ trước, đã sửa 04/12, mục 8). Khi PR sửa lỗi này đã merge thì giữ được câu "no open defect" | [Δ ABC] |
-| Table 6, Coverage | BR-02, BR-04, BR-14, BR-16, BR-30, BR-32 thêm TC-NEW tương ứng (BR-14 thêm 30, 31, 37–43; BR-16 thêm 32–36) | [4LH] + [Δ ABC] |
+| Table 6, Coverage | BR-02, BR-04, BR-14, BR-16, BR-18, BR-20 thêm TC-NEW tương ứng (BR-14 thêm 30, 31, 37–43; BR-16 thêm 32–36) | [4LH] + [Δ ABC] |
 | Mục 7, câu "all 18 transitions of Report 3 section 4.4 (11 valid, 7 forbidden)" | Giữ; thêm "and the 3 clip and 7 workspace transitions added on 03/12/2026" | [4LH] |
 | Mục 6 Validation, "Changes after feedback" | Thêm: "A business review after the report (03/12/2026) found four rule gaps (role change leading to self-approval, hard delete of a workspace, simultaneous decisions, no way to withdraw a clip); all four are fixed and tested." | [4LH] |
 
@@ -339,10 +339,10 @@ Giữ nguyên các số cam kết Review 2 (149 TC, 17 feature, 4 WF, 18 transit
 |---|---|---|---|
 | 5 Main Actors, Leader | Assign roles, approve proposals and join requests, release edit leases | Approve proposals and join requests, release edit leases (roles are fixed) | [4LH] (mục 9 cũ bỏ sót) |
 | 5, ghi chú người nói | … Leader là cờ trên một thành viên, không phải role riêng. | Thêm: "Vai trò cố định từ lúc vào workspace; không ai đổi được, kể cả Admin." | [4LH] |
-| 7 Business Flow | Result: clip approved, then published after QA and the STEM check (BR-13, BR-ST14) | "… published after QA and the STEM check; withdrawn with a reason if an error is found (BR-13, BR-ST14, BR-14)". Exceptions thêm: "a decision by whoever made the content is refused (BR-30)" | [4LH] |
+| 7 Business Flow | Result: clip approved, then published after QA and the STEM check (BR-13, BR-ST14) | "… published after QA and the STEM check; withdrawn with a reason if an error is found (BR-13, BR-ST14, BR-14)". Exceptions thêm: "a decision by whoever made the content is refused (BR-18)" | [4LH] |
 | 8 State Machine | Hình vòng đời video kết thúc ở PUBLISHED | Vẽ lại: thêm `PUBLISHED → WITHDRAWN` (cuối), `APPROVED → NOT_RENDERED` (PR #18). Ghi chú người nói thêm: "WITHDRAWN là trạng thái cuối; workspace có vòng đời ACTIVE/INACTIVE/ARCHIVED" | [4LH] + PR #18 |
 | 12 Sequence | 4 gạch đầu dòng | Thêm: "The project row is locked first: two decisions at once give one result; the other waits or gets 409 PROJECT_BUSY" và "Whoever submitted or produced the content cannot decide on it (403)". Sơ đồ thêm bước `lockOrThrow` | [4LH] |
-| 13 Class Design | WorkspaceAccess, ScriptService, RenderService, PublishService | Thêm `ReviewIndependenceGuard` (BR-30), `PublicationWithdrawalService` (BR-14) | [4LH] |
+| 13 Class Design | WorkspaceAccess, ScriptService, RenderService, PublishService | Thêm `ReviewIndependenceGuard` (BR-18), `PublicationWithdrawalService` (BR-14) | [4LH] |
 | 15 Database Logical | `video_status … CHECK IN (NOT_RENDERED, RENDERING, IN_QA, APPROVED, PUBLISHED)`; `workspace_id … FK → workspaces ON DELETE CASCADE`; "39 tables from Flyway migrations V1 to V28" | `CHECK IN (…, PUBLISHED, WITHDRAWN)`; `FK → workspaces ON DELETE RESTRICT`; "V1 to V31". Chú thích: "A workspace is never deleted; it is ACTIVE, INACTIVE or ARCHIVED (BR-16)." | [4LH] |
 | 16 Traceability | 4 dòng | Thêm: "FR-NEW-B Withdraw a published clip (BR-14) \| UI-08/UI-10 studio \| PublicationWithdrawalService, PublicationWithdrawalEffects \| publications \| TC-NEW-20 to 27, 37 to 43" | [4LH] + [Δ ABC] |
 | 17 Demo Plan | WF-01 \| Admin creates the team; Leader assigns roles \| workspace | WF-01 \| Admin creates the team; roles are fixed from joining \| workspace | [4LH] |
@@ -386,7 +386,7 @@ Phase C thêm: sơ đồ publish/withdraw cần bước Effects (worker quaranti
 **2. Các ý phải CÓ:**
 
 - BR-04 vai trò cố định.
-- BR-30 "wrote, submitted or produced … Admin included" và "one at a time".
+- BR-18 "wrote, submitted or produced … Admin included" và "one at a time".
 - BR-16 vòng đời workspace và chỉ đọc (kể cả STEM, AI).
 - BR-14 gỡ xuất bản kèm YouTube private và chặn file.
 - FR-NEW-A, FR-NEW-B, UC-NEW-A, UC-NEW-B (hoặc mã chính thức).

@@ -147,7 +147,7 @@ def expand_fr(s):
     return out
 
 
-EXTRA_BR = {'F-02': 'BR-20', 'F-05': 'BR-30', 'F-09': 'BR-15', 'F-16': 'BR-30', 'F-17': 'BR-ST14'}
+EXTRA_BR = {'F-02': 'BR-17', 'F-05': 'BR-18', 'F-09': 'BR-15', 'F-16': 'BR-18', 'F-17': 'BR-ST14'}
 br_tc, fr_tc = {}, {}
 for fid, name, wf, owner, related, rows_ in W.FEATURES:
     ids = [x['id'] for x in TC if x['covers'] == fid]
@@ -155,8 +155,8 @@ for fid, name, wf, owner, related, rows_ in W.FEATURES:
         br_tc.setdefault(br, []).extend(ids)
     for fr in expand_fr(related):
         fr_tc.setdefault(fr, []).extend(ids)
-ALL_BR = ['BR-01', 'BR-02', 'BR-03', 'BR-04', 'BR-05', 'BR-06', 'BR-07', 'BR-08', 'BR-09', 'BR-10', 'BR-11', 'BR-12', 'BR-13', 'BR-14', 'BR-15', 'BR-16', 'BR-20', 'BR-30', 'BR-31', 'BR-32'] + [f'BR-ST{k:02d}' for k in range(1, 16)]
-NOT_COUNTED = {'BR-16': 'ProjectArchiveTest, ProjectAndNoteGuardsTest (CI, not counted)', 'BR-31': 'CollabPostgresTest (CI, not counted; collaboration extension)', 'BR-32': 'CollabPostgresTest (CI, not counted; collaboration extension)',
+ALL_BR = ['BR-01', 'BR-02', 'BR-03', 'BR-04', 'BR-05', 'BR-06', 'BR-07', 'BR-08', 'BR-09', 'BR-10', 'BR-11', 'BR-12', 'BR-13', 'BR-14', 'BR-15', 'BR-16', 'BR-17', 'BR-18', 'BR-19', 'BR-20'] + [f'BR-ST{k:02d}' for k in range(1, 16)]
+NOT_COUNTED = {'BR-16': 'ProjectArchiveTest, ProjectAndNoteGuardsTest (CI, not counted)', 'BR-19': 'CollabPostgresTest (CI, not counted; collaboration extension)', 'BR-20': 'CollabPostgresTest (CI, not counted; collaboration extension)',
                'BR-ST15': 'StemArtifactP5Test P02 legacy acknowledgement (CI, not counted); hosted publish of 28/11 needed the acknowledgement'}
 rows = []
 covered = 0

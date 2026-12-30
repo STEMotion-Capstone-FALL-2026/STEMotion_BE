@@ -188,7 +188,7 @@
         <mxCell id="apply" parent="lane0" vertex="1" value="Send the application: school, team and 3 to 15 people with Gmail and role" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="27" y="189" width="196" height="132" as="geometry" />
         </mxCell>
-        <mxCell id="valid" parent="lane2" vertex="1" value="Gmail only, each&#xA;once, Writer,&#xA;Reviewer and&#xA;Producer present?&#xA;BR-36" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
+        <mxCell id="valid" parent="lane2" vertex="1" value="Gmail only, each&#xA;once, Writer,&#xA;Reviewer and&#xA;Producer present?&#xA;BR-24" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="20" y="150" width="210" height="210" as="geometry" />
         </mxCell>
         <mxCell id="error" parent="lane2" vertex="1" value="400: the field to correct, nothing stored" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
@@ -200,7 +200,7 @@
         <mxCell id="accept" parent="lane1" vertex="1" value="Accept the&#xA;application?" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="20" y="605" width="210" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="conflict" parent="lane2" vertex="1" value="A Gmail revoked, an&#xA;account locked or an&#xA;Admin account?&#xA;BR-37" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
+        <mxCell id="conflict" parent="lane2" vertex="1" value="A Gmail revoked, an&#xA;account locked or an&#xA;Admin account?&#xA;BR-25" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="20" y="563" width="210" height="214" as="geometry" />
         </mxCell>
         <mxCell id="errconf" parent="lane2" vertex="1" value="409 with the names, nothing changes" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
@@ -215,7 +215,7 @@
         <mxCell id="open" parent="lane2" vertex="1" value="Open the workspace; the representative is its Leader BR-01" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="27" y="824" width="196" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="account" parent="lane2" vertex="1" value="Does the person&#xA;already have an&#xA;account? BR-40" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
+        <mxCell id="account" parent="lane2" vertex="1" value="Does the person&#xA;already have an&#xA;account? BR-28" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="20" y="981" width="210" height="184" as="geometry" />
         </mxCell>
         <mxCell id="invite" parent="lane2" vertex="1" value="Allow the Gmail, send an email, keep the seat waiting" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
@@ -385,13 +385,13 @@
         <mxCell id="start" parent="Writer" vertex="1" value="" style="ellipse;fillColor=#000000;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="106.5" y="64" width="22" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="create" parent="Writer" vertex="1" value="Create a clip project: pick one curriculum outcome; subject, grade and STEM policy follow BR-39" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="create" parent="Writer" vertex="1" value="Create a clip project: pick one curriculum outcome; subject, grade and STEM policy follow BR-27" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="132" width="190" height="146" as="geometry" />
         </mxCell>
         <mxCell id="narrow" parent="Writer" vertex="1" value="Narrow the topic, or pick an outcome of the grade that teaches it" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="257.5" y="153" width="190" height="104" as="geometry" />
         </mxCell>
-        <mxCell id="write" parent="Writer" vertex="1" value="Write the scenes and the STEM brief, or import both from an Excel file BR-41" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="write" parent="Writer" vertex="1" value="Write the scenes and the STEM brief, or import both from an Excel file BR-29" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="332" width="190" height="126" as="geometry" />
         </mxCell>
         <mxCell id="revision" parent="STEMotion" vertex="1" value="Save based on the&#xA;current revision?&#xA;BR-10" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
@@ -403,7 +403,7 @@
         <mxCell id="ask" parent="Writer" vertex="1" value="Ask the AI for help, optional" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="583" width="190" height="64" as="geometry" />
         </mxCell>
-        <mxCell id="topic" parent="STEMotion" vertex="1" value="Topic learnable with&#xA;the knowledge of this&#xA;grade or below?&#xA;BR-33" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="topic" parent="STEMotion" vertex="1" value="Topic learnable with&#xA;the knowledge of this&#xA;grade or below?&#xA;BR-21" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="17.5" y="515" width="200" height="200" as="geometry" />
         </mxCell>
         <mxCell id="missing" parent="STEMotion" vertex="1" value="No draft: name the missing concept and the grade that teaches it" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
@@ -424,13 +424,13 @@
         <mxCell id="return" parent="STEMotion" vertex="1" value="Return the findings, nothing submitted" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="257.5" y="979" width="190" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="freeze" parent="STEMotion" vertex="1" value="Freeze the version, status IN_REVIEW BR-06; notify the Reviewers BR-34" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="freeze" parent="STEMotion" vertex="1" value="Freeze the version, status IN_REVIEW BR-06; notify the Reviewers BR-22" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="1178" width="190" height="126" as="geometry" />
         </mxCell>
-        <mxCell id="read" parent="Reviewer" vertex="1" value="Read the changed scenes, comment with a file if needed BR-42, score the STEM rubric" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="read" parent="Reviewer" vertex="1" value="Read the changed scenes, comment with a file if needed BR-30, score the STEM rubric" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="1178" width="190" height="126" as="geometry" />
         </mxCell>
-        <mxCell id="decision" parent="Reviewer" vertex="1" value="Script acceptable&#xA;and the Reviewer is&#xA;not its author? BR-30,&#xA;BR-ST08, BR-ST10" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="decision" parent="Reviewer" vertex="1" value="Script acceptable&#xA;and the Reviewer is&#xA;not its author? BR-18,&#xA;BR-ST08, BR-ST10" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="17.5" y="1346" width="200" height="230" as="geometry" />
         </mxCell>
         <mxCell id="approve" parent="Reviewer" vertex="1" value="Approve the script" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
@@ -439,13 +439,13 @@
         <mxCell id="request" parent="Reviewer" vertex="1" value="Request changes with a reason BR-07" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="1629" width="190" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="notify" parent="STEMotion" vertex="1" value="Status CHANGE_REQUESTED, new draft version; notify the Writer BR-34" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="notify" parent="STEMotion" vertex="1" value="Status CHANGE_REQUESTED, new draft version; notify the Writer BR-22" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="14.5" y="1618" width="206" height="106" as="geometry" />
         </mxCell>
         <mxCell id="revise" parent="Writer" vertex="1" value="Read the reason and the scene notes, revise the new draft" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="1618" width="190" height="106" as="geometry" />
         </mxCell>
-        <mxCell id="done" parent="STEMotion" vertex="1" value="Status APPROVED, composition revision 1; notify the Writer and the Producers BR-34" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="done" parent="STEMotion" vertex="1" value="Status APPROVED, composition revision 1; notify the Writer and the Producers BR-22" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="251.5" y="1765" width="202" height="160" as="geometry" />
         </mxCell>
         <mxCell id="start-create" edge="1" parent="1" source="start" target="create" value="" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
@@ -611,7 +611,7 @@
         <mxCell id="open" parent="lane0" vertex="1" value="Open the composition of the approved script" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="29" y="146" width="206" height="92" as="geometry" />
         </mxCell>
-        <mxCell id="edit" parent="lane0" vertex="1" value="Edit scenes, theme and blocks with an edit lease BR-31" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
+        <mxCell id="edit" parent="lane0" vertex="1" value="Edit scenes, theme and blocks with an edit lease BR-19" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="29" y="312" width="206" height="116" as="geometry" />
         </mxCell>
         <mxCell id="save" parent="lane1" vertex="1" value="Save based on the&#xA;current revision?&#xA;BR-10" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
@@ -656,13 +656,13 @@
         <mxCell id="record" parent="lane1" vertex="1" value="Record the clip with its size, resolution, fps and duration" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="29" y="1420" width="206" height="114" as="geometry" />
         </mxCell>
-        <mxCell id="review" parent="lane1" vertex="1" value="Video IN_QA; the Reviewers are notified BR-34" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
+        <mxCell id="review" parent="lane1" vertex="1" value="Video IN_QA; the Reviewers are notified BR-22" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="293" y="1422" width="206" height="110" as="geometry" />
         </mxCell>
         <mxCell id="submit" parent="lane0" vertex="1" value="Submit the composition for video review" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="29" y="1637" width="206" height="92" as="geometry" />
         </mxCell>
-        <mxCell id="qa" parent="lane1" vertex="1" value="Narration synced, QA&#xA;passed? BR-38,&#xA;BR-08" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
+        <mxCell id="qa" parent="lane1" vertex="1" value="Narration synced, QA&#xA;passed? BR-26,&#xA;BR-08" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="23" y="1586" width="218" height="194" as="geometry" />
         </mxCell>
         <mxCell id="bad" parent="lane1" vertex="1" value="400 with what to correct" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=16;whiteSpace=wrap;spacing=3;">
@@ -818,7 +818,7 @@
         <mxCell id="decide" parent="lane0" vertex="1" value="Approve the clip, or send it back with a reason BR-07" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="27" y="470" width="196" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="own" parent="lane1" vertex="1" value="Did this user produce&#xA;the clip? BR-30" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+        <mxCell id="own" parent="lane1" vertex="1" value="Did this user produce&#xA;the clip? BR-18" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="20" y="447" width="210" height="156" as="geometry" />
         </mxCell>
         <mxCell id="denied" parent="lane1" vertex="1" value="403: nobody reviews their own work" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">

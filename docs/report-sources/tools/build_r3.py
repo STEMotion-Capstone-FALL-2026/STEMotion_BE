@@ -11,7 +11,7 @@ D.drop_guidance()
 D.fill_record([
     ['16/10/2026', 'A', 'Nguyễn Việt Hoàng', 'First version of Report 3: overall description, actors, use cases, functional requirements, screens, non-functional requirements and business rules.'],
     ['09/11/2026', 'M', 'Nguyễn Việt Hoàng', 'Aligned with Review 2: STEM curriculum framework (UC-43 to UC-67, FR-62 to FR-73, BR-ST01 to BR-ST15); auth v2 with the Google whitelist.'],
-    ['22/11/2026', 'M', 'Nguyễn Việt Hoàng', 'Collaboration requirements UC-29 to UC-34 (FR-17, FR-31, FR-44 to FR-47, BR-30 to BR-32); team design decisions of 22/11/2026.'],
+    ['22/11/2026', 'M', 'Nguyễn Việt Hoàng', 'Collaboration requirements UC-29 to UC-34 (FR-17, FR-31, FR-44 to FR-47, BR-18 to BR-20); team design decisions of 22/11/2026.'],
     ['28/11/2026', 'M', 'Nguyễn Việt Hoàng', 'Rewritten on the SEP490 template v2 (ISO/IEC 29110, 29148): glossary, actors with goals, business rules with type and enforcement, business flows with swimlane activity diagrams, use case specifications, FR table with Given/When/Then and role matrix, entity lifecycles, non-screen and AI requirements, UI-01 to UI-20, external interfaces, NFR-01 to NFR-08 aligned with the Review 2 Commitment, constraints and traceability. FR-38 corrected: publishing requires a passing QA report, as the code does.'],
 ])
 
@@ -91,10 +91,10 @@ BR = [
     ['BR-14', 'Each publish target is used once per project; YouTube needs a connected workspace channel.', 'Constraint', 'RF-08, YouTube Data API', 'Hard', 'A failed YouTube upload can be sent again'],
     ['BR-15', 'Only the author of a note, or an Admin, deletes it; replies are resolved with their root note.', 'Constraint', TD, 'Hard', 'None'],
     ['BR-16', 'Archiving keeps clips and publications; an archived project is read-only and hidden from lists.', 'Fact', TD, 'Hard', 'None'],
-    ['BR-20', 'Authorization is checked on the server for every endpoint; the user interface never decides permissions.', 'Constraint', 'Review 2 Commitment NFR-05', 'Hard', 'None'],
-    ['BR-30', 'A project starts from an approved proposal; nobody approves their own script or video.', 'Constraint', 'Mentor requirement 26/10/2026; D-ADM', 'Hard', 'A Writer who is a Leader approves their own proposal'],
-    ['BR-31', 'Writing a draft or composition requires a valid edit lease (expires 90 s after the last renewal); comments do not.', 'Constraint', 'Mentor requirement 26/10/2026 (M17)', 'Hard', 'A Leader or an Admin can force-release a lease'],
-    ['BR-32', 'A participant\'s project role is fixed when approved; revoked participants keep their history but cannot write.', 'Fact', TD, 'Hard', 'None'],
+    ['BR-17', 'Authorization is checked on the server for every endpoint; the user interface never decides permissions.', 'Constraint', 'Review 2 Commitment NFR-05', 'Hard', 'None'],
+    ['BR-18', 'A project starts from an approved proposal; nobody approves their own script or video.', 'Constraint', 'Mentor requirement 26/10/2026; D-ADM', 'Hard', 'A Writer who is a Leader approves their own proposal'],
+    ['BR-19', 'Writing a draft or composition requires a valid edit lease (expires 90 s after the last renewal); comments do not.', 'Constraint', 'Mentor requirement 26/10/2026 (M17)', 'Hard', 'A Leader or an Admin can force-release a lease'],
+    ['BR-20', 'A participant\'s project role is fixed when approved; revoked participants keep their history but cannot write.', 'Fact', TD, 'Hard', 'None'],
     ['BR-ST01', 'The grade (1 to 12) matches the level and a policy allowed in the workspace.', 'Constraint', 'MoET 2018 programme', 'Hard (submit)', 'None'],
     ['BR-ST02', 'One main subject valid for the grade; coordinating subjects come from the catalogue.', 'Constraint', 'Official Letters 909, 3089', 'Hard (submit)', 'The two-subject threshold is a team decision'],
     ['BR-ST03', 'At least one verified curriculum outcome of the right subject, grade and programme version.', 'Constraint', 'MoET 2018 programme', 'Hard (submit)', 'None'],
@@ -215,9 +215,9 @@ D.fill_table(t_list, [[f'UC-{n:02d}', name, actor, desc, WF.get(n, '–')] for n
 SPECS = [
     ['UC-25 Manage workspace (create a workspace with its team)', 'Admin', 'The Admin opens Create Workspace in the Admin portal', 'The Admin is signed in; the accounts to add are ACTIVE', 'A workspace exists whose active members cover WRITER, REVIEWER and PRODUCER, with a leader', '1. The Admin enters name and department. 2. The Admin selects a leader and members and gives each one a role. 3. The system checks the team rules. 4. The system stores the workspace and members as ACTIVE and shows the workspace.', '2a. The Admin adds Gmail addresses to the whitelist first (UC-60), then selects those users.', 'E1. Fewer than 3 members or a missing role: 400 naming the missing role; nothing is written. E2. An inactive user: 400; nothing is written.', 'BR-01, BR-02, BR-04'],
     ['UC-10 Submit script for review', 'Writer', 'The Writer presses Submit in the Writer Studio', 'The project is DRAFT or CHANGE_REQUESTED; the Writer holds the edit lease', 'The version is frozen and the project is IN_REVIEW; the Reviewer sees it in the queue', '1. The Writer presses Submit. 2. The system checks that the draft has at least one scene. 3. In STRICT mode the system runs the STEM checks (UC-48). 4. The system freezes the version and sets IN_REVIEW.', '3a. The workspace is not in STRICT mode: STEM findings are shown as warnings and the submit continues.', 'E1. No scene: 400. E2. A STRICT check fails: 400 with the findings; nothing is submitted. E3. The draft changed since it was loaded: 409 STALE_REVISION.', 'BR-05, BR-06, BR-08, BR-10, BR-ST01 to BR-ST07, BR-ST09'],
-    ['UC-13 Review script (with UC-53 to UC-55)', 'Reviewer', 'The Reviewer opens a script from the review queue', 'The project is IN_REVIEW; the Reviewer is an active Reviewer of the project and not its author', 'The project is APPROVED with composition revision 1, or CHANGE_REQUESTED with a new draft version', '1. The Reviewer reads the scenes and the STEM brief. 2. The Reviewer pins comments to scenes and scores the rubric. 3. The Reviewer approves. 4. The system records the decision with the reviewer and sets APPROVED.', '3a. The Reviewer requests changes with a reason; the system sets CHANGE_REQUESTED and opens a new draft version.', 'E1. Request changes without a reason: 400 REVIEW_REASON_REQUIRED. E2. The reviewer is the author, or an Admin who is not a Reviewer member: 403.', 'BR-06, BR-07, BR-30, BR-ST08, BR-ST10'],
+    ['UC-13 Review script (with UC-53 to UC-55)', 'Reviewer', 'The Reviewer opens a script from the review queue', 'The project is IN_REVIEW; the Reviewer is an active Reviewer of the project and not its author', 'The project is APPROVED with composition revision 1, or CHANGE_REQUESTED with a new draft version', '1. The Reviewer reads the scenes and the STEM brief. 2. The Reviewer pins comments to scenes and scores the rubric. 3. The Reviewer approves. 4. The system records the decision with the reviewer and sets APPROVED.', '3a. The Reviewer requests changes with a reason; the system sets CHANGE_REQUESTED and opens a new draft version.', 'E1. Request changes without a reason: 400 REVIEW_REASON_REQUIRED. E2. The reviewer is the author, or an Admin who is not a Reviewer member: 403.', 'BR-06, BR-07, BR-18, BR-ST08, BR-ST10'],
     ['UC-20 Render composition to video', 'Producer', 'The Producer presses Render in the Producer Studio', 'The script is APPROVED; no render runs for the project', 'A clip of the frozen composition revision exists and the video is IN_QA, or the video is NOT_RENDERED after a failure', '1. The Producer chooses the resolution and starts the render. 2. The system checks the fingerprint and freezes the revision. 3. The system queues the job and sets RENDERING. 4. The render worker reports progress and completion by callback. 5. The system records the clip and sets IN_QA.', '4a. The job fails: the system retries up to 3 times. 4b. The Producer cancels the job.', 'E1. A render already runs: 409. E2. The content changed since the STEM decision: 409; a new review is needed. E3. All retries fail: NOT_RENDERED with the error.', 'BR-09, BR-ST12, BR-ST13'],
-    ['UC-18 Review video composition or clip (with UC-57 to UC-59)', 'Reviewer', 'The Reviewer opens a clip from the review queue', 'The video is IN_QA; the Reviewer is an active Reviewer of the project', 'The video is APPROVED, or NOT_RENDERED with a reason', '1. The Reviewer watches the clip and reads the QA report. 2. The Reviewer adds timestamp notes and verifies the clip against the learning objectives. 3. The Reviewer approves. 4. The system sets APPROVED.', '3a. The Reviewer sends the clip back with a reason; the system sets NOT_RENDERED.', 'E1. Open notes on the current clip: 400 naming the number of notes. E2. Send back without a reason: 400.', 'BR-07, BR-13, BR-30, BR-ST13'],
+    ['UC-18 Review video composition or clip (with UC-57 to UC-59)', 'Reviewer', 'The Reviewer opens a clip from the review queue', 'The video is IN_QA; the Reviewer is an active Reviewer of the project', 'The video is APPROVED, or NOT_RENDERED with a reason', '1. The Reviewer watches the clip and reads the QA report. 2. The Reviewer adds timestamp notes and verifies the clip against the learning objectives. 3. The Reviewer approves. 4. The system sets APPROVED.', '3a. The Reviewer sends the clip back with a reason; the system sets NOT_RENDERED.', 'E1. Open notes on the current clip: 400 naming the number of notes. E2. Send back without a reason: 400.', 'BR-07, BR-13, BR-18, BR-ST13'],
     ['UC-22 Publish clip', 'Producer (Admin for the library)', 'The Producer presses Publish', 'The video is APPROVED', 'One publication per chosen target; the video is PUBLISHED with its learning card', '1. The Producer chooses targets, title and description. 2. The system checks the QA report and the STEM decision of the clip. 3. The system creates the library entry and the LMS embed code and stores the learning card. 4. For YouTube the system uploads the MP4 as private and shows the upload status.', '4a. A YouTube upload fails: the Producer sends it again.', 'E1. QA not passed or no STEM decision for this clip: 409. E2. Target already used: 409. E3. YouTube not configured: 503 PUBLISH_TARGET_UNAVAILABLE; the library entry is kept.', 'BR-14, BR-ST12, BR-ST14'],
 ]
 prev = t_spec
@@ -249,10 +249,10 @@ UCMAP = {'FR-01': 'UC-01', 'FR-02': 'UC-01', 'FR-03': 'UC-24', 'FR-04': 'UC-03',
          'FR-39': 'UC-22', 'FR-40': 'UC-22', 'FR-41': 'UC-23, UC-41', 'FR-42': 'UC-26', 'FR-43': 'UC-27, UC-64', 'FR-44': 'UC-34',
          'FR-45': 'UC-30', 'FR-46': 'UC-32', 'FR-47': 'UC-33',
          'FR-62': 'UC-63', 'FR-63': 'UC-46', 'FR-64': 'UC-43', 'FR-65': 'UC-47', 'FR-66': 'UC-44', 'FR-67': 'UC-48', 'FR-68': 'UC-52', 'FR-69': 'UC-49', 'FR-70': 'UC-56', 'FR-71': 'UC-51', 'FR-72': 'UC-67', 'FR-73': 'UC-45'}
-BRMAP = {'FR-02': 'BR-20', 'FR-05': 'BR-20', 'FR-06': 'BR-01, BR-04', 'FR-07': 'BR-02, BR-04', 'FR-08': 'BR-02', 'FR-09': 'BR-03', 'FR-11': 'BR-05', 'FR-12': 'BR-05', 'FR-13': 'BR-10', 'FR-14': 'BR-06, BR-08',
-         'FR-16': 'BR-16', 'FR-17': 'BR-30', 'FR-21': 'BR-12', 'FR-24': 'BR-07, BR-30', 'FR-25': 'BR-15', 'FR-28': 'BR-10', 'FR-29': 'BR-11', 'FR-31': 'BR-31', 'FR-32': 'BR-09', 'FR-33': 'BR-09',
-         'FR-36': 'BR-13', 'FR-37': 'BR-07', 'FR-38': 'BR-12, BR-08, BR-ST14', 'FR-39': 'BR-14, BR-ST14', 'FR-40': 'BR-14', 'FR-45': 'BR-32', 'FR-63': 'BR-ST01, BR-ST02, BR-ST03', 'FR-64': 'BR-ST04, BR-ST05, BR-ST06, BR-ST08, BR-ST09, BR-ST10',
-         'FR-65': 'BR-ST07', 'FR-66': 'BR-ST11', 'FR-67': 'BR-ST01 to BR-ST07, BR-ST09', 'FR-68': 'BR-30, BR-ST08, BR-ST10', 'FR-69': 'BR-ST12, BR-ST13', 'FR-70': 'BR-ST13', 'FR-71': 'BR-ST12, BR-ST14', 'FR-73': 'BR-ST15'}
+BRMAP = {'FR-02': 'BR-17', 'FR-05': 'BR-17', 'FR-06': 'BR-01, BR-04', 'FR-07': 'BR-02, BR-04', 'FR-08': 'BR-02', 'FR-09': 'BR-03', 'FR-11': 'BR-05', 'FR-12': 'BR-05', 'FR-13': 'BR-10', 'FR-14': 'BR-06, BR-08',
+         'FR-16': 'BR-16', 'FR-17': 'BR-18', 'FR-21': 'BR-12', 'FR-24': 'BR-07, BR-18', 'FR-25': 'BR-15', 'FR-28': 'BR-10', 'FR-29': 'BR-11', 'FR-31': 'BR-19', 'FR-32': 'BR-09', 'FR-33': 'BR-09',
+         'FR-36': 'BR-13', 'FR-37': 'BR-07', 'FR-38': 'BR-12, BR-08, BR-ST14', 'FR-39': 'BR-14, BR-ST14', 'FR-40': 'BR-14', 'FR-45': 'BR-20', 'FR-63': 'BR-ST01, BR-ST02, BR-ST03', 'FR-64': 'BR-ST04, BR-ST05, BR-ST06, BR-ST08, BR-ST09, BR-ST10',
+         'FR-65': 'BR-ST07', 'FR-66': 'BR-ST11', 'FR-67': 'BR-ST01 to BR-ST07, BR-ST09', 'FR-68': 'BR-18, BR-ST08, BR-ST10', 'FR-69': 'BR-ST12, BR-ST13', 'FR-70': 'BR-ST13', 'FR-71': 'BR-ST12, BR-ST14', 'FR-73': 'BR-ST15'}
 ACTOR = {'3.1': 'Admin, all users', '3.2': 'Admin, Leader', '3.3': 'Writer', '3.4': 'Writer', '3.5': 'Reviewer, Writer', '3.6': 'Producer', '3.7': 'Producer', '3.8': 'Reviewer',
          '3.9': 'Producer, Admin', '3.10': 'Admin', '3.11': 'Writer, Leader', '3.12': 'Writer, Reviewer, Producer'}
 ACT_OVR = {'FR-01': 'Guest', 'FR-02': 'Guest, Admin', 'FR-03': 'Admin', 'FR-04': 'Authorized user', 'FR-05': 'Admin', 'FR-56': 'Admin', 'FR-57': 'Authorized user', 'FR-58': 'Authorized user', 'FR-59': 'Authorized user', 'FR-60': 'Guest', 'FR-61': 'Admin',
@@ -271,7 +271,7 @@ for f in sorted(FRS, key=lambda x: int(x['id'][3:])):
 D.caption_before(t_fr, 'Table 11. Functional requirements (acceptance criteria in Given/When/Then form)')
 D.set_widths(t_fr, [1.3, 4.0, 1.9, 1.5, 2.0, 1.6, 3.9])
 D.fill_table(t_fr, rows)
-D.para_after(h, 'Each functional requirement is one verifiable statement. Priorities follow MoSCoW: Must covers the mandatory features F-01 to F-17 of the Review 2 Commitment; Should covers the collaboration extension (UC-29 to UC-34). Every requirement has acceptance criteria; Table 12 gives the permissions per role, which the server checks on every request (BR-20).')
+D.para_after(h, 'Each functional requirement is one verifiable statement. Priorities follow MoSCoW: Must covers the mandatory features F-01 to F-17 of the Review 2 Commitment; Should covers the collaboration extension (UC-29 to UC-34). Every requirement has acceptance criteria; Table 12 gives the permissions per role, which the server checks on every request (BR-17).')
 D.add_column(t_rm)
 D.caption_before(t_rm, 'Table 12. Role and function matrix (Y: allowed; –: refused with 403)')
 D.set_header(t_rm, ['Function', 'Writer', 'Reviewer', 'Producer', 'Leader', 'Admin'])
@@ -302,18 +302,18 @@ D.set_widths(t, [3.1, 3.9, 3.6, 3.6, 1.7])
 D.fill_table(t, [
     ['(new)', 'Writer creates the project', 'BR-05, BR-ST01 to BR-ST03', 'Script DRAFT', 'Writer'],
     ['Script DRAFT', 'Writer submits', 'BR-08; STRICT: BR-ST01 to BR-ST07, BR-ST09', 'Script IN_REVIEW', 'Writer'],
-    ['Script IN_REVIEW', 'Reviewer approves', 'BR-30, BR-ST08, BR-ST10', 'Script APPROVED; video NOT_RENDERED', 'Reviewer'],
+    ['Script IN_REVIEW', 'Reviewer approves', 'BR-18, BR-ST08, BR-ST10', 'Script APPROVED; video NOT_RENDERED', 'Reviewer'],
     ['Script IN_REVIEW', 'Reviewer requests changes', 'BR-07', 'Script CHANGE_REQUESTED', 'Reviewer'],
     ['Script CHANGE_REQUESTED', 'Writer resubmits the new draft', 'BR-08', 'Script IN_REVIEW', 'Writer'],
     ['Video NOT_RENDERED', 'Producer starts a render', 'BR-09, BR-ST12', 'Video RENDERING', 'Producer'],
     ['Video RENDERING', 'Render completed (callback)', '–', 'Video IN_QA', 'Render worker'],
     ['Video RENDERING', 'Render failed after 3 retries', '–', 'Video NOT_RENDERED', 'Render worker'],
-    ['Video IN_QA', 'Reviewer approves the video', 'BR-13, BR-30', 'Video APPROVED', 'Reviewer'],
+    ['Video IN_QA', 'Reviewer approves the video', 'BR-13, BR-18', 'Video APPROVED', 'Reviewer'],
     ['Video IN_QA', 'Reviewer sends the video back', 'BR-07', 'Video NOT_RENDERED', 'Reviewer'],
     ['Video APPROVED', 'Producer publishes', 'BR-14, BR-ST14', 'Video PUBLISHED', 'Producer'],
 ])
 D.paras_after(t._tbl, [
-    ('Forbidden transitions. ', 'Editing a script in IN_REVIEW or APPROVED (BR-05, BR-06); approving one\'s own script or video (BR-30); approving a video with an open note (BR-13); starting a second render while one runs, or re-rendering a PUBLISHED clip (BR-09); publishing a video that is not APPROVED, has no passing QA report or no STEM decision (BR-ST14); publishing the same target twice (BR-14). Each is refused and changes nothing.'),
+    ('Forbidden transitions. ', 'Editing a script in IN_REVIEW or APPROVED (BR-05, BR-06); approving one\'s own script or video (BR-18); approving a video with an open note (BR-13); starting a second render while one runs, or re-rendering a PUBLISHED clip (BR-09); publishing a video that is not APPROVED, has no passing QA report or no STEM decision (BR-ST14); publishing the same target twice (BR-14). Each is refused and changes nothing.'),
 ])
 
 # 4.5 Non-screen ---------------------------------------------------------------------
@@ -328,7 +328,7 @@ D.fill_table(t, [
     ['NS-04', 'Pre-publish QA engine', 'Clip review or publish', 'Composition as rendered, narration timings', 'QA report with PASS, WARN and FAIL findings', 'BR-08, BR-12, BR-ST14'],
     ['NS-05', 'AI gateway and usage log', 'Any AI request', 'Prompt data, model, budget', 'Validated suggestion; logged model, tokens, cost and decision', 'BR-12, BR-ST11'],
     ['NS-06', 'Narration and duration sync', 'TTS preview or sync request', 'Narration text, voice, revision', 'Audio; scene durations from measured speech', 'BR-11'],
-    ['NS-07', 'Edit lease expiry', 'Clock: 90 s after the last renewal', 'Lease of a draft or composition', 'Lease released; another member can write', 'BR-31'],
+    ['NS-07', 'Edit lease expiry', 'Clock: 90 s after the last renewal', 'Lease of a draft or composition', 'Lease released; another member can write', 'BR-19'],
     ['NS-08', 'Request metrics', 'Every API request', 'Method, path, status, duration, query count', 'Metrics log used for NFR-01 and NFR-03', '–'],
 ])
 
@@ -456,7 +456,7 @@ for br in [r[0] for r in BR]:
     frs = sorted({fid for fid, v in BRMAP.items() if br in expand(v)}, key=lambda x: int(x[3:]))
     ucs = sorted({u.strip() for f in frs for u in UCMAP.get(f, '').split(',') if u.strip()})
     uis = sorted({u for f in frs for u in FR_UI.get(f, [])})
-    if br == 'BR-20':
+    if br == 'BR-17':
         trace.append([br, 'All', 'All FR; FR-02, FR-05', 'All (server check)'])
     else:
         trace.append([br, ', '.join(ucs) or '–', ', '.join(frs) or '–', ', '.join(uis) or '– (server rule, no screen)'])

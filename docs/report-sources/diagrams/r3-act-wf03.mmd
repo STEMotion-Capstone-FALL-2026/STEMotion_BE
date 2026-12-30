@@ -1,7 +1,7 @@
 flowchart TB
   subgraph P[Producer]
     p0([Start]) --> p1[Open the composition of the approved script]
-    p1 --> p2[Edit scenes, theme and blocks with an edit lease BR-31]
+    p1 --> p2[Edit scenes, theme and blocks with an edit lease BR-19]
     p3[Generate the narration and sync the scene durations]
     p4{Render first, or let the Reviewer watch the composition?}
     p5[Start the render, 1080p at 30 fps]
@@ -18,9 +18,9 @@ flowchart TB
     s6{Job completed?}
     s6 -->|no| x6([3 attempts failed: video NOT_RENDERED with the error])
     s6 -->|yes| s7[Record the clip with its size, resolution, fps and duration]
-    s5{Narration synced, QA passed? BR-38, BR-08}
+    s5{Narration synced, QA passed? BR-26, BR-08}
     s5 -->|no| x5([400 with what to correct])
-    s9([Video IN_QA; the Reviewers are notified BR-34])
+    s9([Video IN_QA; the Reviewers are notified BR-22])
   end
   subgraph RW[Render worker]
     rw1[Synthesise the narration, render the MP4, read the facts of the file, report by callback]

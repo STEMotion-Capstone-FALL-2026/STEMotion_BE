@@ -7,7 +7,7 @@ sequenceDiagram
   G->>PC: POST /public/workspace-applications (school, team, 3 to 15 people)
   PC->>PC: body cap (413), hourly cap of stored applications (429)
   PC->>AS: submit(form)
-  AS->>AS: Gmail only, unique emails, Writer, Reviewer and Producer present (BR-36)
+  AS->>AS: Gmail only, unique emails, Writer, Reviewer and Producer present (BR-24)
   alt the honeypot field is filled
     AS-->>PC: accepted silently, nothing stored
   else a valid form

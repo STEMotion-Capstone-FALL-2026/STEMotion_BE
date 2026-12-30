@@ -225,7 +225,7 @@ public class ProjectCollabService {
 
     /**
      * A revoked member comes back with the role they held in this project, never another one
-     * (BR-NEW-A, BR-32): revoking and asking again must not turn a writer into the reviewer of
+     * (BR-NEW-A, BR-20): revoking and asking again must not turn a writer into the reviewer of
      * their own script.
      */
     private void requireSameRoleAsBefore(String projectId, String userId, WorkspaceRole role) {
