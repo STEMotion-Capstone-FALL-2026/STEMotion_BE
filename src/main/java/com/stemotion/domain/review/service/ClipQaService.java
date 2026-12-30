@@ -86,22 +86,21 @@ public class ClipQaService {
         List<Scene> scenes = compositionService.renderScenes(version);
         Integer frozenFps=null;
         java.util.Map<String,String> evaluatedAgainst=null;
-        if(useRender && stemArtifacts!=null){
-            var current=clipRepository.findCurrentArtifacts(project.getId(),version.getId(),project.getVideoUrl());
-            if(current.size()==1){
-                var frozen=stemArtifacts.frozenScenes(current.get(0));
-                if(frozen.isArray()){
-                    frozenFps=current.get(0).getRenderJob().getFps();
-                    evaluatedAgainst=stemArtifacts.frozenReference(current.get(0));
-                    scenes=new ArrayList<>();
-                    for(var raw:frozen){
-                        var props=((com.fasterxml.jackson.databind.node.ObjectNode)raw).deepCopy();
-                        props.remove(java.util.List.of("id","type","title","narration","durationInFrames"));
-                        Scene scene=Scene.builder().scriptVersion(version).orderNo(scenes.size()+1)
-                            .sceneType(SceneType.valueOf(raw.path("type").asText())).title(raw.path("title").asText())
-                            .narration(raw.path("narration").asText()).durationInFrames(raw.path("durationInFrames").asInt())
-                            .props(props.toString()).build();scene.setId(raw.path("id").asText());scenes.add(scene);
-                    }
+        java.util.Optional<com.stemotion.domain.production.entity.Clip> activeClip =
+            useRender ? currentRenderedClip(project, version) : java.util.Optional.empty();
+        if(useRender && stemArtifacts!=null && activeClip.isPresent()){
+            var frozen=stemArtifacts.frozenScenes(activeClip.get());
+            if(frozen.isArray()){
+                frozenFps=activeClip.get().getRenderJob().getFps();
+                evaluatedAgainst=stemArtifacts.frozenReference(activeClip.get());
+                scenes=new ArrayList<>();
+                for(var raw:frozen){
+                    var props=((com.fasterxml.jackson.databind.node.ObjectNode)raw).deepCopy();
+                    props.remove(java.util.List.of("id","type","title","narration","durationInFrames"));
+                    Scene scene=Scene.builder().scriptVersion(version).orderNo(scenes.size()+1)
+                        .sceneType(SceneType.valueOf(raw.path("type").asText())).title(raw.path("title").asText())
+                        .narration(raw.path("narration").asText()).durationInFrames(raw.path("durationInFrames").asInt())
+                        .props(props.toString()).build();scene.setId(raw.path("id").asText());scenes.add(scene);
                 }
             }
         }
@@ -111,7 +110,7 @@ public class ClipQaService {
 
         checkStructure(scenes, findings);
         checkClipDuration(scenes, fps, findings);
-        Map<String, MeasuredSpeech> renderedSpeech = useRender ? renderedSpeech(project) : Map.of();
+        Map<String, MeasuredSpeech> renderedSpeech = useRender ? renderedSpeech(activeClip.orElse(null)) : Map.of();
 
         for (Scene scene : scenes) {
             SceneResponse dto = sceneMapper.toResponse(scene);
@@ -124,8 +123,8 @@ public class ClipQaService {
         }
 
         if (useRender) {
-            checkRenderFreshness(project, findings);
-            checkCaptionSync(project, findings);
+            checkRenderFreshness(project, version, findings);
+            checkCaptionSync(activeClip.orElse(null), findings);
         }
 
         long fails = findings.stream().filter(f -> f.severity() == QaSeverity.FAIL).count();
@@ -151,14 +150,36 @@ public class ClipQaService {
      * clip. Captions running past their scene fail; missing or partial
      * captions only warn, so clips rendered without Whisper can still ship.
      */
-    private void checkCaptionSync(ClipProject project, List<QaFinding> findings) {
-        if (project.getVideoUrl() == null) return;
-        var clips = clipRepository.findCurrentArtifacts(
-            project.getId(), scriptService.currentVersion(project).getId(), project.getVideoUrl());
-        if (clips.size() != 1) return;
+    private java.util.Optional<com.stemotion.domain.production.entity.Clip> currentRenderedClip(
+            ClipProject project, com.stemotion.domain.script.entity.ScriptVersion version) {
+        if (project.getVideoUrl() == null || version == null) return java.util.Optional.empty();
+        var clips = clipRepository.findCurrentArtifacts(project.getId(), version.getId(), project.getVideoUrl());
+        if (clips.size() != 1) return java.util.Optional.empty();
+        var clip = clips.get(0);
+        var input = compositionService.renderInput(version);
+        if (clip.getRenderJob() != null && input != null
+                && !java.util.Objects.equals(clip.getRenderJob().getCompositionRevision(), input.revision())) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(clip);
+    }
+
+    private boolean isRenderedClipStaleForRevision(
+            ClipProject project, com.stemotion.domain.script.entity.ScriptVersion version) {
+        if (project.getVideoUrl() == null || version == null) return false;
+        var clips = clipRepository.findCurrentArtifacts(project.getId(), version.getId(), project.getVideoUrl());
+        if (clips.size() != 1) return false;
+        var clip = clips.get(0);
+        var input = compositionService.renderInput(version);
+        return clip.getRenderJob() != null && input != null
+            && !java.util.Objects.equals(clip.getRenderJob().getCompositionRevision(), input.revision());
+    }
+
+    private void checkCaptionSync(com.stemotion.domain.production.entity.Clip activeClip, List<QaFinding> findings) {
+        if (activeClip == null) return;
         JsonNode sync = null;
         try {
-            String report = clips.get(0).getQaReport();
+            String report = activeClip.getQaReport();
             if (report != null && !report.isBlank()) sync = objectMapper.readTree(report).path("captionSync");
         } catch (Exception ignored) {
             sync = null;
@@ -363,9 +384,9 @@ public class ClipQaService {
      * scene; otherwise the length of the scene's TTS audio, which the worker records even when
      * alignment fails. Either beats the word-rate estimate.
      */
-    private Map<String, MeasuredSpeech> renderedSpeech(ClipProject project) {
+    private Map<String, MeasuredSpeech> renderedSpeech(com.stemotion.domain.production.entity.Clip activeClip) {
         Map<String, MeasuredSpeech> measured = new java.util.HashMap<>();
-        JsonNode sync = currentCaptionSync(project);
+        JsonNode sync = currentCaptionSync(activeClip);
         if (sync == null) return measured;
         for (JsonNode scene : sync.path("scenes")) {
             String sceneId = scene.path("sceneId").asText(null);
@@ -382,19 +403,38 @@ public class ClipQaService {
     }
 
     /** The captionSync summary of the project's current Clip, or null. */
-    private JsonNode currentCaptionSync(ClipProject project) {
-        if (project.getVideoUrl() == null) return null;
-        var clips = clipRepository.findCurrentArtifacts(
-            project.getId(), scriptService.currentVersion(project).getId(), project.getVideoUrl());
-        if (clips.size() != 1) return null;
+    private JsonNode currentCaptionSync(com.stemotion.domain.production.entity.Clip activeClip) {
+        if (activeClip == null) return null;
         try {
-            String report = clips.get(0).getQaReport();
+            String report = activeClip.getQaReport();
             if (report == null || report.isBlank()) return null;
             JsonNode sync = objectMapper.readTree(report).path("captionSync");
             return sync.isMissingNode() || sync.isNull() ? null : sync;
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    private static final Map<String, String> ON_SCREEN_PROP_LABELS = Map.of(
+        "subtitle", "Phụ đề / mô tả phụ",
+        "diagramTitle", "Tiêu đề sơ đồ",
+        "question", "Câu hỏi",
+        "equation", "Công thức",
+        "conclusion", "Kết luận",
+        "processTitle", "Tiêu đề quy trình",
+        "theoremName", "Tên định lý",
+        "explanation", "Giải thích"
+    );
+
+    private static String colorPropLabel(String key) {
+        return switch (key) {
+            case "accentColor" -> "nhấn";
+            case "backgroundColor" -> "nền";
+            case "textColor" -> "chữ";
+            case "primaryColor" -> "chính";
+            case "secondaryColor" -> "phụ";
+            default -> "hiển thị";
+        };
     }
 
     private void checkTextOverflow(Scene scene, SceneResponse dto, List<QaFinding> findings) {
@@ -414,8 +454,8 @@ public class ClipQaService {
             if (value instanceof String text && text.length() > MAX_ON_SCREEN_TEXT_CHARS) {
                 findings.add(new QaFinding(
                     QaCheck.ON_SCREEN_TEXT_OVERFLOW, QaSeverity.WARN, scene.getId(),
-                    "Trường \"%s\" dài %d ký tự, có thể tràn khung."
-                        .formatted(key, text.length()),
+                    "Nội dung \"%s\" dài %d ký tự, có thể tràn khung."
+                        .formatted(ON_SCREEN_PROP_LABELS.getOrDefault(key, key), text.length()),
                     "Rút xuống dưới %d ký tự.".formatted(MAX_ON_SCREEN_TEXT_CHARS)
                 ));
             }
@@ -441,19 +481,26 @@ public class ClipQaService {
                 findings.add(new QaFinding(
                     QaCheck.CONTRAST_READABILITY, QaSeverity.WARN, scene.getId(),
                     "Màu %s (%s) có độ tương phản %.1f:1 trên nền sáng."
-                        .formatted(entry.getKey(), hex, ratio),
+                        .formatted(colorPropLabel(entry.getKey()), hex, ratio),
                     "Dùng màu đậm hơn để đạt tối thiểu %.1f:1.".formatted(MIN_CONTRAST_RATIO)
                 ));
             }
         }
     }
 
-    private void checkRenderFreshness(ClipProject project, List<QaFinding> findings) {
+    private void checkRenderFreshness(
+            ClipProject project, com.stemotion.domain.script.entity.ScriptVersion version, List<QaFinding> findings) {
         if (project.getVideoUrl() == null) {
             findings.add(new QaFinding(
                 QaCheck.RENDER_FRESHNESS, QaSeverity.FAIL, null,
                 "Dự án chưa có video đã kết xuất.",
                 "Kết xuất video trước khi xuất bản."
+            ));
+        } else if (isRenderedClipStaleForRevision(project, version)) {
+            findings.add(new QaFinding(
+                QaCheck.RENDER_FRESHNESS, QaSeverity.FAIL, null,
+                "Video MP4 hiện tại là của bản dựng cũ trước khi chỉnh sửa.",
+                "Kết xuất lại MP4 mới trước khi xuất bản."
             ));
         }
     }

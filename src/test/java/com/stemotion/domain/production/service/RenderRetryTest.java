@@ -328,4 +328,26 @@ class RenderRetryTest {
         assertThat(completed.getAllValues().get(1).roles())
             .containsExactly(com.stemotion.domain.workspace.entity.WorkspaceRole.REVIEWER);
     }
+
+    @Test
+    @DisplayName("manual retry works outside the 3-attempt automatic budget even when clip is APPROVED")
+    void manualRetryWorksAfterAutomaticBudgetExhaustedOnApprovedClip() {
+        project.setVideoStatus(VideoStatus.APPROVED);
+        when(scriptService.lockOrThrow("project-1")).thenReturn(project);
+        RenderJob exhausted = failingJobOnAttempt(3);
+        exhausted.setStatus(RenderStatus.FAILED);
+        exhausted.setCompositionRevision(2);
+        exhausted.setInputProps("{\"id\":\"project-1\",\"scenes\":[{\"id\":\"s1\",\"title\":\"Approved Rev 2\"}]}");
+        when(renderJobRepository.save(any(RenderJob.class))).thenAnswer(inv -> {
+            RenderJob saved = inv.getArgument(0);
+            if (saved.getId() == null) saved.setId("job-manual-retry");
+            when(renderJobRepository.findById("job-manual-retry")).thenReturn(Optional.of(saved));
+            return saved;
+        });
+
+        var retried = renderService.retry("job-1", "producer-1");
+
+        assertThat(retried.status()).isEqualTo(RenderStatus.QUEUED);
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
+    }
 }

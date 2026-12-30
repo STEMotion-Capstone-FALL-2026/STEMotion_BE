@@ -236,7 +236,12 @@ class StemArtifactP5Test {
     }
     @Test void G05bFailingCompositionIsNeverApproved()throws Exception{
         db.update("update scenes set duration_in_frames=1 where version_id=?",version);
-        var submit=submitVideo();assertThat(submit.statusCode()).as(submit.body()).isEqualTo(200);
+        var submit=submitVideo();assertThat(submit.statusCode()).as(submit.body()).isEqualTo(400);
+        assertThat(submit.body()).contains("QA_FAILED").contains("\"findings\"");
+        assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("NOT_RENDERED");
+        assertThat(count("SUBMISSION")).isZero();
+        // A clip can still be in review with errors (sent before this rule, or by a finished render).
+        db.update("update clip_projects set video_status='IN_QA' where id=?",project);
         var approve=call("POST",path("approve-video"),Map.of("note","TEST_ONLY"),reviewer);assertThat(approve.statusCode()).as(approve.body()).isEqualTo(400);
         assertThat(approve.body()).contains("QA_FAILED").contains("\"findings\"");
         assertThat(db.queryForObject("select video_status from clip_projects where id=?",String.class,project)).isEqualTo("IN_QA");

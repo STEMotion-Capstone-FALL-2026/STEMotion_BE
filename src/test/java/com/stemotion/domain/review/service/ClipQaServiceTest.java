@@ -402,4 +402,32 @@ class ClipQaServiceTest {
         assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.DURATION_BOUNDS && f.severity() == QaSeverity.WARN
             && f.sceneId() == null);
     }
+
+    @Test
+    @DisplayName("after send-back and composition edit (revision 2), stale MP4 from revision 1 does not poison QA with old CAPTION_SYNC fails")
+    void ignoresStaleClipFromPreviousCompositionRevision() {
+        var oldJob = com.stemotion.domain.production.entity.RenderJob.builder()
+            .compositionRevision(1)
+            .fps(30)
+            .build();
+        oldJob.setId("job-r1");
+        Clip staleClip = Clip.builder()
+            .videoUrl("http://minio/clip.mp4")
+            .renderJob(oldJob)
+            .qaReport("{\"captionSync\":{\"status\":\"ALIGNED\",\"scenes\":[{\"sceneId\":\"scene-TITLE_HERO\",\"status\":\"ALIGNED\",\"narrationWords\":10,\"alignedWords\":10,\"sceneSec\":4.0,\"lastWordEnd\":6.2}]}}")
+            .build();
+        ScriptVersion version = new ScriptVersion();
+        version.setId("v1");
+        when(scriptService.currentVersion(any())).thenReturn(version);
+        when(clipRepository.findCurrentArtifacts(any(), any(), any())).thenReturn(List.of(staleClip));
+        when(compositionService.renderInput(any())).thenReturn(
+            new CompositionService.RenderInput(null, 2, List.of())
+        );
+
+        QaReport report = runWith(healthyScenes());
+
+        // Old revision 1 CAPTION_SYNC overrun is ignored; only RENDER_FRESHNESS (stale MP4 before publish) is reported.
+        assertThat(report.findings()).noneMatch(f -> f.check() == QaCheck.CAPTION_SYNC);
+        assertThat(report.findings()).anyMatch(f -> f.check() == QaCheck.RENDER_FRESHNESS && f.severity() == QaSeverity.FAIL);
+    }
 }

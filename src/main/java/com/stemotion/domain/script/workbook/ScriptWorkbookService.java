@@ -154,12 +154,13 @@ public class ScriptWorkbookService {
         var briefSheet = stem == null ? null : file.sheet(BriefSheet.NAME);
         StemDtos.View view = stem == null ? null : stem.get(projectId, version.getId(), actor);
         Brief oldBrief = view == null ? null : view.brief();
+        Brief seedBrief = oldBrief != null ? oldBrief : defaultBriefForProject(project);
         Integer oldBriefRevision = oldBrief == null ? null : Integer.valueOf(view.revision());
         BriefSheet.Parsed parsedBrief = null;
         if (briefSheet != null) {
             List<String> found = new ArrayList<>();
             var numbers = new LinkedHashSet<>(parsedScenes.rows().stream().map(SceneSheet.Row::number).filter(n -> !n.isEmpty()).toList());
-            parsedBrief = BriefSheet.read(briefSheet.lines(), oldBrief == null ? BriefSheet.empty() : oldBrief, view.evidence(), numbers, found);
+            parsedBrief = BriefSheet.read(briefSheet.lines(), seedBrief, view.evidence(), numbers, found);
             errors.addAll(WorkbookFile.merge(briefSheet.problems(), found));
         }
         if (!errors.isEmpty()) return failed(errors, warnings, revision);
@@ -182,7 +183,7 @@ public class ScriptWorkbookService {
         }
         List<BriefChange> briefChanges = List.of();
         if (parsedBrief != null && parsedBrief.filled()) {
-            Brief brief = parsedBrief.brief(oldBrief == null ? BriefSheet.empty() : oldBrief, idByNumber);
+            Brief brief = parsedBrief.brief(seedBrief, idByNumber);
             if (!brief.equals(oldBrief)) {
                 if (applying && !Objects.equals(briefRevision, oldBriefRevision)) {
                     throw ApiException.staleRevision("STEM_BRIEF", oldBriefRevision, briefRevision, "STEM brief changed; preview again");
@@ -239,5 +240,35 @@ public class ScriptWorkbookService {
         return curriculum.find(project.getCurriculumCode())
             .map(o -> o.programme() + " · " + o.gradeLevel() + " · Yêu cầu cần đạt: " + o.text() + " (" + o.citation() + ")")
             .orElseGet(() -> Objects.toString(project.getGradeLevel(), "") + " · Dự án chưa chọn yêu cầu cần đạt");
+    }
+
+    /**
+     * When a legacy project without a curriculumCode imports an Excel STEM brief before opening the web brief,
+     * pre-populate gradeKey and CT GDPT 2018-aligned anchor subjectKey from the project's grade and subject.
+     */
+    private static Brief defaultBriefForProject(ClipProject project) {
+        Brief empty = BriefSheet.empty();
+        if (project.getCurriculumCode() != null && !project.getCurriculumCode().isBlank()) return empty;
+        var matcher = java.util.regex.Pattern.compile("\\d{1,2}").matcher(Objects.toString(project.getGradeLevel(), ""));
+        Integer grade = null;
+        if (matcher.find()) {
+            int parsed = Integer.parseInt(matcher.group());
+            if (parsed >= 1 && parsed <= 12) grade = parsed;
+        }
+        String gradeKey = grade == null ? null : "GRADE_" + grade;
+        List<String> subjectKeys = List.of();
+        if (project.getSubject() != null) {
+            String raw = project.getSubject().name();
+            String mapped = raw;
+            if (grade != null && grade <= 5 && List.of("Physics", "Chemistry", "Biology").contains(raw)) {
+                mapped = "Science";
+            } else if (grade != null && grade >= 6 && grade <= 9 && List.of("Chemistry", "Biology").contains(raw)) {
+                mapped = "Physics";
+            }
+            subjectKeys = List.of(mapped);
+        }
+        return new Brief(empty.policyVersionId(), empty.topicVersionId(), gradeKey, subjectKeys, empty.outcomeIds(),
+            empty.scopeOfClip(), empty.context(), empty.distributionChannels(), empty.objectives(), empty.studentTasks(),
+            empty.contributions(), empty.safetyNotes(), empty.rawLegacy(), empty.steps());
     }
 }

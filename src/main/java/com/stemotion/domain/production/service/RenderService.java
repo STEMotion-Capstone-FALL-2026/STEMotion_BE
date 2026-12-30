@@ -90,7 +90,7 @@ public class RenderService {
         Map<String, Object> stem = stemOverlay(version);
         if (stem != null) props.put("stem", stem);
         return enqueueNew(project, version, props, input.composition(),
-            input.revision(), request.ttsVoice(), currentUserId,approvalSnapshot);
+            input.revision(), request.ttsVoice(), currentUserId, approvalSnapshot);
     }
 
     /**
@@ -155,7 +155,7 @@ public class RenderService {
             .requestedBy(authService.findUserOrThrow(currentUserId))
             .status(RenderStatus.QUEUED)
             .progress(0)
-            .stage("Queued")
+            .stage("Đang xếp hàng kết xuất")
             .resolution(resolution)
             .fps(fps)
             .ttsVoice(ttsVoice)
@@ -412,19 +412,23 @@ public class RenderService {
         if (failed.getStatus() != RenderStatus.FAILED) {
             throw ApiException.badRequest("Only a failed job can be retried");
         }
-        if (failed.getAttemptCount() >= properties.getRender().getMaxAttempts()) {
-            throw ApiException.badRequest(
-                "Render job has already used its " + properties.getRender().getMaxAttempts() + " attempts"
-            );
-        }
 
         // Same composition version as the failed job, even if the draft changed since.
         ClipProject project = requireRenderable(failed.getProject().getId());
+        String approvalSnapshot = null;
+        if (stemArtifacts != null) {
+            approvalSnapshot = stemArtifacts.approvalForJob(failed.getId());
+            if (approvalSnapshot == null && project.getVideoStatus() == VideoStatus.APPROVED) {
+                approvalSnapshot = stemArtifacts.currentApproval(project);
+            }
+        }
         RenderJobResponse response = enqueueNew(project, failed.getScriptVersion(), propsOf(failed),
-            failed.getComposition(), failed.getCompositionRevision(), failed.getTtsVoice(), currentUserId,stemArtifacts==null?null:stemArtifacts.approvalForJob(failed.getId()));
+            failed.getComposition(), failed.getCompositionRevision(), failed.getTtsVoice(), currentUserId, approvalSnapshot);
 
         RenderJob retried = getOrThrow(response.jobId());
-        retried.setAttemptCount(failed.getAttemptCount() + 1);
+        int maxAttempts = properties.getRender().getMaxAttempts();
+        int nextAttempt = failed.getAttemptCount() >= maxAttempts ? 1 : failed.getAttemptCount() + 1;
+        retried.setAttemptCount(nextAttempt);
         renderJobRepository.save(retried);
 
         return RenderJobResponse.from(retried, response.estimatedSeconds());
