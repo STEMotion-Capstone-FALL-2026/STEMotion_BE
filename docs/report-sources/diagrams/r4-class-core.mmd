@@ -137,11 +137,11 @@ classDiagram
   FeedbackService ..> ClipProject : BR-07, BR-13
   PublishService ..> Publication : BR-14, BR-ST14
   PublishService ..> ClipQaService : runs QA
-  WorkspaceAccess ..> WorkspaceMember : BR-20, BR-30
-  WorkspaceMembershipService ..> WorkspacePendingMember : BR-40
+  WorkspaceAccess ..> WorkspaceMember : BR-17, BR-18
+  WorkspaceMembershipService ..> WorkspacePendingMember : BR-28
   WorkspaceMembershipService ..> WorkspaceMember : BR-02
-  ScriptService ..> ReviewIndependenceGuard : BR-30
-  FeedbackService ..> ReviewIndependenceGuard : BR-30
+  ScriptService ..> ReviewIndependenceGuard : BR-18
+  FeedbackService ..> ReviewIndependenceGuard : BR-18
   ScriptService ..> WorkspaceGuard : lockOrThrow, BR-16
   PublicationWithdrawalService ..> Publication : BR-14
   PublicationWithdrawalEffects ..> Publication : YouTube private, worker file blocked

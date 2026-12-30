@@ -29,7 +29,7 @@ The reported example (total 184 s > 180 s) also showed a third mismatch:
 
 After the existing guards and checks, and before anything is written:
 
-- lock, active workspace, reviewer seat, BR-30 independence;
+- lock, active workspace, reviewer seat, BR-18 independence;
 - the STEM preparation;
 - the `IN_QA` check and the open-notes check.
 
@@ -75,7 +75,7 @@ transaction, so the refusal rolls it back with everything else, and a retry afte
   - required reason, then `NOT_RENDERED`;
   - a `REJECTED` review-decision history row with the reason;
   - the `REVIEW_DECIDED` contribution;
-  - the same guards (lock, active workspace, reviewer seat, BR-30).
+  - the same guards (lock, active workspace, reviewer seat, BR-18).
 
 New transition: **`APPROVED → NOT_RENDERED`**, made by an independent Reviewer with a reason. It is allowed only while
 the clip is unpublished and no render is running.

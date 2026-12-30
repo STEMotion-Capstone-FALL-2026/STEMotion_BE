@@ -4,7 +4,7 @@ Status: approved 15/12/2026, with the adjustments in the last section.
 
 > Changed on 23/12/2026: approving a request opens the workspace in the same transaction and keeps a seat for every Gmail in it.
 > The separate "create the workspace from the request" step is gone. From then on the Leader manages the members, not the administrator.
-> See rules BR-02, BR-37 and BR-40 in `DOI_CHIEU_SO_DO_2026-12-24.md`.
+> See rules BR-02, BR-25 and BR-28 in `DOI_CHIEU_SO_DO_2026-12-24.md`.
 
 ## Why
 

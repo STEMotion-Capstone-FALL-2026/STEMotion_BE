@@ -80,7 +80,7 @@ FEATURES = [
         (DR, 'Component', EPT, be('AiScriptServiceTest', 'invalidTopicStillThrowsBadRequestWithoutArcEvenWhenWriterProvidesBrief')), (DR, 'Component', BV, be('AiScriptServiceTest', 'rejectsOverlongBriefAtHttpValidationBeforeCallingGemini')),
         (DR, 'Component', EPT, be('AiCostCalculatorTest', 'estimatesOnlyKnownActualModelAndCompleteTokenCounts')), (EP, 'Integration', EPT, be('AiGatewayTest', 'remoteErrorsKeepTheirMeaningInsteadOfAllBecomingUnavailable')),
         (EP, 'Integration', EPT, be('AiGatewayTest', 'missingRemoteConfigurationNeverFallsBackToEmbeddedGemini'))]),
-    ('F-05', 'Script review and approval', 'WF-02', 'Nguyễn Việt Hoàng', 'FR-23 to FR-25, FR-50, FR-51, BR-07, BR-30', [
+    ('F-05', 'Script review and approval', 'WF-02', 'Nguyễn Việt Hoàng', 'FR-23 to FR-25, FR-50, FR-51, BR-07, BR-18', [
         (MP, 'System', UC, e2e('DS-02a: Reviewer approves')), (ALT, 'System', UC, e2e('DS-02b + DS-02a: a change request')),
         (DR, 'Component', BV, be('ReviewReasonTest', 'theReasonIsKeptTrimmed')), (DR, 'Component', ST, be('ClipProjectPipelineStatusTest', 'a returned script goes back to DRAFT')),
         (DR, 'Component', EPT, be('ReviewDecisionEventTest', 'unchangedAggregateStillRecordsArtifactDecision')), (EP, 'Integration', EPT, be('ReviewQueueScopeTest', 'the review queue asks for scripts')),
@@ -318,9 +318,9 @@ def build_unit(path_in, old_xls, path_out):
         code = str(flist.cell_value(r, 4)).strip()
         if re.match(r'UT\d+$', code):
             meta[code] = [str(flist.cell_value(r, c)).strip() for c in range(flist.ncols)]
-    COVERS = {'UT01': 'F-01; NFR-06', 'UT02': 'F-01; C-03', 'UT03': 'F-02; BR-01 to BR-04', 'UT04': 'F-02; BR-20', 'UT05': 'F-03; BR-10', 'UT06': 'F-04; BR-12', 'UT07': 'F-09; BR-13',
+    COVERS = {'UT01': 'F-01; NFR-06', 'UT02': 'F-01; C-03', 'UT03': 'F-02; BR-01 to BR-04', 'UT04': 'F-02; BR-17', 'UT05': 'F-03; BR-10', 'UT06': 'F-04; BR-12', 'UT07': 'F-09; BR-13',
               'UT08': 'F-06, F-07; BR-10, BR-11', 'UT09': 'F-08; BR-09', 'UT10': 'F-10; BR-08', 'UT11': 'F-11; BR-14', 'UT12': 'F-15; BR-ST04 to BR-ST07', 'UT13': 'F-16; BR-ST01 to BR-ST09',
-              'UT14': 'F-11; BR-14', 'UT15': 'F-06; BR-10', 'UT16': 'UC-29 to UC-34; BR-30 to BR-32', 'UT17': 'F-11 (web)', 'UT18': 'UC-29 to UC-34 (web)'}
+              'UT14': 'F-11; BR-14', 'UT15': 'F-06; BR-10', 'UT16': 'UC-29 to UC-34; BR-18 to BR-20', 'UT17': 'F-11 (web)', 'UT18': 'UC-29 to UC-34 (web)'}
     created = []
     for nm in names:
         sh = book.sheet_by_name(nm)

@@ -17,7 +17,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** A Writer's proposal; a Leader approves it exactly once (FR-17, BR-30). Table 28. */
+/** A Writer's proposal; a Leader approves it exactly once (FR-17, BR-18). Table 28. */
 @Entity
 @Table(name = "project_proposals")
 @Getter

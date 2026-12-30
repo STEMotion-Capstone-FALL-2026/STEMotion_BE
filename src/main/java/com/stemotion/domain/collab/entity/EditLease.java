@@ -15,7 +15,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** One edit lease per script draft or composition of a project (FR-31, BR-31, D16/D17). Table 31. */
+/** One edit lease per script draft or composition of a project (FR-31, BR-19, D16/D17). Table 31. */
 @Entity
 @Table(name = "edit_leases")
 @Getter

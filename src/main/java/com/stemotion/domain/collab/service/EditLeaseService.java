@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Edit leases (FR-31, BR-31, D16/D17): one lease per script draft or composition of a project,
+ * Edit leases (FR-31, BR-19, D16/D17): one lease per script draft or composition of a project,
  * renewed by the editor every 30 s and expiring 90 s after the last renewal. A Leader or an Admin
  * can force-release it. Comments never need a lease.
  */

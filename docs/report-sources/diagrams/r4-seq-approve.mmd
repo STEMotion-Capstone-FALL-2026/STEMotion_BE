@@ -8,7 +8,7 @@ sequenceDiagram
   R->>FS: approveVideo(projectId, reviewer, note, assessment)
   FS->>SS: lockOrThrow(projectId): SELECT … FOR UPDATE (5 s, else 409 PROJECT_BUSY)
   FS->>RG: requireIndependentVideoReviewer(project, reviewer, requester)
-  alt the reviewer produced or sent this clip, any role (BR-30)
+  alt the reviewer produced or sent this clip, any role (BR-18)
     RG-->>R: 403 SELF_REVIEW_FORBIDDEN
   else open notes on the current clip (BR-13)
     FS-->>R: 400 resolve the open review notes

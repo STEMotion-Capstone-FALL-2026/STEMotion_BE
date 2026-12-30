@@ -57,7 +57,7 @@ Nguồn trực tiếp:
 - `STEMotion_BE/docs/deliverables/bm/SWP490_FA26SE054_R2_Registration.docx`: cùng mô tả chức năng
   user/role management, bảo mật và các giao diện theo vai trò.
 - SRS mới `Report/Report/STEMotion_Report3_Software_Requirement_Specification.docx`:
-  II.4, III.1–2, FR-01–09, FR-48, BR-01–03, BR-20 và ma trận quyền màn hình.
+  II.4, III.1–2, FR-01–09, FR-48, BR-01–03, BR-17 và ma trận quyền màn hình.
 - SDD mới `Report/Report/STEMotion_Report4_Software_Design_Document.docx`:
   core.security, domain.auth/workspace, Database Design và Authentication and Account Provisioning.
 

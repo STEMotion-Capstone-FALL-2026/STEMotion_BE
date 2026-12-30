@@ -241,7 +241,7 @@ class CollabPostgresTest {
         access.requireProject(projectId, leaderWriter.getId(), false);
 
         // Revoked members keep the history (still listed) and may ask again, with the same role only:
-        // revoke and rejoin is not a way to change roles (BR-NEW-A, BR-32).
+        // revoke and rejoin is not a way to change roles (BR-NEW-A, BR-20).
         var teamAfter = collab.revoke(projectId, outsider.getId(), leaderWriter.getId());
         assertThat(teamAfter.members()).anyMatch(m -> m.userId().equals(outsider.getId()) && m.status().equals("REVOKED"));
         assertThat(access.hasProjectRole(projectId, outsider.getId(), "WRITER")).isFalse();

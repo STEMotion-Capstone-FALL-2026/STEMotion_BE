@@ -44,7 +44,7 @@
             <mxPoint x="0" y="32" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="IN_REVIEW-APPROVED" edge="1" parent="1" source="IN_REVIEW" target="APPROVED" value="Reviewer approves [BR-30,&#xA;BR-ST08, BR-ST10]" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+        <mxCell id="IN_REVIEW-APPROVED" edge="1" parent="1" source="IN_REVIEW" target="APPROVED" value="Reviewer approves [BR-18,&#xA;BR-ST08, BR-ST10]" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
@@ -124,7 +124,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="NOT_RENDERED-IN_QA" edge="1" parent="1" source="NOT_RENDERED" target="IN_QA" value="Producer submits the&#xA;composition without an MP4&#xA;[BR-38, BR-08 QA passes, BR-ST12]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+        <mxCell id="NOT_RENDERED-IN_QA" edge="1" parent="1" source="NOT_RENDERED" target="IN_QA" value="Producer submits the&#xA;composition without an MP4&#xA;[BR-26, BR-08 QA passes, BR-ST12]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="-15" as="offset" />
             <Array as="points" />
@@ -139,7 +139,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="IN_QA-APPROVED" edge="1" parent="1" source="IN_QA" target="APPROVED" value="Reviewer approves [BR-13,&#xA;BR-08 QA passes, BR-30 not by&#xA;its producer]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+        <mxCell id="IN_QA-APPROVED" edge="1" parent="1" source="IN_QA" target="APPROVED" value="Reviewer approves [BR-13,&#xA;BR-08 QA passes, BR-18 not by&#xA;its producer]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="0" as="offset" />
             <Array as="points" />

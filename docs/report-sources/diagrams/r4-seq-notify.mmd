@@ -13,10 +13,10 @@ sequenceDiagram
   NS-->>SH: queued as an event, nothing written yet
   SS-->>W: 200 ScriptResponse
   Note over SS,DB: The transaction commits
-  NS->>DB: AFTER_COMMIT, find the Reviewers of the project (BR-34)
+  NS->>DB: AFTER_COMMIT, find the Reviewers of the project (BR-22)
   NS->>DB: insert one app_notifications row per recipient
   alt the notification table is missing or the insert fails
-    NS->>NS: log a warning only, the submission stays committed (BR-35)
+    NS->>NS: log a warning only, the submission stays committed (BR-23)
   end
   loop every 60 s and when the window gets focus
     R->>NC: GET /notifications

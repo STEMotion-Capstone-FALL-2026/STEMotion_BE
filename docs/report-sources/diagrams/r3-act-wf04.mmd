@@ -5,7 +5,7 @@ flowchart TB
     r2 --> r3[Approve the clip, or send it back with a reason BR-07]
   end
   subgraph S[STEMotion]
-    s0{Did this user produce the clip? BR-30}
+    s0{Did this user produce the clip? BR-18}
     s0 -->|yes| sz([403: nobody reviews their own work])
     s0 -->|no| sd{Is it an approval?}
     sd -->|no| s3([Video NOT_RENDERED with the reason; back to WF-03])

@@ -19,7 +19,7 @@ sequenceDiagram
     else the person has an account
       MS->>WS: addMember(workspaceId, request)
       MS-->>L: 201, member seated at once
-    else a Gmail without an account (BR-40)
+    else a Gmail without an account (BR-28)
       MS->>DB: 409 when already waiting or 15 people wait
       MS->>GW: add(email), the invitation mail is queued
       MS->>DB: insert workspace_pending_members

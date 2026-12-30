@@ -17,7 +17,7 @@ sequenceDiagram
     SS-->>R: 409 WORKSPACE_READ_ONLY
   else no Reviewer seat, Admin included
     WA-->>R: 403
-  else the reviewer wrote or submitted this script, any role, Admin included (BR-30)
+  else the reviewer wrote or submitted this script, any role, Admin included (BR-18)
     SS->>RG: requireIndependentScriptReviewer(project, reviewer)
     RG-->>R: 403 SELF_REVIEW_FORBIDDEN
   else request changes without a reason (BR-07)

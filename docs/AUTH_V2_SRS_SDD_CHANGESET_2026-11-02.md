@@ -13,7 +13,7 @@ a provider account and verified sender. Apply these report changes together with
 - FR-03/FR-05: provision/select SystemRole USER or ADMIN; membership assignments are separate;
   explicit version on account administration; access changes revoke old sessions. Keep at least one
   ACTIVE Admin with a usable login, including protection of a Google-only Admin's final whitelist.
-- FR-06–09/FR-48 and BR-01–03/BR-20: membership accepts only production roles, scope is the selected
+- FR-06–09/FR-48 and BR-01–03/BR-17: membership accepts only production roles, scope is the selected
   resource's workspace, and a USER without membership cannot produce content. Preserve role coverage.
 - New notification requirement (assign a free FR ID during report integration): automatically queue
   notification on add/restore; no bulk backfill; mail failure does not remove login access; resend is

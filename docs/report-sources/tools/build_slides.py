@@ -248,7 +248,7 @@ notes(s, 'Mỗi workflow một câu từ trigger tới kết quả. Kết quả 
 s = T[6]
 set_title(s, 'A clip moves from Writer to Reviewer to Producer, with a rule at every hand-off')
 for sid, lines in [(6, ['Writer', 'writes scenes and the STEM brief, then submits (BR-08, BR-ST01 to ST07)']),
-                   (8, ['Reviewer', 'approves the script or returns it with a reason (BR-07, BR-30)']),
+                   (8, ['Reviewer', 'approves the script or returns it with a reason (BR-07, BR-18)']),
                    (11, ['Producer', 'builds the composition, narrates and renders (BR-09, BR-10)']),
                    (14, ['Result', 'clip approved, then published after QA and the STEM check (BR-13, BR-ST14)'])]:
     set_lines(shp(s, sid), lines, size=14, first_bold=True)
@@ -263,7 +263,7 @@ remove(s, 6)
 place(s, os.path.join(DIA, 'r3-sm-script.png'), 0.8, 2.2, 6.9, 4.35)
 place(s, os.path.join(DIA, 'r3-sm-video.png'), 7.9, 2.15, 4.7, 4.45)
 notes(s, 'Bên trái: vòng đời kịch bản DRAFT → IN_REVIEW → APPROVED hoặc CHANGE_REQUESTED. Bên phải: vòng đời video NOT_RENDERED → RENDERING → IN_QA → APPROVED → PUBLISHED. '
-         'Nhấn vào guard: phiên bản đã nộp không sửa được (BR-06), không ai tự duyệt nội dung của mình (BR-30), không publish khi QA lỗi (BR-ST14). '
+         'Nhấn vào guard: phiên bản đã nộp không sửa được (BR-06), không ai tự duyệt nội dung của mình (BR-18), không publish khi QA lỗi (BR-ST14). '
          'Chuyển trạng thái bị cấm có test riêng: TR-12 đến TR-18.')
 
 # 09 Architecture -------------------------------------------------------------------------------------------------
@@ -275,7 +275,7 @@ move(rect, 0.6, 2.0, 12.13, 3.85)
 place(s, os.path.join(DIA, 'r4-component.png'), 0.75, 2.1, 11.83, 3.65)
 side = shp(s, 7)
 move(side, 0.6, 5.95, 12.13, 0.95)
-set_lines(side, ['The core API checks role and workspace on every endpoint (BR-20); the render worker and AI service are separate and called with a service key.',
+set_lines(side, ['The core API checks role and workspace on every endpoint (BR-17); the render worker and AI service are separate and called with a service key.',
                  'ADR-01: Remotion in a separate worker, so preview and render share code, at the cost of an asynchronous callback. ADR-04: free hosting tiers; the team machine is a single point of failure (deployment view: backup slide 32).'], size=13)
 notes(s, 'Trình bày: Trần Nguyễn Hoàng Lê. Đi theo đường dữ liệu: web (Vercel) → core API (Render.com) → PostgreSQL (Supabase); render worker, AI service và MinIO chạy Docker trên máy của nhóm, nối qua Tailscale Funnel. '
          'Đọc ADR-01 và đánh đổi của nó; ADR-04 là lý do hệ thống phụ thuộc một máy (giới hạn ở slide 24).')
@@ -318,7 +318,7 @@ notes(s, 'Trình bày: Phan Thế Trung. Đi theo thứ tự message; chỉ vào
 s = T[12]
 set_title(s, 'Business rules live in the services, guarded by WorkspaceAccess')
 image_in_box(s, 5, 6, os.path.join(DIA, 'r4-class-core.png'))
-notes(s, 'Trình bày: Nguyễn Việt Hoàng. Chỉ các class cốt lõi. WorkspaceAccess kiểm quyền trên mọi endpoint (BR-20, BR-30); ScriptService giữ BR-05 đến BR-10; RenderService BR-09; PublishService BR-14, BR-ST14. Tên class khớp mã nguồn STEMotion_BE.')
+notes(s, 'Trình bày: Nguyễn Việt Hoàng. Chỉ các class cốt lõi. WorkspaceAccess kiểm quyền trên mọi endpoint (BR-17, BR-18); ScriptService giữ BR-05 đến BR-10; RenderService BR-09; PublishService BR-14, BR-ST14. Tên class khớp mã nguồn STEMotion_BE.')
 
 # 14 Conceptual ERD ------------------------------------------------------------------------------------------------------------------------
 s = T[13]
@@ -394,7 +394,7 @@ demo = [
       'DS-01a, DS-01b; wf01-team-setup.spec.ts in CI; TC-120, TC-008 to TC-014'],
      'Trình bày: Phan Phước Long Trì, tài khoản Admin rồi tài khoản Leader. Đi luồng chính, rồi cố ý tạo workspace thiếu PRODUCER để thấy lỗi 400 và Leader xóa thành viên để thấy 403. Video chỉ là dự phòng.'),
     (T[23], 'WF-02: a STEM script is written, checked and approved',
-     ['Writer: a new KHTN 8 topic', 'UI-06 Writer Studio, UI-08 Reviewer Studio', 'BR-ST01 to ST07 brief in STRICT mode; BR-30 no self-approval', 'Script APPROVED'],
+     ['Writer: a new KHTN 8 topic', 'UI-06 Writer Studio, UI-08 Reviewer Studio', 'BR-ST01 to ST07 brief in STRICT mode; BR-18 no self-approval', 'Script APPROVED'],
      ['Script DRAFT → IN_REVIEW → APPROVED',
       'Two tabs save from the same revision: 409 STALE_REVISION. Change request without a reason: 400 (DS-02b)',
       'Project 3be1421f on the hosted system (28/11/2026); TC-121; TC-125, TC-126'],

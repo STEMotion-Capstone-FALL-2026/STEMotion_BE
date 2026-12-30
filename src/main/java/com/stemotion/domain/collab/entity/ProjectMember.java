@@ -16,7 +16,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** A member's role in one project, fixed when approved (FR-45, BR-32, D08/D09). Table 29. */
+/** A member's role in one project, fixed when approved (FR-45, BR-20, D08/D09). Table 29. */
 @Entity
 @Table(name = "project_members")
 @Getter
