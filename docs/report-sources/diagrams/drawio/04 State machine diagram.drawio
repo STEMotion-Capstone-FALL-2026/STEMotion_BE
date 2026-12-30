@@ -1,1 +1,249 @@
-<mxfile host="Electron" agent="STEMotion gen_drawio.py"><diagram name="Script status" id="d1"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="c1" value="APPROVED" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="195.0" y="430.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c2" value="CHANGE_REQUESTED" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="655.0" y="260.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c3" value="DRAFT" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="195.0" y="100.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c4" value="IN_REVIEW" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="195.0" y="260.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c5" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="285.0" y="550.0" width="30.0" height="30.0" as="geometry"/></mxCell><mxCell id="c6" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="285.0" y="0.0" width="30.0" height="30.0" as="geometry"/></mxCell><mxCell id="c7" value="Writer creates the project" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c6" target="c3"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c8" value="Writer submits [BR-08, STRICT&lt;br&gt;mode BR-ST01 to ST07, BR-ST09]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c3" target="c4"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c9" value="Reviewer approves [BR-30,&lt;br&gt;BR-ST08, BR-ST10]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c4" target="c1"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c10" value="Reviewer requests changes&lt;br&gt;[BR-07]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" edge="1" parent="1" source="c4" target="c2"><mxGeometry relative="1" as="geometry"><mxPoint x="0.0" y="-20.0" as="offset"/></mxGeometry></mxCell><mxCell id="c11" value="Writer resubmits the new draft&lt;br&gt;[BR-08]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0;exitY=0.8;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="c2" target="c4"><mxGeometry relative="1" as="geometry"><mxPoint x="0.0" y="22.0" as="offset"/></mxGeometry></mxCell><mxCell id="c12" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c1" target="c5"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell></root></mxGraphModel></diagram><diagram name="Video status" id="d2"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="c1" value="APPROVED" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="535.0" y="600.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c2" value="IN_QA" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="535.0" y="440.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c3" value="NOT_RENDERED" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="535.0" y="100.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c4" value="PUBLISHED" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="535.0" y="780.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c5" value="RENDERING" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="75.0" y="280.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c6" value="WITHDRAWN" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="975.0" y="780.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c7" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="625.0" y="920.0" width="30.0" height="30.0" as="geometry"/></mxCell><mxCell id="c8" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="625.0" y="0.0" width="30.0" height="30.0" as="geometry"/></mxCell><mxCell id="c9" value="script approved" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c8" target="c3"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c10" value="Producer starts a render&lt;br&gt;[BR-09, BR-ST12]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c3" target="c5"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="138.0" y="113.0"/></Array><mxPoint x="0.0" y="0.0" as="offset"/></mxGeometry></mxCell><mxCell id="c11" value="Producer submits the&lt;br&gt;composition without an MP4&lt;br&gt;[BR-38, BR-08 QA passes, BR-ST12]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c3" target="c2"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c12" value="render completed (callback)" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c5" target="c2"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="180.0" y="466.0"/></Array></mxGeometry></mxCell><mxCell id="c13" value="render failed after 3&lt;br&gt;attempts, or cancelled" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0.8;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="c5" target="c3"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="243.0" y="141.6"/></Array><mxPoint x="70.0" y="40.0" as="offset"/></mxGeometry></mxCell><mxCell id="c14" value="Reviewer approves [BR-13,&lt;br&gt;BR-08 QA passes, BR-30 not by&lt;br&gt;its producer]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c2" target="c1"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c15" value="Reviewer sends back [BR-07]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="c2" target="c3"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="890.0" y="466.0"/><mxPoint x="890.0" y="139.0"/></Array></mxGeometry></mxCell><mxCell id="c16" value="Reviewer sends back [BR-07,&lt;br&gt;unpublished, no render&lt;br&gt;running]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="c1" target="c3"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1080.0" y="626.0"/><mxPoint x="1080.0" y="113.0"/></Array></mxGeometry></mxCell><mxCell id="c17" value="Producer publishes [MP4 ready,&lt;br&gt;BR-ST14, BR-14]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c1" target="c4"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c18" value="Reviewer, Leader or Admin&lt;br&gt;withdraws with a reason&lt;br&gt;[BR-14]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c4" target="c6"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c19" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c4" target="c7"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c20" value="" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c6" target="c7"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1080.0" y="935.0"/></Array></mxGeometry></mxCell><mxCell id="c21" value="approved without an MP4: the approved composition is rendered and the video stays APPROVED, also when that render fails and is started again" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#b38600;align=left;spacingLeft=8;fontFamily=Helvetica;fontSize=14;fontSize=13;" vertex="1" parent="1"><mxGeometry x="100.0" y="585.0" width="330.0" height="84.0" as="geometry"/></mxCell><mxCell id="c22" value="final: never rendered, approved or published again (409)" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#b38600;align=left;spacingLeft=8;fontFamily=Helvetica;fontSize=14;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1230.0" y="770.0" width="250.0" height="72.0" as="geometry"/></mxCell></root></mxGraphModel></diagram><diagram name="Workspace status" id="d3"><mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="c1" value="ACTIVE" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="375.0" y="110.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c2" value="ARCHIVED" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="375.0" y="480.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c3" value="INACTIVE" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#eef5ff;strokeColor=#1f4e79;fontStyle=1;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="375.0" y="300.0" width="210.0" height="52.0" as="geometry"/></mxCell><mxCell id="c4" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;fontFamily=Helvetica;fontSize=14;" vertex="1" parent="1"><mxGeometry x="465.0" y="0.0" width="30.0" height="30.0" as="geometry"/></mxCell><mxCell id="c5" value="Admin approves an application,&lt;br&gt;or creates the workspace from&lt;br&gt;existing accounts" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c4" target="c1"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c6" value="Admin pauses with a reason&lt;br&gt;[BR-16, no render running]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c1" target="c3"><mxGeometry relative="1" as="geometry"><mxPoint x="-70.0" y="0.0" as="offset"/></mxGeometry></mxCell><mxCell id="c7" value="Admin reactivates (no reason&lt;br&gt;needed)" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="c3" target="c1"><mxGeometry relative="1" as="geometry"><mxPoint x="70.0" y="0.0" as="offset"/></mxGeometry></mxCell><mxCell id="c8" value="Admin archives with a reason&lt;br&gt;[BR-16, no render running]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c1" target="c2"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="120.0" y="136.0"/><mxPoint x="120.0" y="506.0"/></Array></mxGeometry></mxCell><mxCell id="c9" value="Admin archives with a reason&lt;br&gt;[BR-16, no render running]" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;" edge="1" parent="1" source="c3" target="c2"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="c10" value="Admin reactivates with a&lt;br&gt;reason" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;html=1;rounded=1;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=14;fontSize=13;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c2" target="c1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="840.0" y="506.0"/><mxPoint x="840.0" y="136.0"/></Array></mxGeometry></mxCell><mxCell id="c11" value="read-only, member seats frozen; ARCHIVED to INACTIVE refused (409); never deleted (405, ON DELETE RESTRICT)" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fff9c4;strokeColor=#b38600;align=left;spacingLeft=8;fontFamily=Helvetica;fontSize=14;fontSize=13;" vertex="1" parent="1"><mxGeometry x="630.0" y="560.0" width="330.0" height="78.0" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>
+<mxfile host="Electron" agent="STEMotion gen_drawio.py"><diagram name="Script status" id="d1">
+    <mxGraphModel pageWidth="1100" pageHeight="926" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" vertex="1" parent="1" value="" style="ellipse;fillColor=#000000;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="174" y="28" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="DRAFT" vertex="1" parent="1" value="DRAFT" style="rounded=1;fillColor=none;arcSize=30;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="35" y="171" width="312" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="IN_REVIEW" vertex="1" parent="1" value="IN_REVIEW" style="rounded=1;fillColor=none;arcSize=30;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="35" y="408" width="312" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="CHANGE_REQUESTED" vertex="1" parent="1" value="CHANGE_REQUESTED" style="rounded=1;fillColor=none;arcSize=30;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="718" y="408" width="312" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="APPROVED" vertex="1" parent="1" value="APPROVED" style="rounded=1;fillColor=none;arcSize=30;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="35" y="661" width="312" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="end" vertex="1" parent="1" value="" style="doubleEllipse;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="168" y="838" width="46" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="dot" vertex="1" parent="1" value="" style="ellipse;fillColor=#000000;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="174" y="844" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="start-DRAFT" edge="1" parent="1" source="start" target="DRAFT" value="Writer creates the project" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="DRAFT-IN_REVIEW" edge="1" parent="1" source="DRAFT" target="IN_REVIEW" value="Writer submits [BR-08, STRICT&#xA;mode BR-ST01 to ST07, BR-ST09]" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="IN_REVIEW-CHANGE_REQUESTED" edge="1" parent="1" source="IN_REVIEW" target="CHANGE_REQUESTED" value="Reviewer requests changes&#xA;[BR-07]" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=1;exitY=.2;entryX=0;entryY=.2;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-30" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CHANGE_REQUESTED-IN_REVIEW" edge="1" parent="1" source="CHANGE_REQUESTED" target="IN_REVIEW" value="Writer resubmits the new draft&#xA;[BR-08]" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=.8;entryX=1;entryY=.8;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="32" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="IN_REVIEW-APPROVED" edge="1" parent="1" source="IN_REVIEW" target="APPROVED" value="Reviewer approves [BR-30,&#xA;BR-ST08, BR-ST10]" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="APPROVED-end" edge="1" parent="1" source="APPROVED" target="end" value="" style="edgeStyle=none;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram><diagram name="Video status" id="d2">
+    <mxGraphModel pageWidth="1624" pageHeight="1082" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" parent="1" vertex="1" value="" style="fillColor=none;ellipse;fillColor=#000000;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="634" y="58" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="NOT_RENDERED" parent="1" vertex="1" value="NOT_RENDERED" style="fillColor=none;rounded=1;arcSize=30;fontStyle=1;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="536" y="159" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="RENDERING" parent="1" vertex="1" value="RENDERING" style="fillColor=none;rounded=1;arcSize=30;fontStyle=1;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="52" y="349" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="IN_QA" parent="1" vertex="1" value="IN_QA" style="fillColor=none;rounded=1;arcSize=30;fontStyle=1;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="536" y="518" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="APPROVED" parent="1" vertex="1" value="APPROVED" style="fillColor=none;rounded=1;arcSize=30;fontStyle=1;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="536" y="686" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="PUBLISHED" parent="1" vertex="1" value="PUBLISHED" style="fillColor=none;rounded=1;arcSize=30;fontStyle=1;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="536" y="876" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="WITHDRAWN" parent="1" vertex="1" value="WITHDRAWN" style="fillColor=none;rounded=1;arcSize=30;fontStyle=1;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="997" y="876" width="220" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="end" parent="1" vertex="1" value="" style="fillColor=none;doubleEllipse;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="630" y="1024" width="32" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="dot" parent="1" vertex="1" value="" style="fillColor=none;ellipse;fillColor=#000000;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="634" y="1028" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="note1" parent="1" vertex="1" value="approved without an MP4: the approved composition is rendered and the video stays APPROVED, also when that render fails and is started again" style="fillColor=none;shape=note;align=left;spacing=7;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="78" y="671" width="348" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="note2" parent="1" vertex="1" value="final: never rendered, approved or published again (409)" style="fillColor=none;shape=note;align=left;spacing=7;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+          <mxGeometry x="1264" y="866" width="264" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="start-NOT_RENDERED" edge="1" parent="1" source="start" target="NOT_RENDERED" value="script approved" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="NOT_RENDERED-RENDERING" edge="1" parent="1" source="NOT_RENDERED" target="RENDERING" value="Producer starts a render&#xA;[BR-09, BR-ST12]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=0;exitY=.25;entryX=.3;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-90" y="0" as="offset" />
+            <Array as="points">
+              <mxPoint x="118" y="173" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="RENDERING-NOT_RENDERED" edge="1" parent="1" source="RENDERING" target="NOT_RENDERED" value="render failed after 3&#xA;attempts, or cancelled" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.8;exitY=0;entryX=0;entryY=.8;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="42" as="offset" />
+            <Array as="points">
+              <mxPoint x="228" y="204" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="RENDERING-IN_QA" edge="1" parent="1" source="RENDERING" target="IN_QA" value="render completed (callback)" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=0;entryY=.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points">
+              <mxPoint x="162" y="546" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="NOT_RENDERED-IN_QA" edge="1" parent="1" source="NOT_RENDERED" target="IN_QA" value="Producer submits the&#xA;composition without an MP4&#xA;[BR-38, BR-08 QA passes, BR-ST12]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-15" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="IN_QA-NOT_RENDERED" edge="1" parent="1" source="IN_QA" target="NOT_RENDERED" value="Reviewer sends back [BR-07]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=.5;entryX=1;entryY=.75;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="14" y="0" as="offset" />
+            <Array as="points">
+              <mxPoint x="908" y="546" />
+              <mxPoint x="908" y="201" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="IN_QA-APPROVED" edge="1" parent="1" source="IN_QA" target="APPROVED" value="Reviewer approves [BR-13,&#xA;BR-08 QA passes, BR-30 not by&#xA;its producer]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="APPROVED-NOT_RENDERED" edge="1" parent="1" source="APPROVED" target="NOT_RENDERED" value="Reviewer sends back [BR-07,&#xA;unpublished, no render&#xA;running]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=.5;entryX=1;entryY=.25;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="140" as="offset" />
+            <Array as="points">
+              <mxPoint x="1107" y="714" />
+              <mxPoint x="1107" y="173" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="APPROVED-PUBLISHED" edge="1" parent="1" source="APPROVED" target="PUBLISHED" value="Producer publishes [MP4 ready,&#xA;BR-ST14, BR-14]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="PUBLISHED-WITHDRAWN" edge="1" parent="1" source="PUBLISHED" target="WITHDRAWN" value="Reviewer, Leader or Admin&#xA;withdraws with a reason&#xA;[BR-14]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=1;exitY=.5;entryX=0;entryY=.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="PUBLISHED-end" edge="1" parent="1" source="PUBLISHED" target="end" value="" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WITHDRAWN-end" edge="1" parent="1" source="WITHDRAWN" target="end" value="" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=14;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=1;entryY=.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points">
+              <mxPoint x="1107" y="1040" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram><diagram name="Workspace status" id="d3">
+    <mxGraphModel pageWidth="1540" pageHeight="1020" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" vertex="1" parent="1" style="ellipse;fillColor=#000000;strokeColor=#000000;">
+          <mxGeometry x="722" y="22" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ACTIVE" parent="1" vertex="1" value="ACTIVE" style="rounded=1;arcSize=30;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="579" y="186" width="322" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="INACTIVE" parent="1" vertex="1" value="INACTIVE" style="rounded=1;arcSize=30;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="579" y="478" width="322" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ARCHIVED" parent="1" vertex="1" value="ARCHIVED" style="rounded=1;arcSize=30;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;fontStyle=1;">
+          <mxGeometry x="579" y="754" width="322" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="note" parent="1" vertex="1" value="read-only, member seats frozen; ARCHIVED to INACTIVE refused (409); never deleted (405, ON DELETE RESTRICT)" style="shape=note;align=left;spacing=10;whiteSpace=wrap;fontSize=19;fillColor=none;strokeColor=#000000;fontColor=#000000;">
+          <mxGeometry x="970" y="876" width="508" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="start-ACTIVE" edge="1" parent="1" source="start" target="ACTIVE" value="Admin approves an application,&#xA;or creates the workspace from&#xA;existing accounts" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ACTIVE-INACTIVE" edge="1" parent="1" source="ACTIVE" target="INACTIVE" value="Admin pauses with a reason&#xA;[BR-16, no render running]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.25;exitY=1;entryX=.25;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-105" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="INACTIVE-ACTIVE" edge="1" parent="1" source="INACTIVE" target="ACTIVE" value="Admin reactivates (no reason&#xA;needed)" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.75;exitY=0;entryX=.75;entryY=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="105" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="INACTIVE-ARCHIVED" edge="1" parent="1" source="INACTIVE" target="ARCHIVED" value="Admin archives with a reason&#xA;[BR-16, no render running]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ACTIVE-ARCHIVED" edge="1" parent="1" source="ACTIVE" target="ARCHIVED" value="Admin archives with a reason&#xA;[BR-16, no render running]" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=.5;entryX=0;entryY=.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points">
+              <mxPoint x="188" y="226" />
+              <mxPoint x="188" y="794" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ARCHIVED-ACTIVE" edge="1" parent="1" source="ARCHIVED" target="ACTIVE" value="Admin reactivates with a&#xA;reason" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=19;labelBackgroundColor=#ffffff;exitX=1;exitY=.5;entryX=1;entryY=.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+            <Array as="points">
+              <mxPoint x="1292" y="794" />
+              <mxPoint x="1292" y="226" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram></mxfile>
