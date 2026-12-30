@@ -2,7 +2,7 @@ stateDiagram-v2
   direction TB
   [*] --> NOT_RENDERED: script approved
   NOT_RENDERED --> RENDERING: Producer starts a render [BR-09, BR-ST12]
-  NOT_RENDERED --> IN_QA: Producer submits the composition without an MP4 [BR-38, BR-ST12]
+  NOT_RENDERED --> IN_QA: Producer submits the composition without an MP4 [BR-38, BR-08 QA passes, BR-ST12]
   RENDERING --> IN_QA: render completed (callback)
   RENDERING --> NOT_RENDERED: render failed after 3 attempts, or cancelled
   IN_QA --> APPROVED: Reviewer approves [BR-13, BR-08 QA passes, BR-30 not by its producer]

@@ -18,8 +18,8 @@ flowchart TB
     s6{Job completed?}
     s6 -->|no| x6([Failed after 3 attempts: video NOT_RENDERED with the error])
     s6 -->|yes| s7[Record the clip with its size, resolution, fps and duration]
-    s5{Narration of every scene synced to its captions? BR-38}
-    s5 -->|no| x5([400 with the scenes to sync])
+    s5{Narration synced, QA passed? BR-38, BR-08}
+    s5 -->|no| x5([400 with what to correct])
     s9([Video IN_QA; the Reviewers are notified BR-34])
   end
   subgraph RW[Render worker]
