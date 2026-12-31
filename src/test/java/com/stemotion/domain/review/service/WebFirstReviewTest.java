@@ -175,6 +175,37 @@ class WebFirstReviewTest {
             eq("composition"), eq(StatusHistory.Decision.REJECTED), eq("Sai đơn vị ở cảnh 2"), eq("compositionRevision=3"));
     }
 
+    @Test
+    @DisplayName("exactly one open note on the current clip is enough to block approval")
+    void oneOpenNoteBlocksApproval() {
+        project.setVideoStatus(VideoStatus.IN_QA);
+        when(clips.findCurrent(project, "version")).thenReturn(Optional.of(clipOfRevision(3)));
+        when(comments.countByProjectIdAndStatusAndParentIsNullAndClipId("project", FeedbackStatus.OPEN, "clip-3")).thenReturn(1L);
+        assertThatThrownBy(() -> service.approveVideo("project", "reviewer", null))
+            .isInstanceOf(ApiException.class).hasMessageContaining("1 open review note");
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.IN_QA);
+        verifyNoInteractions(renders);
+    }
+
+    @Test
+    @DisplayName("a reason of one character is enough to send the composition back")
+    void aOneCharacterReasonIsEnough() {
+        project.setVideoStatus(VideoStatus.IN_QA);
+        service.sendBackToProduction("project", "reviewer", " x ");
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.NOT_RENDERED);
+        verify(history).recordReview(eq(project), any(), eq(reviewer), eq(StatusHistory.TargetType.COMPOSITION),
+            eq("composition"), eq(StatusHistory.Decision.REJECTED), eq("x"), eq("compositionRevision=3"));
+    }
+
+    @Test
+    @DisplayName("a reason of spaces only is no reason: 400 REVIEW_REASON_REQUIRED and the clip stays in review")
+    void aReasonOfSpacesOnlyIsRefused() {
+        project.setVideoStatus(VideoStatus.IN_QA);
+        assertThatThrownBy(() -> service.sendBackToProduction("project", "reviewer", "   "))
+            .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("REVIEW_REASON_REQUIRED"));
+        assertNothingDecided();
+    }
+
     private static QaReport failing(QaFinding... fails) {
         return new QaReport("project", false, fails.length, 0, List.of(fails));
     }

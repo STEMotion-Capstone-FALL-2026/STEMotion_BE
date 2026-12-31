@@ -39,6 +39,17 @@ class ResourceAccessInterceptorTest {
         check("DELETE", "/api/v1/scripts/one", Map.of("id", "one"));
         verify(access).requireProject("one", "writer-id", false);
     }
+    @Test void oneLevelBelowTheDraftIsNotADraftEdit() {
+        // PUT /scripts/{id} edits the draft; a path one level deeper is checked as membership only.
+        check("PUT", "/api/v1/scripts/one/theme", Map.of("projectId", "one"));
+        verify(access).requireProject("one", "writer-id", false);
+        verify(access, never()).requireProject("one", "writer-id", true);
+    }
+    @Test void headIsAReadLikeGet() {
+        check("HEAD", "/api/v1/workspaces/one/members", Map.of("id", "one"));
+        verify(access).requireWorkspace("one", "writer-id", false);
+        verify(access, never()).requireWorkspace("one", "writer-id", true);
+    }
     @Test void guardsNestedVideoActionsAsProjectAccess() {
         check("POST", "/api/v1/scripts/one/approve-video", Map.of("projectId", "one"));
         verify(access).requireProject("one", "writer-id", false);

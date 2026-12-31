@@ -88,6 +88,15 @@ class PublicationFlowTest {
         verify(records,never()).save(any());verify(publications,never()).saveAndFlush(any());
         assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.APPROVED);
     }
+    @Test void qaWithWarningsButNoFailurePublishes() {
+        when(qa.run("project")).thenReturn(new QaReport("project",true,0,2,List.of()));
+        service.publish("project",new PublishRequest(List.of(PublishTarget.INTERNAL_LIBRARY),"Video",null),"user");
+        verify(publications).saveAndFlush(any());
+        assertThat(project.getVideoStatus()).isEqualTo(VideoStatus.PUBLISHED);
+    }
+    @Test void embedAcceptsAnUpperCaseHttpsScheme() {
+        assertThat(VideoEmbed.build("HTTPS://storage.example/video.mp4")).contains("src=\"HTTPS://storage.example/video.mp4\"");
+    }
     @Test void embedRejectsExecutableAndInsecureUrls() {
         assertThatThrownBy(()->VideoEmbed.build("javascript:alert(1)")).isInstanceOf(ApiException.class);
         assertThatThrownBy(()->VideoEmbed.build("http://storage.example/video.mp4")).isInstanceOf(ApiException.class);
