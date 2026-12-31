@@ -685,255 +685,252 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="guest" parent="1" vertex="1" value="Writer" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;">
-          <mxGeometry x="133" y="26" width="54" height="84" as="geometry" />
+        <mxCell id="guest" parent="1" vertex="1" value="Writer" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=26;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;">
+          <mxGeometry x="123" y="26" width="54" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="v3" parent="1" vertex="1" value="sd Request AI assistance" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;shape=umlFrame;width=460;height=42;fontStyle=1;align=left;verticalAlign=top;spacing=7;">
-          <mxGeometry x="24" y="156" width="2050" height="2120" as="geometry" />
+        <mxCell id="v3" parent="1" vertex="1" value="sd Request AI assistance" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=26;shape=umlFrame;width=460;height=42;fontStyle=1;align=left;verticalAlign=top;spacing=7;">
+          <mxGeometry x="30" y="150" width="1920" height="1960" as="geometry" />
         </mxCell>
-        <mxCell id="v4" parent="1" vertex="1" value="alt" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;shape=umlFrame;width=86;height=40;fontStyle=1;align=left;verticalAlign=top;spacingLeft=14;spacingTop=5;">
-          <mxGeometry x="74" y="667" width="1932" height="1532" as="geometry" />
+        <mxCell id="v4" parent="1" vertex="1" value="alt" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=26;shape=umlFrame;width=86;height=40;fontStyle=1;align=left;verticalAlign=top;spacingLeft=14;spacingTop=5;">
+          <mxGeometry x="60" y="665" width="1850" height="1423" as="geometry" />
         </mxCell>
-        <mxCell id="v5" parent="1" vertex="1" value="alt" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=21;shape=umlFrame;width=86;height=40;fontStyle=1;align=left;verticalAlign=top;spacingLeft=14;spacingTop=5;">
-          <mxGeometry x="84" y="1052" width="1662" height="1094" as="geometry" />
+        <mxCell id="v5" parent="1" vertex="1" value="alt" style="fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=26;shape=umlFrame;width=86;height=40;fontStyle=1;align=left;verticalAlign=top;spacingLeft=14;spacingTop=5;">
+          <mxGeometry x="70" y="1015" width="1630" height="1053" as="geometry" />
         </mxCell>
-        <mxCell id="v6" parent="1" vertex="1" value="[monthly or per-clip budget used up]" style="text;align=left;fontStyle=2;fontSize=21;strokeColor=none;fillColor=none;fontColor=#000000;">
-          <mxGeometry x="164" y="667" width="900" height="36" as="geometry" />
+        <mxCell id="v6" parent="1" vertex="1" value="[monthly or per-clip budget used up]" style="text;align=left;fontStyle=2;fontSize=26;strokeColor=none;fillColor=none;fontColor=#000000;">
+          <mxGeometry x="150" y="665" width="900" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="v7" parent="1" vertex="1" value="[within budget]" style="text;align=left;fontStyle=2;fontSize=21;strokeColor=none;fillColor=none;fontColor=#000000;">
-          <mxGeometry x="86" y="810" width="900" height="36" as="geometry" />
+        <mxCell id="v7" parent="1" vertex="1" value="[within budget]" style="text;align=left;fontStyle=2;fontSize=26;strokeColor=none;fillColor=none;fontColor=#000000;">
+          <mxGeometry x="72" y="787" width="900" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="v8" parent="1" vertex="1" value="[timeout, provider error or output outside the schema]" style="text;align=left;fontStyle=2;fontSize=21;strokeColor=none;fillColor=none;fontColor=#000000;">
-          <mxGeometry x="174" y="1052" width="900" height="36" as="geometry" />
+        <mxCell id="v8" parent="1" vertex="1" value="[timeout, provider error or output outside the schema]" style="text;align=left;fontStyle=2;fontSize=26;strokeColor=none;fillColor=none;fontColor=#000000;">
+          <mxGeometry x="160" y="1015" width="1000" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="v9" parent="1" vertex="1" value="[valid suggestion]" style="text;align=left;fontStyle=2;fontSize=21;strokeColor=none;fillColor=none;fontColor=#000000;">
-          <mxGeometry x="96" y="1392" width="900" height="36" as="geometry" />
+        <mxCell id="v9" parent="1" vertex="1" value="[valid suggestion]" style="text;align=left;fontStyle=2;fontSize=26;strokeColor=none;fillColor=none;fontColor=#000000;">
+          <mxGeometry x="82" y="1312" width="900" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="e10" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e10" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="160" y="128" as="sourcePoint" />
-            <mxPoint x="160" y="2320" as="targetPoint" />
+            <mxPoint x="150" y="128" as="sourcePoint" />
+            <mxPoint x="150" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e11" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e11" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="412" y="99" as="sourcePoint" />
-            <mxPoint x="412" y="2320" as="targetPoint" />
+            <mxPoint x="390" y="99" as="sourcePoint" />
+            <mxPoint x="390" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e12" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e12" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="664" y="99" as="sourcePoint" />
-            <mxPoint x="664" y="2320" as="targetPoint" />
+            <mxPoint x="630" y="99" as="sourcePoint" />
+            <mxPoint x="630" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e13" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e13" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="916" y="99" as="sourcePoint" />
-            <mxPoint x="916" y="2320" as="targetPoint" />
+            <mxPoint x="870" y="99" as="sourcePoint" />
+            <mxPoint x="870" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e14" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e14" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1168" y="99" as="sourcePoint" />
-            <mxPoint x="1168" y="2320" as="targetPoint" />
+            <mxPoint x="1110" y="99" as="sourcePoint" />
+            <mxPoint x="1110" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e15" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e15" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1420" y="99" as="sourcePoint" />
-            <mxPoint x="1420" y="2320" as="targetPoint" />
+            <mxPoint x="1350" y="99" as="sourcePoint" />
+            <mxPoint x="1350" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e16" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e16" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1672" y="99" as="sourcePoint" />
-            <mxPoint x="1672" y="2320" as="targetPoint" />
+            <mxPoint x="1590" y="99" as="sourcePoint" />
+            <mxPoint x="1590" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e17" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e17" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1924" y="99" as="sourcePoint" />
-            <mxPoint x="1924" y="2320" as="targetPoint" />
+            <mxPoint x="1830" y="99" as="sourcePoint" />
+            <mxPoint x="1830" y="2150" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e18" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e18" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="74" y="808" as="sourcePoint" />
-            <mxPoint x="2006" y="808" as="targetPoint" />
+            <mxPoint x="60" y="785" as="sourcePoint" />
+            <mxPoint x="1910" y="785" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e19" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
+        <mxCell id="e19" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;endArrow=none;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="84" y="1389" as="sourcePoint" />
-            <mxPoint x="1746" y="1389" as="targetPoint" />
+            <mxPoint x="70" y="1310" as="sourcePoint" />
+            <mxPoint x="1700" y="1310" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e20" edge="1" parent="1" value="POST&#xA;/ai/script/action&#xA;(action, script&#xA;text, subject,&#xA;grade)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e20" edge="1" parent="1" value="POST&#xA;/ai/script/action&#xA;(action, script&#xA;text, subject,&#xA;grade)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="160" y="357" as="sourcePoint" />
-            <mxPoint x="412" y="357" as="targetPoint" />
+            <mxPoint x="150" y="375" as="sourcePoint" />
+            <mxPoint x="390" y="375" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e21" edge="1" parent="1" value="runAction(request)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e21" edge="1" parent="1" value="runAction(request)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="412" y="412" as="sourcePoint" />
-            <mxPoint x="664" y="412" as="targetPoint" />
+            <mxPoint x="390" y="435" as="sourcePoint" />
+            <mxPoint x="630" y="435" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e22" edge="1" parent="1" value="runAction(request)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e22" edge="1" parent="1" value="runAction(request)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="664" y="470" as="sourcePoint" />
-            <mxPoint x="916" y="470" as="targetPoint" />
+            <mxPoint x="630" y="492" as="sourcePoint" />
+            <mxPoint x="870" y="492" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e23" edge="1" parent="1" value="start(type, model,&#xA;request)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e23" edge="1" parent="1" value="start(type, model,&#xA;request)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="916" y="554" as="sourcePoint" />
-            <mxPoint x="1168" y="554" as="targetPoint" />
+            <mxPoint x="870" y="580" as="sourcePoint" />
+            <mxPoint x="1110" y="580" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e24" edge="1" parent="1" value="checkBudget(projectId)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e24" edge="1" parent="1" value="checkBudget(projectId)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1168" y="610" as="sourcePoint" />
-            <mxPoint x="1420" y="610" as="targetPoint" />
+            <mxPoint x="1110" y="637" as="sourcePoint" />
+            <mxPoint x="1350" y="637" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e25" edge="1" parent="1" value="429 AI_BUDGET_EXCEEDED or AI_CLIP_BUDGET_EXCEEDED, provider not called" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
+        <mxCell id="e25" edge="1" parent="1" value="429 AI_BUDGET_EXCEEDED or AI_CLIP_BUDGET_EXCEEDED, provider not called" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1420" y="748" as="sourcePoint" />
-            <mxPoint x="160" y="748" as="targetPoint" />
+            <mxPoint x="1350" y="755" as="sourcePoint" />
+            <mxPoint x="150" y="755" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e26" edge="1" parent="1" value="POST /script/action (service key)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e26" edge="1" parent="1" value="POST /script/action (service key)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="916" y="886" as="sourcePoint" />
-            <mxPoint x="1672" y="886" as="targetPoint" />
+            <mxPoint x="870" y="870" as="sourcePoint" />
+            <mxPoint x="1590" y="870" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e27" edge="1" parent="1" value="prompt with a&#xA;structured output&#xA;schema" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e27" edge="1" parent="1" value="prompt with a&#xA;structured output&#xA;schema" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1672" y="996" as="sourcePoint" />
-            <mxPoint x="1924" y="996" as="targetPoint" />
+            <mxPoint x="1590" y="990" as="sourcePoint" />
+            <mxPoint x="1830" y="990" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e28" edge="1" parent="1" value="error" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
+        <mxCell id="e28" edge="1" parent="1" value="error" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1672" y="1134" as="sourcePoint" />
-            <mxPoint x="916" y="1134" as="targetPoint" />
+            <mxPoint x="1590" y="1100" as="sourcePoint" />
+            <mxPoint x="870" y="1100" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e29" edge="1" parent="1" value="complete(FAILED,&#xA;latency, error&#xA;code)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e29" edge="1" parent="1" value="complete(FAILED,&#xA;latency, error code)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="916" y="1244" as="sourcePoint" />
-            <mxPoint x="1168" y="1244" as="targetPoint" />
+            <mxPoint x="870" y="1188" as="sourcePoint" />
+            <mxPoint x="1110" y="1188" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e30" edge="1" parent="1" value="504 AI_TIMEOUT, 502 AI_PROVIDER_FAILED or&#xA;AI_INVALID_OUTPUT, script unchanged" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
+        <mxCell id="e30" edge="1" parent="1" value="504 AI_TIMEOUT, 502 AI_PROVIDER_FAILED or&#xA;AI_INVALID_OUTPUT, script unchanged" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="916" y="1328" as="sourcePoint" />
-            <mxPoint x="160" y="1328" as="targetPoint" />
+            <mxPoint x="870" y="1276" as="sourcePoint" />
+            <mxPoint x="150" y="1276" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e31" edge="1" parent="1" value="suggestion JSON, model, tokens" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
+        <mxCell id="e31" edge="1" parent="1" value="suggestion JSON, model, tokens" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1672" y="1466" as="sourcePoint" />
-            <mxPoint x="916" y="1466" as="targetPoint" />
+            <mxPoint x="1590" y="1400" as="sourcePoint" />
+            <mxPoint x="870" y="1400" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e32" edge="1" parent="1" value="complete(SUCCEEDED,&#xA;tokens, cost)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e32" edge="1" parent="1" value="complete(SUCCEEDED,&#xA;tokens, cost)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="916" y="1550" as="sourcePoint" />
-            <mxPoint x="1168" y="1550" as="targetPoint" />
+            <mxPoint x="870" y="1492" as="sourcePoint" />
+            <mxPoint x="1110" y="1492" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e33" edge="1" parent="1" value="result" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
+        <mxCell id="e33" edge="1" parent="1" value="result" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="916" y="1606" as="sourcePoint" />
-            <mxPoint x="664" y="1606" as="targetPoint" />
+            <mxPoint x="870" y="1550" as="sourcePoint" />
+            <mxPoint x="630" y="1550" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e34" edge="1" parent="1" value="suggestion with the reason, script&#xA;unchanged" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
+        <mxCell id="e34" edge="1" parent="1" value="suggestion with the reason, script&#xA;unchanged" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;dashed=1;endArrow=open;endFill=0;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="664" y="1790" as="sourcePoint" />
-            <mxPoint x="160" y="1790" as="targetPoint" />
+            <mxPoint x="630" y="1732" as="sourcePoint" />
+            <mxPoint x="150" y="1732" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e35" edge="1" parent="1" value="PUT /ai/requests&#xA;/{requestId}&#xA;/decision&#xA;(ACCEPTED or&#xA;IGNORED)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e35" edge="1" parent="1" value="PUT /ai/requests&#xA;/{requestId}&#xA;/decision&#xA;(ACCEPTED or&#xA;IGNORED)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="160" y="1956" as="sourcePoint" />
-            <mxPoint x="412" y="1956" as="targetPoint" />
+            <mxPoint x="150" y="1923" as="sourcePoint" />
+            <mxPoint x="390" y="1923" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e36" edge="1" parent="1" value="decide(id, decision, user)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
+        <mxCell id="e36" edge="1" parent="1" value="decide(id, decision, user)" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;verticalAlign=bottom;spacingBottom=6;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="412" y="2012" as="sourcePoint" />
-            <mxPoint x="1168" y="2012" as="targetPoint" />
+            <mxPoint x="390" y="1980" as="sourcePoint" />
+            <mxPoint x="1110" y="1980" as="targetPoint" />
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e37" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=21;labelBackgroundColor=#ffffff;endArrow=block;;">
+        <mxCell id="e37" edge="1" parent="1" value="" style="edgeStyle=none;strokeColor=#000000;fontColor=#000000;fontSize=26;labelBackgroundColor=#ffffff;endArrow=block;;">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="664" y="1662" as="sourcePoint" />
-            <mxPoint x="664" y="1720" as="targetPoint" />
-            <Array as="points">
-              <mxPoint x="700" y="1662" />
-              <mxPoint x="700" y="1720" />
-            </Array>
+            <mxPoint x="630" y="1580" as="sourcePoint" />
+            <mxPoint x="630" y="1640" as="targetPoint" />
+            <Array as="points"><mxPoint x="666" y="1580" /><mxPoint x="666" y="1640" /></Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="extra0" vertex="1" parent="1" value="AiController" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=19;">
-          <mxGeometry x="300" y="25" width="224" height="74" as="geometry" />
+        <mxCell id="extra0" vertex="1" parent="1" value="AiController" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=21;">
+          <mxGeometry x="273" y="25" width="234" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="extra1" vertex="1" parent="1" value="AiScriptService" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=19;">
-          <mxGeometry x="552" y="25" width="224" height="74" as="geometry" />
+        <mxCell id="extra1" vertex="1" parent="1" value="AiScriptService" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=21;">
+          <mxGeometry x="513" y="25" width="234" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="extra2" vertex="1" parent="1" value="AiGateway" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=19;">
-          <mxGeometry x="804" y="25" width="224" height="74" as="geometry" />
+        <mxCell id="extra2" vertex="1" parent="1" value="AiGateway" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=21;">
+          <mxGeometry x="753" y="25" width="234" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="extra3" vertex="1" parent="1" value="AiRequestLogService" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=19;">
-          <mxGeometry x="1056" y="25" width="224" height="74" as="geometry" />
+        <mxCell id="extra3" vertex="1" parent="1" value="AiRequestLogService" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=21;">
+          <mxGeometry x="993" y="25" width="234" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="extra4" vertex="1" parent="1" value="AiSettingsService" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=19;">
-          <mxGeometry x="1308" y="25" width="224" height="74" as="geometry" />
+        <mxCell id="extra4" vertex="1" parent="1" value="AiSettingsService" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=21;">
+          <mxGeometry x="1233" y="25" width="234" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="extra5" vertex="1" parent="1" value="AI service" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=19;">
-          <mxGeometry x="1560" y="25" width="224" height="74" as="geometry" />
+        <mxCell id="extra5" vertex="1" parent="1" value="AI service" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=21;">
+          <mxGeometry x="1473" y="25" width="234" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="extra6" vertex="1" parent="1" value="LLM provider" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=19;">
-          <mxGeometry x="1812" y="25" width="224" height="74" as="geometry" />
+        <mxCell id="extra6" vertex="1" parent="1" value="LLM provider" style="strokeColor=#000000;fillColor=none;fontColor=#000000;fontStyle=1;fontSize=21;">
+          <mxGeometry x="1713" y="25" width="234" height="74" as="geometry" />
         </mxCell>
-        <mxCell id="extra7" vertex="1" parent="1" value="The Writer applies the text, the AI never writes to the script (BR-12)" style="strokeColor=#000000;fillColor=none;fontColor=#000000;shape=note;fontSize=18;">
-          <mxGeometry x="87" y="2050" width="1154" height="54" as="geometry" />
+        <mxCell id="extra7" vertex="1" parent="1" value="The Writer applies the text, the AI never writes to the script (BR-12)" style="strokeColor=#000000;fillColor=none;fontColor=#000000;shape=note;fontSize=24;">
+          <mxGeometry x="76" y="2002" width="1120" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="extra8" vertex="1" parent="1" value="keep only sentences that the&#xA;script really has" style="strokeColor=#000000;fillColor=none;fontColor=#000000;text;align=left;fontSize=21;strokeColor=none;">
-          <mxGeometry x="706" y="1658" width="500" height="64" as="geometry" />
+        <mxCell id="extra8" vertex="1" parent="1" value="keep only sentences that the&#xA;script really has" style="strokeColor=#000000;fillColor=none;fontColor=#000000;text;align=left;fontSize=26;strokeColor=none;">
+          <mxGeometry x="674" y="1574" width="520" height="70" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
