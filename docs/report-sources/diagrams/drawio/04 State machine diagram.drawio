@@ -82,7 +82,7 @@
         <mxCell id="WITHDRAWN" parent="1" vertex="1" value="WITHDRAWN" style="fillColor=none;rounded=1;arcSize=30;fontStyle=1;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
           <mxGeometry x="997" y="876" width="220" height="56" as="geometry" />
         </mxCell>
-        <mxCell id="end" parent="1" vertex="1" value="" style="fillColor=none;doubleEllipse;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
+        <mxCell id="end" parent="1" vertex="1" value="" style="ellipse;shape=doubleEllipse;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
           <mxGeometry x="630" y="1024" width="32" height="32" as="geometry" />
         </mxCell>
         <mxCell id="dot" parent="1" vertex="1" value="" style="fillColor=none;ellipse;fillColor=#000000;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;">
