@@ -6,13 +6,14 @@ folder, not in this repository.
 
 | Folder | Content |
 |---|---|
-| `diagrams/` | Mermaid sources (`*.mmd`) of the activity, state, screen-flow, component, deployment, class, sequence and algorithm diagrams; `context_svg.py` and `context.svg` (context diagram, Report 1); `gantt.svg` (Report 2) |
+| `diagrams/` | Earlier diagram sources, kept for history and no longer used by the figures: Mermaid sources (`*.mmd`), `context_svg.py` and `context.svg`, `gantt.svg` |
 | `diagrams/use-cases.md` | Generated: the 77 use cases with actors, description and the controller method or web file behind each |
-| `diagrams/drawio/` | Generated draw.io files 01 to 12, one per diagram type. The figures of the reports and slides are exported from these |
-| `tools/` | Scripts that generate the diagrams, tables and documents (see below) |
+| `diagrams/drawio/` | draw.io files 01 to 14, one per diagram type, drawn in draw.io without automatic layout (redrawn by the team on 30/12/2026 and in black and white on 31/12/2026; 14 is the Gantt chart of Report 2). The figures of the reports and slides are exported from these |
+| `tools/` | Scripts that generate the tables and documents, and the scripts that wrote the earlier versions of the diagrams (see below) |
 | `schema/` | Generated data: `schema.json` and `schema.md` (schema replayed from the migrations), `api_endpoints.md` (endpoints with their authorization rule), `be_tests.json` (JUnit test methods, from `tools/tests_from_code.py`) |
 
-Main scripts:
+Main scripts. Since 30 and 31/12/2026 the draw.io files are edited by hand: do not regenerate them with `gen_drawio.py`, `conceptual_erd.py`,
+`use_cases.py` (its draw.io output), `gantt_svg.py` or `mmd2png.py`, which wrote the earlier versions.
 
 - `tools/schema_from_migrations.py`: replays the Flyway migrations (`src/main/resources/db/migration` and `db/bridge-prod`, plus the two auth scripts applied by hand) into `schema/schema.json` and `schema/schema.md`. Report 4 Table 10 comes from this file.
 - `tools/gen_drawio.py ... erd`: draws the seven logical ERDs from `schema/schema.json`; it stops when a table is missing or is drawn twice.
@@ -31,4 +32,5 @@ The `build_*` scripts were run from the team document folder, with `tools/`, `di
 three repositories next to that folder. `tools/nfr_hosted.sql` is a read-only query run by hand in the Supabase SQL editor
 for NFR-01 and NFR-02. No secret is stored in these files.
 
-Everything was generated again on 24/12/2026 from migrations V1 to V39 and the code of defence round 2.
+Everything was generated again on 24/12/2026 from migrations V1 to V39 and the code of defence round 2; the diagrams were then
+redrawn by hand in draw.io on 30 and 31/12/2026.
