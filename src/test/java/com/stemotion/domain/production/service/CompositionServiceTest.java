@@ -148,6 +148,20 @@ class CompositionServiceTest {
     }
 
     @Test
+    @DisplayName("a scene of 1 frame or of 18,000 frames is saved; 18,001 frames is refused")
+    void sceneLengthLimitsAreInclusive() {
+        assertThat(service.update("project", new UpdateCompositionRequest(0,
+            List.of(edit("s1", SceneType.STEM_QUIZ, 1, quiz(1)))), "producer").scenes().get(0))
+            .containsEntry("durationInFrames", 1);
+        assertThat(service.update("project", new UpdateCompositionRequest(0,
+            List.of(edit("s1", SceneType.STEM_QUIZ, CompositionService.MAX_SCENE_FRAMES, quiz(1)))), "producer").scenes().get(0))
+            .containsEntry("durationInFrames", 18_000);
+        assertThatThrownBy(() -> service.update("project", new UpdateCompositionRequest(0,
+            List.of(edit("s1", SceneType.STEM_QUIZ, CompositionService.MAX_SCENE_FRAMES + 1, quiz(1)))), "producer"))
+            .isInstanceOf(ApiException.class).hasMessageContaining("1-18000 frames");
+    }
+
+    @Test
     @DisplayName("edits go through the same props validation as the script editor")
     void validatesProps() {
         assertThatThrownBy(() -> service.update("project",

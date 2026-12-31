@@ -66,6 +66,20 @@ class AccountProvisioningAccessTest {
         mvc.perform(post("/api/v1/auth/register").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON).content(BODY)).andExpect(status().isForbidden());
         verifyNoInteractions(auth);
     }
+    private static String body(String username, String password) {
+        return "{\"fullName\":\"Provisioned teacher\",\"username\":\"" + username + "\",\"password\":\"" + password + "\",\"systemRole\":\"USER\"}";
+    }
+    @Test void aPasswordOfSevenCharactersIsRefused() throws Exception {
+        mvc.perform(post("/api/v1/users").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON).content(body("teacher", "1234567")))
+            .andExpect(status().isBadRequest());
+        verifyNoInteractions(users);
+    }
+    @Test void aPasswordOfEightCharactersIsAccepted() throws Exception {
+        when(users.create(any())).thenReturn(new UserResponse("new-id", "Teacher", null, SystemRole.USER, User.UserStatus.ACTIVE, true, null, "teacher", true, false, null, 0));
+        mvc.perform(post("/api/v1/users").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON).content(body("teacher", "12345678")))
+            .andExpect(status().isCreated());
+        verify(users).create(any());
+    }
     @Test void invalidProvisioningRequestIsRejectedBeforePersistence() throws Exception {
         mvc.perform(post("/api/v1/users").with(user("admin").roles("ADMIN")).contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isBadRequest());
