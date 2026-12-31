@@ -430,20 +430,26 @@
         <mxCell id="read" parent="Reviewer" vertex="1" value="Read the changed scenes, comment with a file if needed BR-30, score the STEM rubric" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="22.5" y="1178" width="190" height="126" as="geometry" />
         </mxCell>
-        <mxCell id="decision" parent="Reviewer" vertex="1" value="Script acceptable&#xA;and the Reviewer is&#xA;not its author? BR-18,&#xA;BR-ST08, BR-ST10" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
-          <mxGeometry x="17.5" y="1346" width="200" height="230" as="geometry" />
+        <mxCell id="decision" parent="Reviewer" vertex="1" value="Script acceptable?&#xA;BR-ST08, BR-ST10" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+          <mxGeometry x="17.5" y="1484" width="200" height="136" as="geometry" />
+        </mxCell>
+        <mxCell id="own" parent="Reviewer" vertex="1" value="Did this Reviewer&#xA;create or submit&#xA;the script? BR-18" style="rhombus;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+          <mxGeometry x="17.5" y="1320" width="200" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="denied" parent="Reviewer" vertex="1" value="403: another Reviewer must decide" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
+          <mxGeometry x="257.5" y="1338" width="190" height="104" as="geometry" />
         </mxCell>
         <mxCell id="approve" parent="Reviewer" vertex="1" value="Approve the script" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
-          <mxGeometry x="257.5" y="1430" width="190" height="62" as="geometry" />
+          <mxGeometry x="257.5" y="1521" width="190" height="62" as="geometry" />
         </mxCell>
         <mxCell id="request" parent="Reviewer" vertex="1" value="Request changes with a reason BR-07" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
-          <mxGeometry x="22.5" y="1629" width="190" height="84" as="geometry" />
+          <mxGeometry x="22.5" y="1652" width="190" height="84" as="geometry" />
         </mxCell>
         <mxCell id="notify" parent="STEMotion" vertex="1" value="Status CHANGE_REQUESTED, new draft version; notify the Writer BR-22" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
-          <mxGeometry x="14.5" y="1618" width="206" height="106" as="geometry" />
+          <mxGeometry x="14.5" y="1641" width="206" height="106" as="geometry" />
         </mxCell>
         <mxCell id="revise" parent="Writer" vertex="1" value="Read the reason and the scene notes, revise the new draft" style="rounded=1;arcSize=18;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
-          <mxGeometry x="22.5" y="1618" width="190" height="106" as="geometry" />
+          <mxGeometry x="22.5" y="1641" width="190" height="106" as="geometry" />
         </mxCell>
         <mxCell id="done" parent="STEMotion" vertex="1" value="Status APPROVED, composition revision 1; notify the Writer and the Producers BR-22" style="rounded=1;arcSize=100;fillColor=none;strokeColor=#000000;fontColor=#000000;fontSize=15;whiteSpace=wrap;spacing=3;">
           <mxGeometry x="251.5" y="1765" width="202" height="160" as="geometry" />
@@ -552,10 +558,16 @@
             <Array as="points" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="read-decision" edge="1" parent="1" source="read" target="decision" value="" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
+        <mxCell id="read-own" edge="1" parent="1" source="read" target="own" value="" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#ffffff;exitX=.5;exitY=1;entryX=.5;entryY=0;">
           <mxGeometry relative="1" as="geometry">
             <Array as="points" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="own-denied" edge="1" parent="1" source="own" target="denied" value="yes" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="own-decision" edge="1" parent="1" source="own" target="decision" value="no" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="decision-approve" edge="1" parent="1" source="decision" target="approve" value="yes" style="edgeStyle=none;rounded=1;endArrow=block;endFill=1;strokeColor=#000000;fontColor=#000000;fontSize=15;labelBackgroundColor=#ffffff;exitX=1;exitY=.5;entryX=0;entryY=.5;">
           <mxGeometry relative="1" as="geometry">
